@@ -637,7 +637,8 @@ case "$1" in
             nvram set sshd_authkeys="$CLEAN_KEYS" && nvram commit
         fi
         rm -f /jffs/configs/id_dropbear_cc
-        rm -rf /jffs/addons/command-center
+    sed -i '/alias cc=/d' /jffs/configs/profile.add 2>/dev/null
+    rm -rf /jffs/addons/command-center
         echo "✔ ccMerlin completely removed (WebUI, cron jobs, hooks, firewall chains, SSH keys & addon directory)."
         exit 0
         ;;
@@ -671,7 +672,7 @@ case "$1" in
         2) echo ""; echo "Refreshing telemetry & health..."; collect_all && /jffs/addons/command-center/cc-health.sh refresh && echo "[OK] Telemetry & health refreshed."; printf "\nPress Enter to continue..."; read -r _ ;;
         3) echo ""; echo "Re-mounting WebUI tab..."; mount_webui && echo "[OK] WebUI mounted at http://${PRI_I:-192.168.50.1}/${WEBUI_PAGE}"; printf "\nPress Enter to continue..."; read -r _ ;;
         u|U) echo ""; echo "Checking GitHub for ccMerlin updates..."; RES=$("$0" amtmupdate 2>&1); echo "${RES:-[OK] ccMerlin v${VERSION} is up to date.}"; printf "\nPress Enter to continue..."; read -r _ ;;
-        z|Z) echo ""; printf "Completely uninstall ccMerlin? [y/N]: "; read -r UC; [ "$UC" = "y" ] || [ "$UC" = "Y" ] && "$0" uninstall ;;
+    z|Z) echo ""; printf "Completely uninstall ccMerlin? [y/N]: "; read -r UC; if [ "$UC" = "y" ] || [ "$UC" = "Y" ]; then "$0" uninstall; printf "\nPress Enter to exit..."; read -r _; printf '\033[2J\033[H'; break; fi ;;
         e|E) printf '\033[2J\033[H'; break ;;
       esac
     done
