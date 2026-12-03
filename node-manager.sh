@@ -133,7 +133,7 @@ remove_node_by_ip() {
   save_conf_all "$NEW_LIST"
   awk -F'!' -v ip="$DEL_IP" '$1!=ip && NF>0' "$NODE_BSSID_DB" > "${NODE_BSSID_DB}.tmp" && mv -f "${NODE_BSSID_DB}.tmp" "$NODE_BSSID_DB"
   write_status_json
-  /jffs/addons/command-center/command-center.sh refresh >/dev/null 2>&1 &
+  echo "Syncing node telemetry & bands..."; /jffs/addons/command-center/command-center.sh refresh >/dev/null 2>&1; /jffs/addons/command-center/cc-health.sh refresh >/dev/null 2>&1
 }
 
 case "$1" in
@@ -166,7 +166,7 @@ case "$1" in
       save_conf_all "$NEW_LIST $TIP"
       write_status_json
       printf '{"ok":true,"msg":"Connected & saved: %s (%s)"}\n' "$TIP" "${RES#*|}" > /www/user/command_center_node_test.json
-      /jffs/addons/command-center/command-center.sh refresh >/dev/null 2>&1 &
+      echo "Syncing node telemetry & bands..."; /jffs/addons/command-center/command-center.sh refresh >/dev/null 2>&1; /jffs/addons/command-center/cc-health.sh refresh >/dev/null 2>&1
     else
       printf '{"ok":false,"msg":"%s: Key not authorized yet. Click Copy Key -> paste into node Authorized Keys -> Save & Test SSH (or run cc in SSH)."}\n' "$TIP" > /www/user/command_center_node_test.json
     fi
@@ -254,7 +254,7 @@ while true; do
         save_conf_all "$SAT_IPS"
         write_status_json
         echo "[OK] Connected & saved: $TIP (${RES#*|})"
-        /jffs/addons/command-center/command-center.sh refresh >/dev/null 2>&1 &
+        echo "Syncing node telemetry & bands..."; /jffs/addons/command-center/command-center.sh refresh >/dev/null 2>&1; /jffs/addons/command-center/cc-health.sh refresh >/dev/null 2>&1
       else
         echo "[ERR] Verification failed: ${RES#*| }" 
       fi
