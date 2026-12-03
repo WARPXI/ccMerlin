@@ -64,14 +64,12 @@ mount_webui() {
     if [ -f /tmp/menuTree.js ]; then
         umount /www/require/modules/menuTree.js 2>/dev/null
         sed -i '/tabName: *"ccMerlin"/d' /tmp/menuTree.js
-        awk -v pg="$WEBUI_PAGE" '/index: "menu_Addons"/{in_a=1} in_a && /Help & Support|Sitemap/{if(!done){print "\t\t{url: \"" pg "\", tabName: \"ccMerlin\"},"; done=1}} in_a && /tab: \[/{print; if(!done){print "\t\t{url: \"" pg "\", tabName: \"ccMerlin\"},"; done=1}; in_a=0; next} {print}' /tmp/menuTree.js > /tmp/menuTree.js.tmp && mv -f /tmp/menuTree.js.tmp /tmp/menuTree.js
+        awk -v pg="$WEBUI_PAGE" '/index: "menu_Addons"/{in_a=1} in_a && /Help & Support/{if(!done){print "\t\t{url: \"" pg "\", tabName: \"ccMerlin\"},"; done=1}; in_a=0} {print}' /tmp/menuTree.js > /tmp/menuTree.js.tmp && mv -f /tmp/menuTree.js.tmp /tmp/menuTree.js
         mount -o bind /tmp/menuTree.js /www/require/modules/menuTree.js 2>/dev/null
     fi
     cru a ccMerlin_telemetry "*/2 * * * * /jffs/addons/command-center/command-center.sh refresh"
     cru a ccMerlin_health "*/5 * * * * /jffs/addons/command-center/cc-health.sh"
     grep -q "ccMerlin_boot_chk" /proc/$$/cmdline 2>/dev/null || (sleep 15; grep -q 'tabName: "ccMerlin"' /tmp/menuTree.js 2>/dev/null || /jffs/addons/command-center/command-center.sh mount) >/dev/null 2>&1 &
-    [ ! -f /www/user/command_center_data.json ] && (/jffs/addons/command-center/command-center.sh refresh >/dev/null 2>&1 &)
-    [ ! -f /www/user/cc_health_data.json ] && (/jffs/addons/command-center/cc-health.sh >/dev/null 2>&1 &)
 }
 
 collect_local_wl() {
@@ -650,7 +648,7 @@ case "$1" in
       resolve_webui_page
       PRI_M=$(nvram get odmpid 2>/dev/null); [ -z "$PRI_M" ] && PRI_M=$(nvram get productid 2>/dev/null)
       PRI_I=$(nvram get lan_ipaddr 2>/dev/null)
-      . /jffs/addons/command-center/cc.conf 2>/dev/null
+      [ -f /jffs/addons/command-center/cc.conf ] && . /jffs/addons/command-center/cc.conf
       SAT_LBL="${SAT_IPS:-Single-Router Mode}"
       printf '\033[1;36m========================================================\033[0m\n'
       printf '  \033[1;37mccMerlin - Router Command Center (%s)\033[0m\n' "$VERSION"
