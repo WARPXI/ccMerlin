@@ -236,7 +236,7 @@ while true; do
         printf "Node IP (e = cancel): "; read -r TIP
         case "$TIP" in ""|e|E) continue ;; esac
       fi
-      printf "SSH Username (e = cancel): "; read -r NUSER
+      printf "SSH Username <same as router admin login> (e = cancel): "; read -r NUSER
       case "$NUSER" in ""|e|E) continue ;; esac
       printf "SSH Port [%s] (Enter = default, e = cancel): " "${SAT_PORT:-22}"; read -r NPORT
       case "$NPORT" in e|E) continue ;; "") NPORT="${SAT_PORT:-22}" ;; esac
