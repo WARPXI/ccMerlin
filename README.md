@@ -3,6 +3,8 @@
 **ccMerlin** is an all-in-one WebUI and CLI command center for **Asuswrt-Merlin** routers, providing real-time Wi-Fi & LAN client telemetry, multi-node/AP diagnostics, granular device blocking, router & USB drive health monitoring, and syntax-guarded script management.
 
 > *Disclaimer: ccMerlin is an independent, community-developed addon for Asuswrt-Merlin and is not affiliated with or endorsed by ASUS or Eric Sauvageau (RMerl).*
+>
+> > **Development Disclosure:** This addon was developed with heavy assistance from an LLM (AI), with all features designed, iteratively tested, and verified on live hardware (ASUS GT-AXE16000 + ZenWiFi ET8 on Asuswrt-Merlin 3006.102.9). It is actively maintained and supported.
 
 ---
 
