@@ -1,4 +1,5 @@
 #!/bin/sh
+[ -f /jffs/addons/command-center/dev_rules.conf ] && . /jffs/addons/command-center/dev_rules.conf
 CC_CONF="/jffs/addons/command-center/cc.conf"
 NODE_BSSID_DB="/jffs/addons/command-center/node_bssids.db"
 SAT_KEY="/jffs/configs/id_dropbear_cc"
@@ -41,7 +42,8 @@ CONF
 test_node_ssh() {
   TIP="$1"
   [ -f "$SAT_KEY" ] || { echo "FAIL|Private key missing at $SAT_KEY"; return 1; }
-  MOD=$(HOME=/tmp/home/root dbclient $SSH_BATCH -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+${SAT_USER}@}${TIP}" "nvram get odmpid; nvram get productid" 2>/dev/null | awk 'NF>0{print; exit}')
+  TO=""; command -v timeout >/dev/null 2>&1 && TO="timeout ${DEV_NODE_SSH_TIMEOUT:-5}"
+  MOD=$(HOME=/tmp/home/root $TO dbclient $SSH_BATCH -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+${SAT_USER}@}${TIP}" "nvram get odmpid; nvram get productid" </dev/null 2>/dev/null | awk 'NF>0{print; exit}')
   if [ -n "$MOD" ]; then
     echo "OK|$MOD"
     return 0
@@ -236,7 +238,7 @@ while true; do
         printf "Node IP (e = cancel): "; read -r TIP
         case "$TIP" in ""|e|E) continue ;; esac
       fi
-      printf "SSH Username <same as router admin login> (e = cancel): "; read -r NUSER
+      printf "SSH Username (e = cancel): "; read -r NUSER
       case "$NUSER" in ""|e|E) continue ;; esac
       printf "SSH Port [%s] (Enter = default, e = cancel): " "${SAT_PORT:-22}"; read -r NPORT
       case "$NPORT" in e|E) continue ;; "") NPORT="${SAT_PORT:-22}" ;; esac

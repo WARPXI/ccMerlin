@@ -1,5 +1,6 @@
 #!/bin/sh
-VERSION="1.0.0"
+[ -f /jffs/addons/command-center/dev_rules.conf ] && . /jffs/addons/command-center/dev_rules.conf
+VERSION="1.1.0"
 HEALTH_OUT="/www/user/cc_health_data.json"
 SCRIPT_OUT="/www/user/cc_script_io.json"
 BACKUP_DIR="/jffs/addons/command-center/backups"
@@ -35,7 +36,7 @@ get_usb_drives() {
         STAT="Healthy"; REASON=""
         case "$VER" in 3.*) [ "$SPD" = "480" ] && { STAT="Attn"; REASON="USB 3.x device downgraded to USB 2.0 (480M) — reseat drive or check USB 3.0 port/cable."; } ;; esac
         PNUM=$(echo "$PCT" | tr -d '%')
-        [ "${PNUM:-0}" -ge 85 ] 2>/dev/null && { STAT="Attn"; REASON="Drive ${PCT} full — prune old backups or logs."; }
+        [ "${PNUM:-0}" -ge ${DEV_HEALTH_WARN_PCT:-85} ] 2>/dev/null && { STAT="Attn"; REASON="Drive ${PCT} full — prune old backups or logs."; }
         [ "${PNUM:-0}" -ge 95 ] 2>/dev/null && { STAT="Urgent"; REASON="Drive critically full (${PCT}) — free space immediately."; }
         dmesg 2>/dev/null | tail -n 80 | grep -qiE "(${BASE}.*(I/O error|Buffer I/O|EXT4-fs error))" && { STAT="Urgent"; REASON="Kernel I/O error on ${DEV} — check physical seating & run disk check (amtm -> dc)."; }
         grep " $MNT " /proc/mounts 2>/dev/null | grep -q "(ro," && { STAT="Urgent"; REASON="${MNT} remounted Read-Only — tap Auto-Fix to remount R/W or check cable."; }
@@ -114,32 +115,33 @@ build_scripts_cache() {
     CACHE_OUT="/www/user/cc_scripts_cache.json"
     {
         printf '{"updated":"%s","files":{' "$(date '+%b %d, %Y %I:%M:%S %p')"
-        CFIRST=1
-        for f in /jffs/scripts/user_custom_scripts/* /jffs/scripts/*; do
+        CFIRST=1; SEEN_C="|"
+        for f in /jffs/scripts/user_custom_scripts/* /jffs/scripts/* /jffs/configs/*.add /jffs/configs/*.conf* /opt/var/lib/unbound/unbound.conf /opt/share/diversion/file/*.conf /jffs/addons/*/*.conf /jffs/addons/*/*.cfg; do
             [ -f "$f" ] || continue
-            case "$f" in *.bak*|*.golden) continue ;; esac
+            case "$f" in *.bak*|*.golden|*/command-center/*) continue ;; esac
+            case "$SEEN_C" in *"|axe:${f}|"*) continue ;; esac; SEEN_C="${SEEN_C}axe:${f}|"
             [ "$CFIRST" -eq 0 ] && printf ','
             CFIRST=0
             printf '"axe:%s":"' "$(json_esc "$f")"
             base64 "$f" 2>/dev/null | tr -d '\r\n '
             printf '"'
         done
-    if [ -n "$SAT_IPS" ] && [ -f "$SAT_KEY" ]; then
-        SIDX=0
-        for sat_ip in $SAT_IPS; do
-            SIDX=$((SIDX + 1))
-            SKEY="sat${SIDX}"
-            SLIST=$(dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${sat_ip}" 'ls -1 /jffs/scripts/user_custom_scripts/* /jffs/scripts/* 2>/dev/null' 2>/dev/null)
-            for sp in $SLIST; do
-                case "$sp" in *.bak*|*.golden|'"') continue ;; esac
-                [ "$CFIRST" -eq 0 ] && printf ','
-                CFIRST=0
-                printf '"%s:%s":"' "$SKEY" "$(json_esc "$sp")"
-                dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${sat_ip}" "cat '$sp' 2>/dev/null" 2>/dev/null | base64 | tr -d '\r\n '
-                printf '"'
+        if [ -n "$SAT_IPS" ] && [ -f "$SAT_KEY" ]; then
+            SIDX=0
+            for sat_ip in $SAT_IPS; do
+                SIDX=$((SIDX + 1)); SKEY="sat${SIDX}"
+                SLIST=$(dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${sat_ip}" 'ls -1 /jffs/scripts/user_custom_scripts/* /jffs/scripts/* /jffs/configs/*.add /jffs/configs/*.conf* 2>/dev/null' 2>/dev/null)
+                for sp in $SLIST; do
+                    case "$sp" in *.bak*|*.golden|'"') continue ;; esac
+                    case "$SEEN_C" in *"|${SKEY}:${sp}|"*) continue ;; esac; SEEN_C="${SEEN_C}${SKEY}:${sp}|"
+                    [ "$CFIRST" -eq 0 ] && printf ','
+                    CFIRST=0
+                    printf '"%s:%s":"' "$SKEY" "$(json_esc "$sp")"
+                    dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${sat_ip}" "cat '$sp' 2>/dev/null" 2>/dev/null | base64 | tr -d '\r\n '
+                    printf '"'
+                done
             done
-        done
-    fi
+        fi
         printf '}}'
     } > "${CACHE_OUT}.tmp" && mv -f "${CACHE_OUT}.tmp" "$CACHE_OUT"
 }
@@ -148,17 +150,20 @@ collect_health() {
     PRI_NAME=$(nvram get productid 2>/dev/null)
     [ -z "$PRI_NAME" ] && PRI_NAME="Primary Router"
     PRI_UP=$(uptime | sed 's/^ *//')
-    PRI_MEM=$(free | awk '/Mem:/{printf "%.0f%% (%d/%d MB)", ($3/$2)*100, $3/1024, $2/1024}')
-    PRI_MEM_PCT=$(free | awk '/Mem:/{printf "%.0f", ($3/$2)*100}')
+    PRI_MEM=$(awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} /^MemFree:/{f=$2} /^Buffers:/{b=$2} /^Cached:/{c=$2} END{if(a=="") a=f+b+c; u=t-a; if(u<0) u=0; printf "%.0f%% (%d/%d MB)", (u/t)*100, u/1024, t/1024}' /proc/meminfo)
+    PRI_MEM_PCT=$(awk '/^MemTotal:/{t=$2} /^MemAvailable:/{a=$2} /^MemFree:/{f=$2} /^Buffers:/{b=$2} /^Cached:/{c=$2} END{if(a=="") a=f+b+c; u=t-a; if(u<0) u=0; printf "%.0f", (u/t)*100}' /proc/meminfo)
     PRI_JFFS=$(df -h /jffs 2>/dev/null | awk 'NR==2{printf "%s / %s (%s)", $3, $2, $5}')
     PRI_JFFS_PCT=$(df -h /jffs 2>/dev/null | awk 'NR==2{gsub(/%/,"",$5); print $5}')
     PRI_USB=$(get_usb_drives | tr '\n' ';' | sed 's/;$//')
     [ -z "$PRI_USB" ] && PRI_USB="None mounted"
     PRI_TEMPS=$(get_node_temps)
+    PRI_CPU=$(awk '{printf "%.0f", ($1>1000?$1/1000:$1)}' /sys/class/thermal/thermal_zone0/temp 2>/dev/null)
+    [ -z "$PRI_CPU" ] && PRI_CPU=$(grep -oE '[0-9]+' /proc/dmu/temperature 2>/dev/null | head -n 1)
+    [ -n "$PRI_CPU" ] && PRI_TEMPS="CPU ${PRI_CPU}°C${PRI_TEMPS:+ | $PRI_TEMPS}"
     PRI_RADIOS=$(get_local_radios)
     PRI_HLTH="Healthy"
-    [ "${PRI_MEM_PCT:-0}" -ge 85 ] 2>/dev/null && PRI_HLTH="High RAM"
-    [ "${PRI_JFFS_PCT:-0}" -ge 85 ] 2>/dev/null && PRI_HLTH="JFFS Full"
+    [ "${PRI_MEM_PCT:-0}" -ge ${DEV_HEALTH_WARN_PCT:-85} ] 2>/dev/null && PRI_HLTH="High RAM"
+    [ "${PRI_JFFS_PCT:-0}" -ge ${DEV_HEALTH_WARN_PCT:-85} ] 2>/dev/null && PRI_HLTH="JFFS Full"
     echo "$PRI_USB" | grep -q "|Attn|" && PRI_HLTH="Drive Attn"
     echo "$PRI_USB" | grep -q "|Urgent|" && PRI_HLTH="Drive Urgent"
 
@@ -177,6 +182,7 @@ collect_health() {
                 df -h /jffs 2>/dev/null | awk "NR==2{printf \"JFFS|%s / %s (%s)|%s\n\", \$3, \$2, \$5, \$5}"
                 df -h 2>/dev/null | awk "\$1 ~ /^\/dev\/sd/ {printf \"USB|%s: %s/%s (%s)\n\", \$6, \$3, \$2, \$5}"
                 echo "MOD|$(nvram get odmpid 2>/dev/null | awk NF; nvram get productid 2>/dev/null)" | head -n 1
+        C_RAW=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null); [ -z "$C_RAW" ] && C_RAW=$(grep -oE '[0-9]+' /proc/dmu/temperature 2>/dev/null | head -n 1); echo "CPU|$C_RAW"
                 for ifc in $(nvram get wl_ifnames 2>/dev/null); do
                     [ -e "/sys/class/net/$ifc" ] || continue
                     [ "$(wl -i "$ifc" isup 2>/dev/null)" = "1" ] || continue
@@ -190,7 +196,7 @@ collect_health() {
                     echo "RAD|$O|$ifc|$K"
                     [ -n "$RAW_T" ] && [ "$RAW_T" -gt 0 ] 2>/dev/null && echo "TMP|$O|$K|$((RAW_T / 2 + 20))"
                 done
-                for f in /jffs/scripts/user_custom_scripts/* /jffs/scripts/*; do
+                for f in /jffs/scripts/user_custom_scripts/* /jffs/scripts/* /jffs/configs/*.add /jffs/configs/*.conf* /opt/var/lib/unbound/unbound.conf /opt/share/diversion/file/*.conf /jffs/addons/*/*.conf /jffs/addons/*/*.cfg; do
                     [ -f "$f" ] || continue
                     case "$f" in *.bak*|*.golden) continue ;; esac
                     SYN="OK"
@@ -209,6 +215,9 @@ collect_health() {
                 SJ=$(echo "$S_RAW" | grep "^JFFS|" | cut -d'|' -f2); [ -n "$SJ" ] && S_JFFS="$SJ"
                 S_JPCT=$(echo "$S_RAW" | grep "^JFFS|" | cut -d'|' -f3 | tr -d '%')
                 S_USB=$(echo "$S_RAW" | grep "^USB|" | cut -d'|' -f2 | tr '\n' ';' | sed 's/;/; /g; s/; $//')
+        S_CPU=$(echo "$S_RAW" | grep "^CPU|" | head -n 1 | cut -d'|' -f2 | tr -cd '0-9')
+        [ -n "$S_CPU" ] && [ "$S_CPU" -gt 1000 ] && S_CPU=$((S_CPU / 1000))
+        [ -n "$S_CPU" ] && S_TEMPS="CPU ${S_CPU}°C"
                 TSORT=$(echo "$S_RAW" | grep "^TMP|" | sort)
                 TC5=$(printf '%s\n' "$TSORT" | grep -c "|5|"); TI5=0
                 for tline in $TSORT; do
@@ -218,8 +227,8 @@ collect_health() {
                     S_TEMPS="${S_TEMPS}${TL} ${TC}°C"
                 done
                 S_HLTH="Healthy"
-                [ "${S_MPCT:-0}" -ge 85 ] 2>/dev/null && S_HLTH="High RAM"
-                [ "${S_JPCT:-0}" -ge 85 ] 2>/dev/null && S_HLTH="JFFS Full"
+                [ "${S_MPCT:-0}" -ge ${DEV_HEALTH_WARN_PCT:-85} ] 2>/dev/null && S_HLTH="High RAM"
+                [ "${S_JPCT:-0}" -ge ${DEV_HEALTH_WARN_PCT:-85} ] 2>/dev/null && S_HLTH="JFFS Full"
                 ESORT=$(echo "$S_RAW" | grep "^RAD|" | sort)
                 EC5=$(printf '%s\n' "$ESORT" | grep -c "|5$"); EI5=0; ERFIRST=1
                 for rline in $ESORT; do
@@ -262,22 +271,25 @@ collect_health() {
         [ -d /jffs/addons/unbound ] && { pidof unbound >/dev/null && check_addon "Unbound" "Running" "Recursive DNS active" || check_addon "Unbound" "Stopped" "Not running"; }
         [ -d /jffs/addons/spdmerlin.d ] && { cat /var/spool/cron/crontabs/* 2>/dev/null | grep -q "spdMerlin" && check_addon "spdMerlin" "Scheduled" "Speedtest monitor" || check_addon "spdMerlin" "Installed" "Manual/idle"; }
         [ -d /jffs/addons/connmon.d ] && { cat /var/spool/cron/crontabs/* 2>/dev/null | grep -q "connmon" && check_addon "connmon" "Scheduled" "Ping/connection monitor" || check_addon "connmon" "Installed" "Manual/idle"; }
-        [ -d /jffs/addons/dn-vnstat.d ] && check_addon "vnStat" "Installed" "Traffic stats active"
+    [ -d /jffs/addons/dn-vnstat.d ] && { cat /var/spool/cron/crontabs/* 2>/dev/null | grep -q "dn-vnstat" && check_addon "vnStat" "Scheduled" "Traffic stats monitor" || check_addon "vnStat" "Installed" "Traffic stats active"; }
         [ -d /jffs/addons/scmerlin.d ] && check_addon "scMerlin" "Installed" "Service manager"
-        [ -f /jffs/scripts/backupmon.sh ] || [ -d /jffs/addons/backupmon.d ] && check_addon "backupmon" "Installed" "Router backup ready"
-        [ -d /jffs/addons/uiscribe.d ] && { pidof syslog-ng >/dev/null && check_addon "uiScribe" "Running" "Syslog-ng active" || check_addon "uiScribe" "Stopped" "Not running"; }
-        [ -f /jffs/scripts/wicens.sh ] && check_addon "wicens" "Installed" "WAN IP monitor"
+    { [ -f /jffs/scripts/backupmon.sh ] || [ -d /jffs/addons/backupmon.d ]; } && { cat /var/spool/cron/crontabs/* 2>/dev/null | grep -q "backupmon" && check_addon "backupmon" "Scheduled" "Router backup scheduled" || check_addon "backupmon" "Installed" "Router backup ready"; }
+    { [ -d /jffs/addons/uiScribe ] || [ -d /jffs/addons/uiscribe ] || [ -d /jffs/addons/uiscribe.d ]; } && { ps w | grep -q "[s]yslog-ng" && check_addon "uiScribe" "Running" "Syslog-ng active" || check_addon "uiScribe" "Stopped" "Not running"; }
+    [ -f /jffs/scripts/wicens.sh ] && { cat /var/spool/cron/crontabs/* 2>/dev/null | grep -q "wicens" && check_addon "wicens" "Scheduled" "WAN IP monitor scheduled" || check_addon "wicens" "Installed" "WAN IP monitor"; }
         for ad in /jffs/addons/*.d /jffs/addons/*; do
             [ -d "$ad" ] || continue
             DBN=$(basename "$ad" | sed 's/\.d$//')
-            case "$DBN" in command-center|shared-jy|diversion|skynet|unbound|spdmerlin|connmon|dn-vnstat|scmerlin|backupmon|uiscribe) continue ;; esac
+        case "$DBN" in command-center|shared-jy|shared-libs|shared-whitelists|diversion|skynet|unbound|spdmerlin|connmon|dn-vnstat|scmerlin|backupmon|uiscribe|uiScribe) continue ;; esac
             check_addon "$DBN" "Installed" "amtm addon"
         done
         printf '],"scripts":['
         SFIRST=1
-        for f in /jffs/scripts/user_custom_scripts/* /jffs/scripts/*; do
+        SEEN_S="|"
+        for f in /jffs/scripts/user_custom_scripts/* /jffs/scripts/* /jffs/configs/*.add /jffs/configs/*.conf* /opt/var/lib/unbound/unbound.conf /opt/share/diversion/file/*.conf /jffs/addons/*/*.conf /jffs/addons/*/*.cfg; do
             [ -f "$f" ] || continue
             case "$f" in *.bak*|*.golden) continue ;; esac
+            RF=$(readlink -f "$f" 2>/dev/null || echo "$f"); INO=$(stat -L -c "%d:%i" "$f" 2>/dev/null || echo "$RF")
+            case "$SEEN_S" in *"|axe:${RF}|"*|*"|ino:${INO}|"*) continue ;; esac; SEEN_S="${SEEN_S}axe:${RF}|ino:${INO}|"
             BNAME=$(basename "$f")
             EDITABLE="true"
             case "$BNAME" in services-start|firewall-start|service-event|post-mount|nat-start|wan-event|init-start|ddns-start|openvpn-event|wgserver-start) EDITABLE="false" ;; esac
@@ -298,6 +310,25 @@ collect_health() {
             printf ',{"node":"%s","node_name":"%s","path":"%s","name":"%s","editable":%s,"exec":true,"syntax":"%s","info":"%s"}' "$SK" "$(json_esc "$SN")" "$(json_esc "$SP")" "$(json_esc "$BN")" "$ED" "$(json_esc "$SY")" "$(json_esc "$IN")"
         done
     fi
+        printf '],"configs":['
+        CFGFIRST=1
+        SEEN_CFG="|"
+        for cf in /jffs/configs/*.add /jffs/configs/*.conf* /opt/var/lib/unbound/unbound.conf /opt/share/diversion/file/*.conf /jffs/addons/*/*.conf /jffs/addons/*/*.cfg; do
+            [ -f "$cf" ] || continue
+            case "$cf" in *.bak*|*.golden|*/command-center/*) continue ;; esac
+            case "$SEEN_CFG" in *"|axe:${cf}|"*) continue ;; esac; RF=$(readlink -f "$cf" 2>/dev/null || echo "$cf"); case "$SEEN_CFG" in *"|axe:${RF}|"*) continue ;; esac; SEEN_CFG="${SEEN_CFG}axe:${RF}|"
+            CNAME=$(basename "$cf")
+            CINFO=$(ls -lh "$cf" 2>/dev/null | awk '{print $5 " | " $6 " " $7 " " $8}')
+            [ "$CFGFIRST" -eq 0 ] && printf ','
+            CFGFIRST=0
+            printf '{"node":"axe","path":"%s","name":"%s","editable":true,"syntax":"CFG","info":"%s"}' "$(json_esc "$cf")" "$(json_esc "$CNAME")" "$(json_esc "$CINFO")"
+        done
+        if [ -n "$ALL_SAT_SCRIPTS" ]; then
+            printf '%s\n' "$ALL_SAT_SCRIPTS" | while IFS='|' read -r SK SN SP BN SY IN; do
+                case "$SP" in /jffs/configs/*) ;; *) continue ;; esac
+                printf ',{"node":"%s","node_name":"%s","path":"%s","name":"%s","editable":true,"syntax":"CFG","info":"%s"}' "$SK" "$(json_esc "$SN")" "$(json_esc "$SP")" "$(json_esc "$BN")" "$(json_esc "$IN")"
+            done
+        fi
         printf '],"backups":['
         BFIRST=1
         for bf in $(ls -1t "$BACKUP_DIR"/*.bak 2>/dev/null | head -n 40); do
@@ -325,7 +356,7 @@ resolve_idx_entry() {
 }
 
 is_allowed_script() {
-    case "$1" in /jffs/scripts/*) return 0 ;; esac
+    case "$1" in *..*) return 1 ;; /jffs/scripts/*|/jffs/configs/*|/opt/var/lib/unbound/*|/opt/share/diversion/*|/jffs/addons/*) return 0 ;; esac
     return 1
 }
 
@@ -342,7 +373,7 @@ save_script() {
         printf '{"req":"%s","ok":false,"msg":"Empty payload; aborted."}' "$REQID" > "${SCRIPT_OUT}.tmp" && mv -f "${SCRIPT_OUT}.tmp" "$SCRIPT_OUT"
         return
     fi
-    if head -n 1 "$TMP_NEW" | grep -q "sh"; then
+    if [ "${SPATH#/jffs/scripts/}" != "$SPATH" ] && head -n 1 "$TMP_NEW" | grep -q "sh"; then
         SYN_ERR=$(sh -n "$TMP_NEW" 2>&1)
         if [ $? -ne 0 ]; then
             rm -f "$TMP_NEW"
@@ -396,16 +427,24 @@ restore_backup() {
         et8_*|sat[0-9]*_*)
             PFX=$(echo "$BFILE" | cut -d'_' -f1); TSIP=$(get_sat_ip "$PFX")
             ORIG_NAME=$(echo "$BFILE" | sed 's/^[^_]*_//; s/\.[0-9]\{8\}_[0-9]\{6\}\.bak$//')
-            [ -f "/jffs/scripts/user_custom_scripts/$ORIG_NAME" ] && DEST="/jffs/scripts/user_custom_scripts/$ORIG_NAME" || DEST="/jffs/scripts/$ORIG_NAME"
+            case "$ORIG_NAME" in *.add|*.conf*|*.cfg) DEST="/jffs/configs/$ORIG_NAME" ;; *) [ -f "/jffs/scripts/user_custom_scripts/$ORIG_NAME" ] && DEST="/jffs/scripts/user_custom_scripts/$ORIG_NAME" || DEST="/jffs/scripts/$ORIG_NAME" ;; esac
             [ -n "$TSIP" ] && [ -f "$SAT_KEY" ] && cat "$BPATH" | dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${TSIP}" "cat > '$DEST'" 2>/dev/null
             ;;
         *)
             ORIG_NAME=$(echo "$BFILE" | sed 's/\.[0-9]\{8\}_[0-9]\{6\}\.bak$//')
-            [ -f "/jffs/scripts/user_custom_scripts/$ORIG_NAME" ] && DEST="/jffs/scripts/user_custom_scripts/$ORIG_NAME" || DEST="/jffs/scripts/$ORIG_NAME"
+            case "$ORIG_NAME" in *.add|*.conf*|*.cfg) DEST="/jffs/configs/$ORIG_NAME" ;; *) [ -f "/jffs/scripts/user_custom_scripts/$ORIG_NAME" ] && DEST="/jffs/scripts/user_custom_scripts/$ORIG_NAME" || DEST="/jffs/scripts/$ORIG_NAME" ;; esac
             cp -p "$DEST" "${BACKUP_DIR}/${ORIG_NAME}.$(date '+%Y%m%d_%H%M%S').bak" 2>/dev/null
             cat "$BPATH" > "$DEST"
             ;;
     esac
+    collect_health
+}
+
+delete_backup() {
+    BFILE=$(basename "$1" | tr -cd 'A-Za-z0-9._-')
+    case "$BFILE" in *.bak) ;; *) return ;; esac
+    BPATH="${BACKUP_DIR}/${BFILE}"
+    [ -f "$BPATH" ] && rm -f "$BPATH"
     collect_health
 }
 
@@ -446,6 +485,7 @@ case "$1" in
         case "$EV" in
             cc_h_refresh) collect_health ;;
             cc_h_restore_*) restore_backup "${EV#cc_h_restore_}" ;;
+            cc_h_delbak_*) delete_backup "${EV#cc_h_delbak_}" ;;
             cc_h_new_*) REST="${EV#cc_h_new_}"; create_new_script "$(echo "$REST" | cut -d'_' -f1)" "$(echo "$REST" | cut -d'_' -f2-)" ;;
             cc_h_svc_*) restart_service "${EV#cc_h_svc_}" ;;
             cc_h_node_*) run_node_action "${EV#cc_h_node_}" ;;

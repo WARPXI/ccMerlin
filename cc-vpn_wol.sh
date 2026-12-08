@@ -1,0 +1,452 @@
+#!/bin/sh
+[ -f /jffs/addons/command-center/dev_rules.conf ] && . /jffs/addons/command-center/dev_rules.conf
+ADDON_DIR="/jffs/addons/command-center"
+DEV_DB="${ADDON_DIR}/cc_vpn_wol_devices.db"
+HIST_LOG="${ADDON_DIR}/cc_vpn_wol_history.log"
+LWAKE_DB="${ADDON_DIR}/cc_vpn_wol_lastwake.db"
+[ -f "$LWAKE_DB" ] || touch "$LWAKE_DB"
+OUT_JSON="/www/user/cc_vpn_wol_data.json"
+mkdir -p "$ADDON_DIR" /www/user
+[ -f "$DEV_DB" ] || touch "$DEV_DB"
+[ -f "$HIST_LOG" ] || touch "$HIST_LOG"
+
+json_esc() {
+  printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g; s// /g' | tr -d '\r\n'
+}
+
+get_bcast() {
+  BC=$(ip -4 addr show br0 2>/dev/null | awk '/inet /{for(i=1;i<=NF;i++) if($i=="brd") print $(i+1); exit}')
+  [ -z "$BC" ] && BC=$(nvram get lan_ipaddr 2>/dev/null | awk -F. '{print $1"."$2"."$3".255"}')
+  echo "${BC:-192.168.50.255}"
+}
+
+lookup_dev() {
+  TMAC=$(echo "$1" | tr 'a-f' 'A-F')
+  LINE=$(awk -F'|' -v m="$TMAC" 'toupper($1)==m {print $0; exit}' "$DEV_DB" 2>/dev/null)
+  if [ -n "$LINE" ]; then
+    SIP=$(echo "$LINE" | cut -d'|' -f2); SNAME=$(echo "$LINE" | cut -d'|' -f3)
+    [ -z "$SIP" ] && SIP=$(discover_ip_by_mac "$TMAC")
+    echo "${TMAC}|${SIP}|${SNAME}"; return
+  fi
+  LIP=$(discover_ip_by_mac "$TMAC")
+  LNAME=$(awk -F'|' -v m="$TMAC" 'toupper($1)==m && $2!="" {print $2; exit}' "${ADDON_DIR}/device_overrides.db" 2>/dev/null)
+  [ -z "$LNAME" ] && LNAME=$(nvram get dhcp_staticlist 2>/dev/null | tr '<' '\n' | awk -F'>' -v m="$TMAC" 'toupper($1)==m && $3!="" {print $3; exit}')
+  [ -z "$LNAME" ] && LNAME=$(nvram get custom_clientlist 2>/dev/null | tr '<' '\n' | awk -F'>' -v m="$TMAC" 'toupper($2)==m && $1!="" {print $1; exit}')
+  [ -z "$LNAME" ] && [ -s /jffs/nvram/custom_clientlist ] && LNAME=$(tr '<' '\n' < /jffs/nvram/custom_clientlist | awk -F'>' -v m="$TMAC" 'toupper($2)==m && $1!="" {print $1; exit}')
+  [ -z "$LNAME" ] && LNAME=$(awk -v m="$TMAC" 'toupper($2)==m {print $4; exit}' /var/lib/misc/dnsmasq.leases 2>/dev/null)
+  [ "$LNAME" = "*" ] && LNAME=""
+  echo "${TMAC}|${LIP}|${LNAME:-Unknown Device}"
+}
+
+discover_ip_by_mac() {
+  DMAC=$(echo "$1" | tr 'a-f' 'A-F')
+  [ -z "$DMAC" ] && return
+  DIP=$(awk -v m="$DMAC" 'toupper($2)==m && $3 ~ /^[0-9]+\./ {print $3; exit}' /var/lib/misc/dnsmasq.leases 2>/dev/null)
+  [ -z "$DIP" ] && DIP=$(ip neigh show 2>/dev/null | awk -v m="$DMAC" '$5 ~ /:/ && toupper($5)==m && $1 ~ /^[0-9]+\./ {print $1; exit}')
+  [ -z "$DIP" ] && DIP=$(nvram get dhcp_staticlist 2>/dev/null | tr '<' '\n' | awk -F'>' -v m="$DMAC" 'toupper($1)==m && $2 ~ /^[0-9]+\./ {print $2; exit}')
+  echo "$DIP"
+}
+
+sync_dhcp_ip() {
+  DMAC=$(echo "$1" | tr 'a-f' 'A-F'); CUR_IP="$2"
+  NEW_IP=$(discover_ip_by_mac "$DMAC")
+  if [ -n "$NEW_IP" ] && [ "$NEW_IP" != "$CUR_IP" ]; then
+    awk -F'|' -v OFS='|' -v m="$DMAC" -v ip="$NEW_IP" '{if(toupper($1)==m) $2=ip; print}' "$DEV_DB" > "${DEV_DB}.tmp" && mv -f "${DEV_DB}.tmp" "$DEV_DB"
+    echo "$NEW_IP"; return
+  fi
+  echo "$CUR_IP"
+}
+
+save_discovered_ip() {
+  DMAC=$(echo "$1" | tr 'a-f' 'A-F'); DIP="$2"
+  [ -z "$DMAC" ] || [ -z "$DIP" ] && return
+  if awk -F'|' -v m="$DMAC" 'toupper($1)==m {f=1} END{exit !f}' "$DEV_DB" 2>/dev/null; then
+    awk -F'|' -v OFS='|' -v m="$DMAC" -v ip="$DIP" '{if(toupper($1)==m && $2=="") $2=ip; print}' "$DEV_DB" > "${DEV_DB}.tmp" && mv -f "${DEV_DB}.tmp" "$DEV_DB"
+  fi
+}
+
+check_online() {
+  [ "$CC_WOL_FAST" = "1" ] && return 1
+  TIP="$1"
+  [ -z "$TIP" ] && return 1
+  ping -c 1 -W 1 "$TIP" >/dev/null 2>&1 && return 0
+  ip neigh show "$TIP" 2>/dev/null | grep -qE 'REACHABLE|DELAY|PROBE' && return 0
+  [ "$CC_WOL_QUICK" = "1" ] && return 1
+  ARP_BIN=$(which arping 2>/dev/null)
+  [ -n "$ARP_BIN" ] && "$ARP_BIN" -c 1 -w 1 -I br0 "$TIP" >/dev/null 2>&1 && return 0
+  return 1
+}
+is_whitelisted() {
+  WM=$(echo "$1" | tr 'a-f' 'A-F')
+  [ -n "$WM" ] && awk -F'|' -v m="$WM" 'toupper($1)==m {f=1} END{exit !f}' "$DEV_DB" 2>/dev/null
+}
+set_last_wake() {
+  WM=$(echo "$1" | tr 'a-f' 'A-F'); WMSG="$2"
+  [ -z "$WM" ] && return
+  awk -F'|' -v m="$WM" 'toupper($1)!=m && NF>0' "$LWAKE_DB" > "${LWAKE_DB}.tmp.$$" 2>/dev/null
+  printf '%s|%s\n' "$WM" "$WMSG" >> "${LWAKE_DB}.tmp.$$"
+  mv -f "${LWAKE_DB}.tmp.$$" "$LWAKE_DB"
+}
+append_hist() {
+  TS=$(date "+%b %d, %Y %I:%M:%S %p")
+  printf '%s|%s|%s|%s|%s|%s|%s|%s\n' "$TS" "$1" "$2" "$3" "$4" "$5" "$6" "$7" >> "$HIST_LOG"
+  tail -n 100 "$HIST_LOG" > "${HIST_LOG}.tmp" 2>/dev/null && mv -f "${HIST_LOG}.tmp" "$HIST_LOG"
+}
+
+run_watchdog() {
+  [ -f /jffs/addons/command-center/cc_wol_paused ] && return 0
+  LAN_IP=$(nvram get lan_ipaddr 2>/dev/null)
+  WG_IPS=""
+  for N in 1 2; do [ "$(nvram get wgs${N}_enable 2>/dev/null)" = "1" ] && WIP=$(nvram get wgs${N}_addr 2>/dev/null | cut -d'/' -f1) && [ -n "$WIP" ] && WG_IPS="$WG_IPS $WIP"; done
+  OVPN_IPS=""
+  for N in 1 2; do ST=$(nvram get vpn_server${N}_state 2>/dev/null); [ "$ST" = "1" -o "$ST" = "2" ] && OIP=$(nvram get vpn_server${N}_sn 2>/dev/null | sed "s/\.0$/.1/") && [ -n "$OIP" ] && OVPN_IPS="$OVPN_IPS $OIP"; done
+  check_sock() {
+    BIP="$1"; LBL="$2"
+    [ -z "$BIP" ] && return
+    if ! ps w | grep -q "[U]DP4-RECVFROM:9,bind=${BIP}"; then
+      /usr/sbin/socat UDP4-RECVFROM:9,bind="${BIP}",reuseaddr,fork SYSTEM:"/bin/sh /jffs/addons/command-center/cc-vpn_wol.sh packet ${LBL}" >/dev/null 2>&1 &
+      logger -p kern.crit -t VPN_WOL "VPN_WOL: Watchdog started UDP:9 listener on ${BIP} (${LBL})"
+    fi
+  }
+  check_sock "$LAN_IP" "LAN-Unicast"
+  if ! ps w | grep -q "[U]DP4-RECVFROM:9,bind=0.0.0.0,broadcast.*so-bindtodevice=br0"; then
+    /usr/sbin/socat UDP4-RECVFROM:9,bind=0.0.0.0,broadcast,ip-pktinfo,so-bindtodevice=br0,reuseaddr,fork SYSTEM:"/bin/sh /jffs/addons/command-center/cc-vpn_wol.sh packet Broadcast" >/dev/null 2>&1 &
+    logger -p kern.crit -t VPN_WOL "VPN_WOL: Watchdog started UDP:9 broadcast listener on br0 (LAN-Broadcast)"
+  fi
+  for wip in $WG_IPS; do check_sock "$wip" "WireGuard"; done
+  for oip in $OVPN_IPS; do check_sock "$oip" "OpenVPN"; done
+}
+
+lookup_sender() {
+  PIP="$1"
+  [ -z "$PIP" ] || [ "$PIP" = "unknown" ] && return
+  SNM=""
+  PMAC=$(awk -v ip="$PIP" '$3==ip {print toupper($2); exit}' /var/lib/misc/dnsmasq.leases 2>/dev/null)
+  [ -z "$PMAC" ] && PMAC=$(ip neigh show "$PIP" 2>/dev/null | awk '$5 ~ /:/ {print toupper($5); exit}')
+  if [ -n "$PMAC" ]; then
+    SNM=$(awk -F'|' -v m="$PMAC" 'toupper($1)==m && $2!="" {print $2; exit}' "${ADDON_DIR}/device_overrides.db" 2>/dev/null)
+    [ -z "$SNM" ] && SNM=$(nvram get dhcp_staticlist 2>/dev/null | tr '<' '\n' | awk -F'>' -v m="$PMAC" 'toupper($1)==m && $3!="" {print $3; exit}')
+    [ -z "$SNM" ] && SNM=$(nvram get custom_clientlist 2>/dev/null | tr '<' '\n' | awk -F'>' -v m="$PMAC" 'toupper($2)==m && $1!="" {print $1; exit}')
+    [ -z "$SNM" ] && [ -s /jffs/nvram/custom_clientlist ] && SNM=$(tr '<' '\n' < /jffs/nvram/custom_clientlist | awk -F'>' -v m="$PMAC" 'toupper($2)==m && $1!="" {print $1; exit}')
+  fi
+  [ -z "$SNM" ] && SNM=$(awk -v ip="$PIP" '$3==ip && $4!="*" && $4!="" {print $4; exit}' /var/lib/misc/dnsmasq.leases 2>/dev/null)
+  if [ -z "$SNM" ]; then
+    for S in 1 2; do
+      for C in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+        CA=$(nvram get wgs${S}_c${C}_addr 2>/dev/null | cut -d'/' -f1)
+        [ -z "$CA" ] && break
+        if [ "$CA" = "$PIP" ]; then SNM=$(nvram get wgs${S}_c${C}_name 2>/dev/null); break 2; fi
+      done
+    done
+  fi
+  if [ -z "$SNM" ]; then
+    SNM=$(awk -F',' -v ip="$PIP" '$1==ip && $2!="" {print $2; exit}' /etc/openvpn/server*/status /tmp/etc/openvpn/server*/status 2>/dev/null)
+    [ -z "$SNM" ] && SNM=$(awk -v ip="$PIP" '/^ROUTING_TABLE/ {split($0,a,","); if(a[2]==ip && a[3]!="") {print a[3]; exit}}' /etc/openvpn/server*/status /tmp/etc/openvpn/server*/status 2>/dev/null)
+  fi
+  if [ -z "$SNM" ] && [ -x /usr/sbin/ipsec ]; then
+    SNM=$(/usr/sbin/ipsec statusall 2>/dev/null | awk -v ip="$PIP" '/ESTABLISHED/ {id=""; if(match($0,/\[[^]]+\]$/)) id=substr($0,RSTART+1,RLENGTH-2)} /Remote (EAP|XAuth) identity:/ {sub(/^.*identity:[ 	]*/,""); id=$0} index($0, ip"/32")>0 && id!="" && (length(id)<28 || id ~ /[^0-9a-fA-F]/) {print id; exit}')
+  fi
+  echo "$SNM"
+}
+handle_packet() {
+  RAW_SRC="${1:-VPN}"
+  PKT_MODE="Unicast"
+  LAN_CHK=$(nvram get lan_ipaddr 2>/dev/null)
+  [ "$RAW_SRC" = "Broadcast" ] && [ "${SOCAT_IP_DSTADDR:-}" != "$LAN_CHK" ] && PKT_MODE="Broadcast"
+  VPN_SRC="$RAW_SRC"
+  [ "$VPN_SRC" = "LAN-Unicast" -o "$VPN_SRC" = "Broadcast" ] && VPN_SRC="LAN"
+  if [ "$RAW_SRC" = "Broadcast" ] && [ "${SOCAT_IP_DSTADDR:-}" = "255.255.255.255" ]; then VPN_SRC="Local LAN (255.255.255.255)"; PKT_MODE="Direct LAN Broadcast"; fi
+  PEER_IP="${SOCAT_PEERADDR:-unknown}"
+  LAN_IP=$(nvram get lan_ipaddr 2>/dev/null)
+  [ "$RAW_SRC" = "Broadcast" ] && [ "$PEER_IP" = "$LAN_IP" ] && exit 0
+  WG_SN=$(nvram get wgs1_addr 2>/dev/null | cut -d. -f1-3)
+  OVPN1_SN=$(nvram get vpn_server1_sn 2>/dev/null | cut -d. -f1-3)
+  OVPN2_SN=$(nvram get vpn_server2_sn 2>/dev/null | cut -d. -f1-3)
+  PEER_SN=$(echo "$PEER_IP" | cut -d. -f1-3)
+  if [ -n "$WG_SN" ] && [ "$PEER_SN" = "$WG_SN" ]; then VPN_SRC="WireGuard"
+  elif [ -n "$OVPN1_SN" ] && [ "$PEER_SN" = "$OVPN1_SN" ]; then VPN_SRC="OpenVPN"
+  elif [ -n "$OVPN2_SN" ] && [ "$PEER_SN" = "$OVPN2_SN" ]; then VPN_SRC="OpenVPN"
+  else case "$PEER_IP" in 10.6.*) VPN_SRC="WireGuard";; 10.8.*|10.16.*) VPN_SRC="OpenVPN";; 10.10.10.*) VPN_SRC="IPsec";; esac; fi
+  SENDER_NM=$(lookup_sender "$PEER_IP")
+  if [ -n "$SENDER_NM" ]; then
+    case "$VPN_SRC" in *\(*) VPN_SRC=$(echo "$VPN_SRC" | sed "s/)/ - ${SENDER_NM})/") ;; *) VPN_SRC="${VPN_SRC} (${SENDER_NM})" ;; esac
+  fi
+  HEX=$(dd bs=1 count=102 2>/dev/null | hexdump -v -e '/1 "%02X"')
+  case "$HEX" in
+    FFFFFFFFFFFF*)
+      MAC=$(echo "$HEX" | sed 's/^.\{12\}\(..\)\(..\)\(..\)\(..\)\(..\)\(..\).*/\1:\2:\3:\4:\5:\6/' | tr 'a-f' 'A-F')
+          [ "$RAW_SRC" = "Broadcast" ] && sleep 1
+          LOCKD="/tmp/cc_vpn_wol_debounce.d"
+          NOW=$(date +%s)
+          if ! mkdir "$LOCKD" 2>/dev/null; then
+            LAST=$(cat "$LOCKD/ts" 2>/dev/null || echo 0)
+            [ $((NOW - LAST)) -lt 5 ] && exit 0
+          fi
+          echo "$NOW" > "$LOCKD/ts"
+      INFO=$(lookup_dev "$MAC")
+      TIP=$(echo "$INFO" | cut -d'|' -f2)
+      TNAME=$(echo "$INFO" | cut -d'|' -f3)
+      if [ "$PKT_MODE" = "Direct LAN Broadcast" ]; then
+        logger -p kern.crit -t VPN_WOL "VPN_WOL: LOCAL - Direct 255.255.255.255 broadcast observed from $PEER_IP for $TNAME ($MAC) (bypassed router relay)."
+        append_hist "$TNAME" "$MAC" "${TIP:--}" "$VPN_SRC" "$PEER_IP" "LOCAL" "Bypassed Relay"
+        CC_WOL_FAST=1 collect_wol >/dev/null 2>&1; unset CC_WOL_FAST
+        (
+          ELAPSED=0; ONLINE=0
+          while [ "$ELAPSED" -lt "${DEV_WOL_WAIT_SEC:-45}" ]; do
+            sleep 3; ELAPSED=$((ELAPSED + 3))
+            [ "$TNAME" != "Unknown Device" ] && TIP=$(sync_dhcp_ip "$MAC" "$TIP")
+            if [ -n "$TIP" ] && check_online "$TIP"; then ONLINE=1; break; fi
+          done
+          [ -z "$TIP" ] && ONLINE=2
+          if [ "$ONLINE" -eq 1 ]; then
+            logger -p kern.crit -t VPN_WOL "VPN_WOL: SUCCESS - $TNAME ($TIP / $MAC) woke up via $VPN_SRC ($PEER_IP) in ~${ELAPSED}s."
+            append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "SUCCESS" "${ELAPSED}s"
+          elif [ "$ONLINE" -eq 2 ]; then
+            append_hist "$TNAME" "$MAC" "Unassigned" "$VPN_SRC" "$PEER_IP" "LOCAL" "No IP Registered"
+          else
+            logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Direct broadcast via $VPN_SRC ($PEER_IP) for $TNAME ($MAC), but $TIP did not respond after 45s."
+            append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "FAILED" "45s+"
+          fi
+          /jffs/addons/command-center/cc-vpn_wol.sh refresh >/dev/null 2>&1
+        ) &
+        exit 0
+      fi
+      if ! is_whitelisted "$MAC"; then
+        logger -p kern.crit -t VPN_WOL "VPN_WOL: BLOCKED - Magic packet via $VPN_SRC ($PEER_IP) for $TNAME ($MAC) (not in saved WoL whitelist)."
+        BLK_NOTE="Not Whitelisted"; [ "$PKT_MODE" = "Direct LAN Broadcast" ] && BLK_NOTE="Not Whitelisted (Direct LAN)"
+        append_hist "$TNAME" "$MAC" "${TIP:--}" "$VPN_SRC" "$PEER_IP" "BLOCKED" "$BLK_NOTE"
+        CC_WOL_FAST=1 collect_wol >/dev/null 2>&1; unset CC_WOL_FAST
+        (
+          ELAPSED=0; ONLINE=0
+          while [ "$ELAPSED" -lt "${DEV_WOL_BLOCK_VERIFY_SEC:-15}" ]; do
+            sleep 3; ELAPSED=$((ELAPSED + 3))
+            [ "$TNAME" != "Unknown Device" ] && TIP=$(sync_dhcp_ip "$MAC" "$TIP")
+            if [ -n "$TIP" ] && check_online "$TIP"; then ONLINE=1; break; fi
+          done
+          if [ "$ONLINE" -eq 1 ]; then
+            logger -p kern.crit -t VPN_WOL "VPN_WOL: BYPASSED - $TNAME ($TIP / $MAC) still came online in ~${ELAPSED}s despite whitelist block."
+            append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "BYPASSED" "${ELAPSED}s (Woke Anyway)"
+            /jffs/addons/command-center/cc-vpn_wol.sh refresh >/dev/null 2>&1
+          fi
+        ) &
+        exit 0
+      fi
+      BCAST=$(get_bcast)
+      logger -p kern.crit -t VPN_WOL "VPN_WOL: Magic packet received via $VPN_SRC ($PEER_IP) for $TNAME ($MAC) - broadcasting to $BCAST and verifying wake-up..."
+                echo "$HEX" | sed 's/../\\x&/g' | xargs -0 printf "%b" | /usr/sbin/socat -T 5 - "UDP4-DATAGRAM:${BCAST}:9,broadcast"
+      append_hist "$TNAME" "$MAC" "${TIP:--}" "$VPN_SRC" "$PEER_IP" "SENT" "Packet Sent ($PKT_MODE)"
+      set_last_wake "$MAC" "Packet Sent via $VPN_SRC ($(date '+%b %d, %Y %I:%M:%S %p')) (SENT)"
+      CC_WOL_FAST=1 collect_wol >/dev/null 2>&1; unset CC_WOL_FAST
+      (
+        ELAPSED=0; ONLINE=0
+        while [ "$ELAPSED" -lt "${DEV_WOL_WAIT_SEC:-45}" ]; do
+          sleep 3; ELAPSED=$((ELAPSED + 3))
+          [ "$TNAME" != "Unknown Device" ] && TIP=$(sync_dhcp_ip "$MAC" "$TIP")
+          if [ -n "$TIP" ] && check_online "$TIP"; then ONLINE=1; break; fi
+        done
+        [ -z "$TIP" ] && ONLINE=2
+        if [ "$ONLINE" -eq 1 ]; then
+          logger -p kern.crit -t VPN_WOL "VPN_WOL: SUCCESS - $TNAME ($TIP / $MAC) woke up and is ONLINE via $VPN_SRC ($PEER_IP) in ~${ELAPSED}s."
+          append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "SUCCESS" "${ELAPSED}s"
+          set_last_wake "$MAC" "Woke $(date '+%b %d, %Y %I:%M:%S %p') (${ELAPSED}s) (SUCCESS)"
+        elif [ "$ONLINE" -eq 2 ]; then
+          logger -p kern.crit -t VPN_WOL "VPN_WOL: SENT - Magic packet broadcast via $VPN_SRC ($PEER_IP) for $MAC (no IP registered)."
+          append_hist "$TNAME" "$MAC" "Unassigned" "$VPN_SRC" "$PEER_IP" "SENT" "-"
+        else
+          logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Magic packet sent via $VPN_SRC ($PEER_IP) for $TNAME ($MAC), but $TIP did not respond after 45s."
+          append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "FAILED" "45s+"
+          set_last_wake "$MAC" "FAILED ($(date '+%b %d, %Y %I:%M:%S %p'))"
+        fi
+        /jffs/addons/command-center/cc-vpn_wol.sh refresh >/dev/null 2>&1
+      ) &
+      ;;
+    *)
+      logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Invalid UDP port 9 packet via $VPN_SRC ($PEER_IP) (len=${#HEX})."
+      append_hist "Invalid Packet" "-" "-" "$VPN_SRC" "$PEER_IP" "FAILED" "-"
+      ;;
+  esac
+}
+
+wake_local() {
+  TMAC_CHK=$(echo "$1" | tr 'a-f' 'A-F')
+  if ! is_whitelisted "$TMAC_CHK"; then
+    logger -p kern.crit -t VPN_WOL "VPN_WOL: BLOCKED - WebUI wake rejected for $TMAC_CHK (not in saved WoL whitelist)."
+    append_hist "Blocked Target" "$TMAC_CHK" "-" "WebUI" "Router Admin" "BLOCKED" "Not Whitelisted"
+    collect_wol >/dev/null 2>&1
+    return 1
+  fi
+  TMAC=$(echo "$1" | tr 'a-f' 'A-F')
+  [ -z "$TMAC" ] && return 1
+  INFO=$(lookup_dev "$TMAC")
+  TIP=$(echo "$INFO" | cut -d'|' -f2)
+  TNAME=$(echo "$INFO" | cut -d'|' -f3)
+  ether-wake -i br0 "$TMAC" >/dev/null 2>&1
+  logger -p kern.crit -t VPN_WOL "VPN_WOL: WebUI Wake-on-LAN triggered for $TNAME ($TMAC)..."
+  append_hist "$TNAME" "$TMAC" "${TIP:--}" "WebUI" "Router Admin" "SENT" "Packet Sent (WebUI)"
+  set_last_wake "$TMAC" "Packet Sent via WebUI ($(date '+%b %d, %Y %I:%M:%S %p')) (SENT)"
+  CC_WOL_FAST=1 collect_wol >/dev/null 2>&1; unset CC_WOL_FAST
+  (
+    ELAPSED=0; ONLINE=0
+        while [ "$ELAPSED" -lt "${DEV_WOL_WAIT_SEC:-45}" ]; do
+          sleep 3; ELAPSED=$((ELAPSED + 3))
+          TIP=$(sync_dhcp_ip "$TMAC" "$TIP")
+          if [ -n "$TIP" ] && check_online "$TIP"; then ONLINE=1; break; fi
+        done
+        [ -z "$TIP" ] && ONLINE=2
+    if [ "$ONLINE" -eq 1 ]; then
+      logger -p kern.crit -t VPN_WOL "VPN_WOL: SUCCESS - $TNAME ($TIP / $TMAC) woke up via WebUI in ~${ELAPSED}s."
+      append_hist "$TNAME" "$TMAC" "$TIP" "WebUI" "Router Admin" "SUCCESS" "${ELAPSED}s"
+      set_last_wake "$TMAC" "Woke $(date '+%b %d, %Y %I:%M:%S %p') (${ELAPSED}s) (SUCCESS)"
+    elif [ "$ONLINE" -eq 2 ]; then
+      append_hist "$TNAME" "$TMAC" "Unassigned" "WebUI" "Router Admin" "SENT" "-"
+    else
+      logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - WebUI wake sent for $TNAME ($TMAC), but $TIP did not respond after 45s."
+      append_hist "$TNAME" "$TMAC" "$TIP" "WebUI" "Router Admin" "FAILED" "45s+"
+      set_last_wake "$TMAC" "FAILED ($(date '+%b %d, %Y %I:%M:%S %p'))"
+    fi
+    /jffs/addons/command-center/cc-vpn_wol.sh refresh >/dev/null 2>&1
+  ) &
+}
+
+collect_wol() {
+  UPD=$(date "+%b %d, %Y %I:%M:%S %p")
+  BCAST=$(get_bcast)
+  LISTENERS_JSON=""; FIRST_L=1
+  for BIP in $(ps w | grep '[U]DP4-RECVFROM:9,bind=' | sed -n 's/.*bind=\([^,]*\).*/\1/p' | sort -u); do
+  [ "$BIP" = "0.0.0.0" ] && continue
+    LBL="UDP:9"
+    case "$BIP" in 192.168.*) LBL="LAN / IPsec" ;; 10.6.*) LBL="WireGuard" ;; 10.8.*) LBL="OpenVPN" ;; esac
+    [ $FIRST_L -eq 0 ] && LISTENERS_JSON="${LISTENERS_JSON},"
+    FIRST_L=0
+    LISTENERS_JSON="${LISTENERS_JSON}{\"ip\":\"$(json_esc "$BIP")\",\"label\":\"$LBL\"}"
+  done
+  SAVED_JSON=""; FIRST_S=1
+  while IFS='|' read -r SMAC SIP SNAME; do
+    [ -z "$SMAC" ] && continue
+    SMAC=$(echo "$SMAC" | tr 'a-f' 'A-F')
+    SIP=$(sync_dhcp_ip "$SMAC" "$SIP")
+    if [ "$CC_WOL_FAST" = "1" ] && [ -s "$OUT_JSON" ]; then
+      ST=$(grep -oE "\"mac\":\"${SMAC}\"[^}]*\"status\":\"[^\"]*\"" "$OUT_JSON" 2>/dev/null | sed -n 's/.*"status":"\([^"]*\)".*/\1/p' | head -n 1)
+      [ -z "$ST" ] && ST="OFFLINE"
+    else
+      ST="OFFLINE"; check_online "$SIP" && ST="CONNECTED"
+    fi
+    LWAKE=$(awk -F'|' -v m="$SMAC" 'toupper($1)==m {print $2; exit}' "$LWAKE_DB" 2>/dev/null)
+    [ -z "$LWAKE" ] && LWAKE=$(awk -F'|' -v m="$SMAC" 'toupper($3)==m {if($7=="SENT") lw="Packet Sent via "$5" ("$1") (SENT)"; else if($7=="SUCCESS") lw="Woke "$1" ("$8") (SUCCESS)"; else lw=$7" ("$1")"} END{print lw}' "$HIST_LOG" 2>/dev/null)
+    [ $FIRST_S -eq 0 ] && SAVED_JSON="${SAVED_JSON},"
+    FIRST_S=0
+    SAVED_JSON="${SAVED_JSON}{\"mac\":\"$(json_esc "$SMAC")\",\"ip\":\"$(json_esc "$SIP")\",\"name\":\"$(json_esc "$SNAME")\",\"status\":\"$ST\",\"last_wake\":\"$(json_esc "${LWAKE:-Never}")\"}"
+  done < "$DEV_DB"
+
+  KNOWN_JSON=""
+
+  HIST_JSON=""; FIRST_H=1
+  if [ -s "$HIST_LOG" ]; then
+    awk '{lines[NR]=$0} END{for(i=NR;i>=1;i--) print lines[i]}' "$HIST_LOG" | head -n 50 > /tmp/cc_wol_hist_rev.tmp
+    while IFS='|' read -r HTS HNAME HMAC HIP HSRC HPEER HST HELAP; do
+      [ -z "$HTS" ] && continue
+      [ $FIRST_H -eq 0 ] && HIST_JSON="${HIST_JSON},"
+      FIRST_H=0
+      HIST_JSON="${HIST_JSON}{\"time\":\"$(json_esc "$HTS")\",\"name\":\"$(json_esc "$HNAME")\",\"mac\":\"$(json_esc "$HMAC")\",\"ip\":\"$(json_esc "$HIP")\",\"source\":\"$(json_esc "$HSRC")\",\"peer\":\"$(json_esc "$HPEER")\",\"status\":\"$(json_esc "$HST")\",\"elapsed\":\"$(json_esc "$HELAP")\"}"
+    done < /tmp/cc_wol_hist_rev.tmp
+    rm -f /tmp/cc_wol_hist_rev.tmp
+  fi
+
+  P_FLAG="false"; [ -f /jffs/addons/command-center/cc_wol_paused ] && P_FLAG="true"
+  WD_INT=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd '0-9')
+  case "$WD_INT" in 5|15|30|60|120) ;; *) WD_INT=15 ;; esac
+  PL_INT=$(cat /jffs/addons/command-center/cc_wol_poll_interval 2>/dev/null | tr -cd '0-9.')
+  case "$PL_INT" in 0|[1-9]*|[0-9]*.[0-9]*) ;; *) PL_INT=10 ;; esac
+  printf '{"paused":%s,"wd_interval":%s,"poll_interval":%s,"updated":"%s","broadcast":"%s","listeners":[%s],"saved":[%s],"known":[%s],"history":[%s]}\n' \
+    "$P_FLAG" "$WD_INT" "$PL_INT" "$(json_esc "$UPD")" "$(json_esc "$BCAST")" "$LISTENERS_JSON" "$SAVED_JSON" "$KNOWN_JSON" "$HIST_JSON" > "$OUT_JSON.tmp"
+  mv -f "${OUT_JSON}.tmp" "$OUT_JSON"
+}
+
+check_saved_fast() {
+  CC_WOL_QUICK=1
+  SJ=""; F=1
+  while IFS='|' read -r SMAC SIP SNAME; do
+    [ -z "$SMAC" ] && continue
+    SMAC=$(echo "$SMAC" | tr 'a-f' 'A-F')
+    SIP=$(sync_dhcp_ip "$SMAC" "$SIP")
+    if [ "$CC_WOL_FAST" = "1" ] && [ -s "$OUT_JSON" ]; then
+      ST=$(grep -oE "\"mac\":\"${SMAC}\"[^}]*\"status\":\"[^\"]*\"" "$OUT_JSON" 2>/dev/null | sed -n 's/.*"status":"\([^"]*\)".*/\1/p' | head -n 1)
+      [ -z "$ST" ] && ST="OFFLINE"
+    else
+      ST="OFFLINE"; check_online "$SIP" && ST="CONNECTED"
+    fi
+    [ $F -eq 0 ] && SJ="${SJ},"
+    F=0
+    SJ="${SJ}{\"mac\":\"$(json_esc "$SMAC")\",\"status\":\"$ST\"}"
+  done < "$DEV_DB"
+  LISTENERS_JSON=""; FIRST_L=1
+  for BIP in $(ps w | grep '[U]DP4-RECVFROM:9,bind=' | sed -n 's/.*bind=\([^,]*\).*/\1/p' | sort -u); do
+  [ "$BIP" = "0.0.0.0" ] && continue
+    LBL="UDP:9"
+    case "$BIP" in 192.168.*) LBL="LAN / IPsec" ;; 10.6.*) LBL="WireGuard" ;; 10.8.*) LBL="OpenVPN" ;; esac
+    [ $FIRST_L -eq 0 ] && LISTENERS_JSON="${LISTENERS_JSON},"
+    FIRST_L=0
+    LISTENERS_JSON="${LISTENERS_JSON}{\"ip\":\"$(json_esc "$BIP")\",\"label\":\"$LBL\"}"
+  done
+  P_FLAG="false"; [ -f /jffs/addons/command-center/cc_wol_paused ] && P_FLAG="true"
+  WD_INT=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd '0-9')
+  printf '{"ts":%s,"paused":%s,"statuses":[%s],"listeners":[%s]}\n' "$(date +%s)" "$P_FLAG" "$SJ" "$LISTENERS_JSON" > /www/user/cc_vpn_wol_status.json.tmp
+  mv -f /www/user/cc_vpn_wol_status.json.tmp /www/user/cc_vpn_wol_status.json
+  unset CC_WOL_QUICK
+}
+
+case "$1" in
+  status) check_saved_fast ;;
+  watchdog) run_watchdog ;;
+  packet) handle_packet "$2" ;;
+  wake) wake_local "$2" ;;
+  add)
+    AMAC=$(printf '%s' "$2" | cut -d'|' -f1 | tr 'a-f' 'A-F')
+    AIP=$(printf '%s' "$2" | cut -d'|' -f2)
+    ANAME=$(printf '%s' "$2" | cut -d'|' -f3)
+    [ -z "$AIP" ] && AIP=$(discover_ip_by_mac "$AMAC")
+    if [ -n "$AMAC" ]; then
+      awk -F'|' -v m="$AMAC" 'toupper($1)!=m' "$DEV_DB" > "${DEV_DB}.tmp" 2>/dev/null
+      printf '%s|%s|%s\n' "$AMAC" "$AIP" "${ANAME:-PC}" >> "${DEV_DB}.tmp"
+      mv -f "${DEV_DB}.tmp" "$DEV_DB"
+      check_saved_fast
+      collect_wol
+    fi ;;
+  del)
+    DMAC=$(echo "$2" | tr 'a-f' 'A-F')
+    if [ -n "$DMAC" ]; then
+      awk -F'|' -v m="$DMAC" 'toupper($1)!=m' "$DEV_DB" > "${DEV_DB}.tmp" 2>/dev/null
+      mv -f "${DEV_DB}.tmp" "$DEV_DB"; collect_wol
+    fi ;;
+  clear_history) : > "$HIST_LOG"; CC_WOL_FAST=1 collect_wol; unset CC_WOL_FAST ;;
+  refresh|"") run_watchdog; collect_wol ;;
+  service_event)
+    ACT="${3#start_}"
+    case "$ACT" in
+    cc_w_watchdog) rm -f /jffs/addons/command-center/cc_wol_paused; run_watchdog; check_saved_fast; collect_wol ;;
+    cc_w_pause) touch /jffs/addons/command-center/cc_wol_paused; check_saved_fast; collect_wol ;;
+    cc_w_stop) touch /jffs/addons/command-center/cc_wol_paused; kill $(ps w | awk '/socat.*RECVFROM:9/ && !/awk/ {print $1}') 2>/dev/null; sleep 1; check_saved_fast; collect_wol ;;
+    cc_w_refresh) check_saved_fast; collect_wol ;;
+    cc_w_interval_*) NEW_I=$(echo "$ACT" | sed 's/^cc_w_interval_//' | tr -cd '0-9'); case "$NEW_I" in 5|15|30|60|120) echo "$NEW_I" > /jffs/addons/command-center/cc_wol_interval; kill $(ps w | awk '/while true.*cc-vpn_wol.sh/ && !/awk/ {print $1}') 2>/dev/null; /jffs/addons/command-center/command-center.sh refresh >/dev/null 2>&1 & ;; esac; collect_wol ;;
+    cc_w_poll_*) NEW_P=$(echo "$ACT" | sed 's/^cc_w_poll_//' | tr -cd '0-9.'); [ -n "$NEW_P" ] && echo "$NEW_P" > /jffs/addons/command-center/cc_wol_poll_interval; collect_wol ;;
+      cc_w_status) check_saved_fast ;;
+      cc_w_wake_*) MAC=$(echo "${ACT#cc_w_wake_}" | sed 's/\(..\)\(..\)\(..\)\(..\)\(..\)\(..\)/\1:\2:\3:\4:\5:\6/'); wake_local "$MAC"; collect_wol ;;
+      cc_w_del_*) MAC=$(echo "${ACT#cc_w_del_}" | sed 's/\(..\)\(..\)\(..\)\(..\)\(..\)\(..\)/\1:\2:\3:\4:\5:\6/'); "$0" del "$MAC" ;;
+      cc_w_clear) "$0" clear_history ;;
+      cc_w_add_*) HEX_A=$(printf '%s' "${ACT#cc_w_add_}" | tr -cd '0-9A-Fa-f'); RAW_ADD=$(printf '%s' "$HEX_A" | sed 's/../\\x&/g' | xargs -0 printf '%b'); "$0" add "$RAW_ADD" ;;
+    cc_w_order_*)
+      ORD_RAW="${ACT#cc_w_order_}"
+      if [ -s "$DEV_DB" ] && [ -n "$ORD_RAW" ]; then
+        TMP_ORD="${DEV_DB}.ord"
+        : > "$TMP_ORD"
+        for HM in $(echo "$ORD_RAW" | tr '_' ' '); do
+          FM=$(echo "$HM" | sed 's/\(..\)\(..\)\(..\)\(..\)\(..\)\(..\)/\1:\2:\3:\4:\5:\6/' | tr 'a-f' 'A-F')
+          awk -F'|' -v m="$FM" 'toupper($1)==m {print; exit}' "$DEV_DB" >> "$TMP_ORD"
+        done
+        awk -F'|' 'NR==FNR{seen[toupper($1)]=1; next} !seen[toupper($1)]{print}' "$TMP_ORD" "$DEV_DB" >> "$TMP_ORD"
+        [ -s "$TMP_ORD" ] && mv -f "$TMP_ORD" "$DEV_DB"
+        collect_wol
+      fi
+      ;;
+    esac ;;
+esac
