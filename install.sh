@@ -26,6 +26,26 @@ if [ "$1" != "-y" ] && [ "$1" != "--yes" ]; then
     esac
 fi
 
+if ! which socat >/dev/null 2>&1; then
+    if [ -x /opt/bin/opkg ]; then
+        if [ "$1" = "-y" ] || [ "$1" = "--yes" ]; then
+            INST_SOC="y"
+        else
+            printf '\n\033[1;33msocat\033[0m (used for VPN-to-LAN Wake-on-LAN relay) is not installed.\n'
+            printf 'Install socat via Entware now? [Y/n]: '
+            if [ -r /dev/tty ]; then read -r INST_SOC < /dev/tty; else read -r INST_SOC; fi
+        fi
+        case "$INST_SOC" in
+            n|N|no|NO) echo "Skipping socat (WebUI direct Wake Now will still work via ether-wake)." ;;
+            *) echo "Installing socat via Entware..."; /opt/bin/opkg update && /opt/bin/opkg install socat ;;
+        esac
+    else
+        printf '\n\033[1;33mNote:\033[0m Entware is not installed. Core ccMerlin features & direct WebUI Wake Now\n'
+        printf 'work without Entware, but Entware + socat (via amtm -> ep) is recommended for\n'
+        printf 'remote VPN magic-packet Wake-on-LAN relaying.\n'
+    fi
+fi
+
 mkdir -p "$ADDON_DIR"
 echo ""
 echo "Downloading ccMerlin v1.1.0 files..."
