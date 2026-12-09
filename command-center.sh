@@ -7,6 +7,22 @@
 # Not affiliated with or endorsed by ASUS or Eric Sauvageau (RMerl).
 # ============================================================================
 [ -f /jffs/addons/command-center/dev_rules.conf ] && . /jffs/addons/command-center/dev_rules.conf
+export_tar() {
+  [ -f /jffs/addons/command-center/.devmode ] || return 0
+  OUT="/www/user/cc_dev_tar.js"
+  TMP_T="/tmp/cc_gh_$$.tar.gz"
+  TMP_D="/tmp/cc_gh_dir_$$"
+  mkdir -p "$TMP_D"
+  cp -f /jffs/addons/command-center/command-center.sh /jffs/addons/command-center/command-center.asp /jffs/addons/command-center/cc-health.sh /jffs/addons/command-center/cc-vpn_wol.sh /jffs/addons/command-center/cc-historic_devices.sh /jffs/addons/command-center/node-manager.sh /jffs/addons/command-center/save_tag.sh /jffs/addons/command-center/run_node_cmd.sh "$TMP_D/"
+  cp -f /jffs/addons/command-center/.gh_root/install.sh /jffs/addons/command-center/.gh_root/README.md "$TMP_D/" 2>/dev/null
+  tar -czf "$TMP_T" -C "$TMP_D" . 2>/dev/null
+  rm -rf "$TMP_D"
+  if [ -s "$TMP_T" ]; then
+    B64_CMD="base64"; which base64 >/dev/null 2>&1 || B64_CMD="openssl enc -base64"
+    $B64_CMD < "$TMP_T" | tr -d "\r\n " > "${OUT}.tmp.$$" && mv -f "${OUT}.tmp.$$" "$OUT" && chmod 644 "$OUT"
+  fi
+  rm -f "$TMP_T"
+}
 export_code() {
   [ -f /jffs/addons/command-center/.devmode ] || return 0
   OUT="/www/user/cc_dev_bundle.js"
@@ -173,6 +189,7 @@ NODE_EOF
     SLOT=$(basename "$(grep -l 'tabDevices' /www/user/user*.asp 2>/dev/null | head -n 1)" 2>/dev/null)
     grep -q "${SLOT:-user10.asp}" /tmp/menuTree.js 2>/dev/null && MT="OK" || MT="MISSING"
     echo "WebUI Slot: ${SLOT:-NOT_MOUNTED} | menuTree.js: $MT"
+    [ -f "${ADDON_DIR}/.devmode" ] && echo "Dev Mode: ENABLED"
     if [ -s /www/user/command_center_data.json ]; then
       JSZ=$(wc -c < /www/user/command_center_data.json)
       JCNT=$(grep -o '"mac":' /www/user/command_center_data.json 2>/dev/null | wc -l)
@@ -318,7 +335,7 @@ mount_webui() {
     mkdir -p /www/user
     resolve_webui_page
     sed "s/__CC_WEBUI_PAGE__/$WEBUI_PAGE/g" "$ASP_SRC" > "/www/user/$WEBUI_PAGE"
-    [ ! -f "$ADDON_DIR/.devmode" ] && sed -i '/<!--DEVONLY_START-->/,/<!--DEVONLY_END-->/d' "/www/user/$WEBUI_PAGE"
+    [ ! -f "$ADDON_DIR/.devmode" ] && sed -i '/<!--DEVONLY_START-->.*<!--DEVONLY_END-->/d; /<!--DEVONLY_START-->/,/<!--DEVONLY_END-->/d' "/www/user/$WEBUI_PAGE"
     echo "$TAB_TITLE" > "/www/user/${WEBUI_PAGE%.asp}.title"
     if [ ! -f /tmp/menuTree.js ] && [ -f /www/require/modules/menuTree.js ]; then cp -f /www/require/modules/menuTree.js /tmp/menuTree.js; fi
     if [ -f /tmp/menuTree.js ]; then
@@ -867,6 +884,8 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
       clear_cache|clear_hist) : > "/jffs/addons/command-center/cc_known_devs.db"; : > "/jffs/addons/command-center/cc_known_names.db"; echo "Cleared historic device cache" ;;
       debug) generate_debug ;;
       devexport) export_code ;;
+      devtar) export_tar ;;
+      cleartar) rm -f /www/user/cc_dev_tar.js ;;
       cleardbg) rm -f /www/user/cc_debug_report.js ;;
       clearbnd) rm -f /www/user/cc_dev_bundle.js ;;
     esac
@@ -876,6 +895,8 @@ case "$1" in
     mount) mount_webui; [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" refresh >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-historic_devices.sh" ] && "$ADDON_DIR/cc-historic_devices.sh" refresh >/dev/null 2>&1 & if ! ps w | grep -q "[w]hile true; do.*cc-vpn_wol\.sh"; then /bin/sh -c 'while true; do [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi ;;
     debug) generate_debug ;;
       devexport) export_code ;;
+      devtar) export_tar ;;
+      cleartar) rm -f /www/user/cc_dev_tar.js ;;
       cleardbg) rm -f /www/user/cc_debug_report.js ;;
       clearbnd) rm -f /www/user/cc_dev_bundle.js ;;
     reapply_blocks) [ -s "$BLOCK_DB" ] && while IFS="|" read -r m n ip r i s b md; do [ -n "$m" ] && block_mac_wl "$r" "$i" "$m" "$ip" "${md:-LAN & WAN}" >/dev/null 2>&1; done < "$BLOCK_DB" ;;

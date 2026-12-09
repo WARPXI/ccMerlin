@@ -94,6 +94,8 @@ append_hist() {
 }
 
 run_watchdog() {
+  mkdir /tmp/cc_wol_start.lock 2>/dev/null || return 0
+  trap 'rmdir /tmp/cc_wol_start.lock 2>/dev/null' EXIT
   [ -f /jffs/addons/command-center/cc_wol_paused ] && return 0
   LAN_IP=$(nvram get lan_ipaddr 2>/dev/null)
   WG_IPS=""
@@ -425,9 +427,7 @@ case "$1" in
     case "$ACT" in
     cc_w_watchdog) rm -f /jffs/addons/command-center/cc_wol_paused; run_watchdog; check_saved_fast; collect_wol ;;
     cc_w_pause) touch /jffs/addons/command-center/cc_wol_paused; check_saved_fast; collect_wol ;;
-    cc_w_stop) touch /jffs/addons/command-center/cc_wol_paused; kill $(ps w | awk '/socat.*RECVFROM:9/ && !/awk/ {print $1}') 2>/dev/null; sleep 1; check_saved_fast; collect_wol ;;
     cc_w_refresh) check_saved_fast; collect_wol ;;
-    cc_w_interval_*) NEW_I=$(echo "$ACT" | sed 's/^cc_w_interval_//' | tr -cd '0-9'); case "$NEW_I" in 5|15|30|60|120) echo "$NEW_I" > /jffs/addons/command-center/cc_wol_interval; kill $(ps w | awk '/while true.*cc-vpn_wol.sh/ && !/awk/ {print $1}') 2>/dev/null; /jffs/addons/command-center/command-center.sh refresh >/dev/null 2>&1 & ;; esac; collect_wol ;;
     cc_w_poll_*) NEW_P=$(echo "$ACT" | sed 's/^cc_w_poll_//' | tr -cd '0-9.'); [ -n "$NEW_P" ] && echo "$NEW_P" > /jffs/addons/command-center/cc_wol_poll_interval; collect_wol ;;
       cc_w_status) check_saved_fast ;;
       cc_w_wake_*) MAC=$(echo "${ACT#cc_w_wake_}" | sed 's/\(..\)\(..\)\(..\)\(..\)\(..\)\(..\)/\1:\2:\3:\4:\5:\6/'); wake_local "$MAC"; collect_wol ;;
