@@ -1071,8 +1071,8 @@ function dlDevTar() {
           if (btn) { btn.disabled = false; btn.innerText = "Download GitHub Archive (.tar.gz)"; }
           var raw = atob(txt.trim()), arr = new Uint8Array(raw.length);
           for (var i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
-          var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([arr], {type: "application/octet-stream"}));
-          var v=(document.getElementById("ccVerBadge")||{}).innerText||"v1.1.0";a.download = "ccMerlin-" + v.trim() + "-github-files.tar.gz"; a.click();
+          var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([arr], {type: "application/gzip"}));
+          var v=(document.getElementById("ccVerBadge")||{}).innerText||"v1.1.0";a.download = "ccMerlin-" + v.trim().replace(/[^A-Za-z0-9._-]/g,"") + "-github-files.tar.gz"; a.click();
           if (typeof pokeRouter === "function") pokeRouter("cc_d_cleartar");
         } else if (tries >= 34) {
           clearInterval(pollTar);

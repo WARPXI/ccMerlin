@@ -1,10 +1,20 @@
-# ccMerlin — Router Command Center for Asuswrt-Merlin (`v1.1.0`)
+# ccMerlin — Router Command Center for Asuswrt-Merlin (`v1.1.1`)
 
 > **Disclaimer & Backup Notice:** `ccMerlin` is an independent community addon provided **"AS IS"** without warranty of any kind. It is not affiliated with or endorsed by ASUS or Eric Sauvageau (RMerl). Use at your own risk, and always save a current **JFFS & NVRAM backup** (*Administration -> Restore/Save/Upload Setting* or **BACKUPMON**) before installing or updating third-party router scripts.
 >
 > Development Disclosure: In the interest of full transparency, this addon was developed with heavy assistance from an LLM (AI), with all features designed, iteratively tested, and verified on my own live hardware (ASUS GT-AXE16000 + ZenWiFi ET8 on Asuswrt-Merlin 3006.102.9). I actively use this daily, I am committed to supporting it and fixing any bugs or conflicts that come up.
 
 Unified WebUI (`Addons -> ccMerlin`) and SSH CLI (`ccmerlin` / `rcc`) dashboard for **Asuswrt-Merlin** (`388.x` & `3006.102+`) delivering live multi-node Wi-Fi/LAN client telemetry, granular per-device access blocking, VPN-to-LAN Wake-on-LAN relay, historical device cache cleanup, inline script/config editing with syntax protection, and zero-PII diagnostics.
+
+---
+
+## What's New in `v1.1.1` (Hotfix)
+
+### Fixes & Reliability
+* **Public WebUI Mount (`DEVONLY` Block Stripping):** Fixed `mount_webui()` and HTML `<div>` depth alignment so non-`.devmode` installs cleanly strip both the `Dev` navigation button and `tabDev` panel without hiding `Wi-Fi & LAN Devices`, `Scripts & Health`, `VPN Wake on LAN`, or `Settings`.
+* **Cold-Boot WebUI Tab Ordering:** Added a dynamic 15-second cold-boot delay (`uptime < 75s`) on `command-center.sh mount` so USB/`post-mount` addons finish mounting ahead of `ccMerlin` on router reboot while keeping manual `ccmerlin mount` and updates instantaneous.
+* **WoL Watchdog Atomic Start Lock:** Added an atomic `mkdir /tmp/cc_wol_start.lock` guard around `watchdog_start` in `cc-vpn_wol.sh` so simultaneous `mount` and `refresh` calls never double-spawn duplicate `UDP:9` `socat` listeners.
+* **Wake History & Back-to-Back Save Reliability:** Renamed the wake history duration column to **Status / Duration** with multi-line wrapping, enabled detached background wake verification for unassigned-IP (`Auto on wake`) targets, and added optimistic merge locking in `command-center.asp` for rapid back-to-back Wake-on-LAN saves.
 
 ---
 
@@ -72,5 +82,5 @@ ccmerlin
 ```
 *(or `rcc`, or `/jffs/addons/command-center/command-center.sh`)*
 
-* **Update from GitHub (`v1.0.0` -> `v1.1.0`):** Run `ccmerlin` -> **`u`** (or re-run the install command above; no reboot required).
+* **Update from GitHub (`v1.0.0` / `v1.1.0` -> `v1.1.1`):** Run `ccmerlin` -> **`u`** (or re-run the install command above; no reboot required).
 * **Uninstall (Zero-Trace):** Run `ccmerlin` -> **`z`**, or click **Settings -> Uninstall ccMerlin** in the WebUI.
