@@ -2,7 +2,7 @@
 
 > **Disclaimer & Backup Notice:** `ccMerlin` is an independent community addon provided **"AS IS"** without warranty of any kind. It is not affiliated with or endorsed by ASUS or Eric Sauvageau (RMerl). Use at your own risk, and always save a current **JFFS & NVRAM backup** (*Administration -> Restore/Save/Upload Setting* or **BACKUPMON**) before installing or updating third-party router scripts.
 >
-> Development Disclosure:[/B] In the interest of full transparency, this addon was developed with heavy assistance from an LLM (AI), with all features designed, iteratively tested, and verified on my own live hardware (ASUS GT-AXE16000 + ZenWiFi ET8 on Asuswrt-Merlin 3006.102.9). I actively use this daily, I am committed to supporting it and fixing any bugs or conflicts that come up.
+> Development Disclosure: In the interest of full transparency, this addon was developed with heavy assistance from an LLM (AI), with all features designed, iteratively tested, and verified on my own live hardware (ASUS GT-AXE16000 + ZenWiFi ET8 on Asuswrt-Merlin 3006.102.9). I actively use this daily, I am committed to supporting it and fixing any bugs or conflicts that come up.
 
 Unified WebUI (`Addons -> ccMerlin`) and SSH CLI (`ccmerlin` / `rcc`) dashboard for **Asuswrt-Merlin** (`388.x` & `3006.102+`) delivering live multi-node Wi-Fi/LAN client telemetry, granular per-device access blocking, VPN-to-LAN Wake-on-LAN relay, historical device cache cleanup, inline script/config editing with syntax protection, and zero-PII diagnostics.
 
