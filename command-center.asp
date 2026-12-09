@@ -1070,7 +1070,7 @@ function dlDevTar() {
           if (btn) { btn.disabled = false; btn.innerText = "Download GitHub Archive (.tar.gz)"; }
           var raw = atob(txt.trim()), arr = new Uint8Array(raw.length);
           for (var i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
-          var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([arr], {type: "application/gzip"}));
+          var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([arr], {type: "application/octet-stream"}));
           var v=(document.getElementById("ccVerBadge")||{}).innerText||"v1.1.0";a.download = "ccMerlin-" + v.trim() + "-github-files.tar.gz"; a.click();
           if (typeof pokeRouter === "function") pokeRouter("cc_d_cleartar");
         } else if (tries >= 34) {
@@ -1415,8 +1415,8 @@ function switchMainTab(t){
   for(var k in m){var v=document.getElementById(m[k][0]),b=document.getElementById(m[k][1]);if(v)v.style.display=(t===k)?'block':'none';if(b)b.classList.toggle('active',t===k);}
   var ap=document.getElementById('arPill'),ac=document.getElementById('chkAutoRef');
   var hm=document.getElementById('hltStatusMsg');if(hm&&t!=='HEALTH')hm.innerText='';
-  var rb=document.getElementById('btnRefresh');if(rb)rb.style.display=(t==='DEVICES'||t==='HEALTH')?'inline-block':'none';
-  var lu=document.getElementById('lastUpdated');if(lu){lu.style.display=(t==='DEVICES'||t==='HEALTH')?'block':'none';if(t==='DEVICES'&&window._devUpdatedTs)lu.innerText=window._devUpdatedTs;if(t==='HEALTH')lu.innerText=window._hltUpdatedTs||'Loading health telemetry...';}
+  var rb=document.getElementById('btnRefresh');if(rb)rb.style.visibility=(t==='DEVICES'||t==='HEALTH')?'visible':'hidden';
+  var lu=document.getElementById('lastUpdated');if(lu){lu.style.visibility=(t==='DEVICES'||t==='HEALTH')?'visible':'hidden';if(t==='DEVICES'&&window._devUpdatedTs)lu.innerText=window._devUpdatedTs;if(t==='HEALTH')lu.innerText=window._hltUpdatedTs||'Loading health telemetry...';}
   if(t==='DEVICES'){if(ap)ap.style.display='inline-flex';}else{if(ac&&ac.checked){ac.checked=false;if(typeof updateAutoRef==='function')updateAutoRef();}if(ap)ap.style.display='none';}
   if(t==='WOL'){window._wolVerified=false;loadDevRules();loadWolData();loadHistData();wolStartPoll();}else{wolStopPoll();}
   if(t==='DEV'){loadDevRules();}if(t==='SETTINGS'){loadDevRules();loadWolData();loadHistData();refreshCustomTagUI();if(typeof renderNodesSettings==='function'&&window.lastClientData)renderNodesSettings(window.lastClientData);var g=document.getElementById('settingsColorGrid'),md=document.getElementById('ccColorModal');if(g&&md){md.style.display='block';md.style.border='none';md.style.padding='0';md.style.margin='0';g.appendChild(md);buildColorPickerGrid();}}

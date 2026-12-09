@@ -9,6 +9,13 @@
 [ -f /jffs/addons/command-center/dev_rules.conf ] && . /jffs/addons/command-center/dev_rules.conf
 export_tar() {
   [ -f /jffs/addons/command-center/.devmode ] || return 0
+  GH_R="/jffs/addons/command-center/.gh_root"
+  if [ ! -s "$GH_R/install.sh" ] || [ ! -s "$GH_R/README.md" ]; then
+    mkdir -p "$GH_R"
+    curl -fsSL "${GITHUB_RAW}/install.sh" -o "$GH_R/install.sh" 2>/dev/null
+    curl -fsSL "${GITHUB_RAW}/README.md" -o "$GH_R/README.md" 2>/dev/null
+  fi
+  [ -f /jffs/addons/command-center/.devmode ] || return 0
   OUT="/www/user/cc_dev_tar.js"
   TMP_T="/tmp/cc_gh_$$.tar.gz"
   TMP_D="/tmp/cc_gh_dir_$$"
