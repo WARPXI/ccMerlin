@@ -38,6 +38,7 @@ RCEOF
     mv -f "${CONF}.tmp" "$CONF"
     printf '{"ok":true,"iot_kw":"%s","iot_sub":"%s","iot_ssid":"%s","wol_kw":"%s","wol_br":"%s","wol_ex":"%s","wol_wait":%s,"wol_blk":%s,"node_to":%s,"hlt_warn":%s,"wol_poll_opts":"%s"}\n' \
       "$IK" "$IS" "$ID" "$WK" "$WB" "$WE" "$WW" "$WV" "$NT" "$HW" "$PO" > "${JOUT}.tmp" && mv -f "${JOUT}.tmp" "$JOUT"
+    printf "{"ok":true,"msg":"Saved"}" > /www/user/cc_node_res.json.tmp && mv -f /www/user/cc_node_res.json.tmp /www/user/cc_node_res.json
     /jffs/addons/command-center/command-center.sh refresh >/dev/null 2>&1 &
     exit 0 ;;
 esac

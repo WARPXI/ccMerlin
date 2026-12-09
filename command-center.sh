@@ -338,7 +338,26 @@ detect_dtype() {
 }
 TAB_TITLE="ccMerlin"
 
+sync_dev_rules_json() {
+  CONF="/jffs/addons/command-center/dev_rules.conf"
+  JOUT="/www/user/cc_dev_rules.json"
+  DEV_IOT_KEYWORDS="ring,camera,nest,roku,plug,lutron,smoke,bulb,cync,kasa,vizio,tcl,hub,bridge,echo,alexa,wemo,hue,sonos,wyze,arlo,blink,eufy,myq,honeywell,ecobee,roomba"
+  DEV_IOT_SUBNETS="192.168.52.*"
+  DEV_IOT_SSIDS=""
+  DEV_WOL_INC_KW="pc,laptop,desktop,macbook,imac,macmini,macstudio,nuc,workstation,rig,tower,book,mini,studio,gaming,gamer,htpc,linux,ubuntu,debian,windows,win10,win11"
+  DEV_WOL_INC_BR="asus,rog,msi,gigabyte,aorus,asrock,evga,dell,alienware,xps,hp,omen,pavilion,envy,lenovo,thinkpad,ideapad,legion,acer,predator,nitro,apple,microsoft,surface,razer,corsair,nzxt,ibuypower,cyberpowerpc,origin,framework,system76,intel,amd,ryzen,minisforum,beelink"
+  DEV_WOL_EXC_KW="chromebook,rog ally,ally,steam deck,nas,synology,qnap,mybook,wdmycloud,mycloud,truenas,unraid,diskstation,tv,roku,appletv,shield,xbox,playstation,ps4,ps5,nintendo,printer,camera,ring,nest,echo,alexa,hub,bridge,lutron,hue,sonos,receiver,avr,iphone,ipad,galaxy,pixel,android,phone,tablet,watch,plug,bulb,thermostat,garage,doorbell,vacuum,roomba"
+  DEV_WOL_WAIT_SEC="45"
+  DEV_WOL_BLOCK_VERIFY_SEC="15"
+  DEV_NODE_SSH_TIMEOUT="5"
+  DEV_HEALTH_WARN_PCT="85"
+  DEV_WOL_POLL_OPTS="3,5,10,15,30,0"
+  [ -f "$CONF" ] && . "$CONF"
+  printf '{"ok":true,"iot_kw":"%s","iot_sub":"%s","iot_ssid":"%s","wol_kw":"%s","wol_br":"%s","wol_ex":"%s","wol_wait":%s,"wol_blk":%s,"node_to":%s,"hlt_warn":%s,"wol_poll_opts":"%s"}\n' \
+    "$DEV_IOT_KEYWORDS" "$DEV_IOT_SUBNETS" "$DEV_IOT_SSIDS" "$DEV_WOL_INC_KW" "$DEV_WOL_INC_BR" "$DEV_WOL_EXC_KW" "${DEV_WOL_WAIT_SEC:-45}" "${DEV_WOL_BLOCK_VERIFY_SEC:-15}" "${DEV_NODE_SSH_TIMEOUT:-5}" "${DEV_HEALTH_WARN_PCT:-85}" "${DEV_WOL_POLL_OPTS:-3,5,10,15,30,0}" > "${JOUT}.tmp" && mv -f "${JOUT}.tmp" "$JOUT"
+}
 mount_webui() {
+  sync_dev_rules_json
     mkdir -p /www/user
     resolve_webui_page
     sed "s/__CC_WEBUI_PAGE__/$WEBUI_PAGE/g" "$ASP_SRC" > "/www/user/$WEBUI_PAGE"
