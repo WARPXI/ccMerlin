@@ -2,7 +2,7 @@
 # ============================================================================
 # ccMerlin Installer (v1.1.0) - Router Command Center for Asuswrt-Merlin
 # ============================================================================
-GITHUB_RAW="https://githubusercontent.com"
+GITHUB_RAW="https://raw.githubusercontent.com/WARPXI/ccMerlin/main"
 ADDON_DIR="/jffs/addons/command-center"
 
 if [ "$1" != "-y" ] && [ "$1" != "--yes" ]; then
