@@ -429,6 +429,7 @@
   .cc-btn:active { transform: translateY(1px) scale(0.97); filter: brightness(0.88); }
 #hltScriptRows td:first-child strong { font-size: 14px !important; } </style>
 <script>
+function escHtml(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
 var WOL_PC_DETECT_CONFIG = {
   includeKeywords: ['pc', 'laptop', 'desktop', 'macbook', 'imac', 'macmini', 'macstudio', 'nuc', 'workstation', 'rig', 'tower', 'book', 'mini', 'studio', 'gaming', 'gamer', 'htpc', 'linux', 'ubuntu', 'debian', 'windows', 'win10', 'win11'],
   includeBrands: ['asus', 'rog', 'msi', 'gigabyte', 'aorus', 'asrock', 'evga', 'dell', 'alienware', 'xps', 'hp', 'omen', 'pavilion', 'envy', 'lenovo', 'thinkpad', 'ideapad', 'legion', 'acer', 'predator', 'nitro', 'apple', 'microsoft', 'surface', 'razer', 'corsair', 'nzxt', 'ibuypower', 'cyberpowerpc', 'origin', 'framework', 'system76', 'intel', 'amd', 'ryzen', 'minisforum', 'beelink'],
@@ -1147,7 +1148,7 @@ var _dIdx=sortDevIdx(allClients);for(var _ii=0;_ii<_dIdx.length;_ii++){var i=_dI
       }
       if (!matchBand && !matchSpeed) continue;
     }
-        var hay = ((c.dtype || "") + " " + c.name + ' ' + c.ip + ' ' + c.mac + ' ' +
+        var hay = ((c.dtype || "") + " " + escHtml(c.name) + ' ' + c.ip + ' ' + c.mac + ' ' +
             c.ssid + ' ' + c.router + ' ' + (c.band || '')).toLowerCase();
         if (q && hay.indexOf(q) === -1) continue;
         var rCls = 'rssi-good';
@@ -1160,7 +1161,7 @@ var _dIdx=sortDevIdx(allClients);for(var _ii=0;_ii<_dIdx.length;_ii++){var i=_dI
             ? '<span class="badge b-et8">' + c.router + '</span>'
             : '<span class="badge b-axe">' + c.router + '</span>';
         var cBadge = (c.cat === 'IoT') ? '<span class="badge b-iot">IoT</span>' : '';
-        var dLbl = c.dtype || 'General Device'; var tPill = '<span style="display:inline-block;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:600;background:rgba(88,166,255,0.12);color:var(--cc-subtext);border:1px solid #4c585c;">' + dLbl + '</span>';
+        var dLbl = c.dtype || 'General Device'; var tPill = '<span style="display:inline-block;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:600;background:rgba(88,166,255,0.12);color:var(--cc-subtext);border:1px solid #4c585c;">' + escHtml(dLbl) + '</span>';
         cBadge += tPill;
         var bLbl = (c.band === 'Wired') ? (ethSvg + c.band) : (wifiSvg + c.band + (c.chan ? (' &bull; Ch ' + c.chan) : ''));
         var bPill = c.band
@@ -1187,7 +1188,7 @@ var _dIdx=sortDevIdx(allClients);for(var _ii=0;_ii<_dIdx.length;_ii++){var i=_dI
               '<span style="font-size:11px;">Tx ' + fmtMbps(c.tx_kbps) +
               ' / Rx ' + fmtMbps(c.rx_kbps) + '</span></td>';
         html += '<tr id="devRow_' + i + '" onclick="selectDevice(' + i + ');">' +
-            '<td><strong>' + c.name +
+            '<td><strong>' + escHtml(c.name) +
             '</strong><br><span style="color:#c2ccd0;font-size:11px;">' +
             c.ip + '<br>' + c.mac + '</span><br>' +
             '<span style="color:#79c0ff;font-size:11px;">' + col1Sub + '</span></td>' +
@@ -1352,7 +1353,7 @@ function renderNodesSettings(d){
       row.style.cssText="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;flex-wrap:wrap;gap:8px;";
       var info=document.createElement("div");
       info.style.cssText="display:flex;align-items:center;gap:8px;flex-wrap:wrap;";
-      info.innerHTML="<strong style=\"color:#e6edf3;font-size:13px;\">"+(s.name||"Satellite Node")+"</strong> <span style=\"font-size:12px;color:#c9d1d9;\">"+s.ip+"</span> <span class=\"cc-node-status-pill\" data-ip=\""+s.ip+"\" style=\"margin-left:10px;display:inline-flex;align-items:center;height:22px;box-sizing:border-box;font-size:11.5px;padding:0 10px;border-radius:10px;background:rgba(46,160,67,0.18);border:1px solid #2ea043;color:#3fb950;font-weight:700;white-space:nowrap;\">SUCCESS — Connected</span>";
+      info.innerHTML="<strong style=\"color:#e6edf3;font-size:13px;\">"+escHtml(s.name||"Satellite Node")+"</strong> <span style=\"font-size:12px;color:#c9d1d9;\">"+s.ip+"</span> <span class=\"cc-node-status-pill\" data-ip=\""+s.ip+"\" style=\"margin-left:10px;display:inline-flex;align-items:center;height:22px;box-sizing:border-box;font-size:11.5px;padding:0 10px;border-radius:10px;background:rgba(46,160,67,0.18);border:1px solid #2ea043;color:#3fb950;font-weight:700;white-space:nowrap;\">SUCCESS — Connected</span>";
       var btns=document.createElement("div");
       btns.style.cssText="display:flex;gap:6px;";
       var bDet=document.createElement("button");
@@ -1586,7 +1587,7 @@ window.renderHltRows=function(list){var scBody=document.getElementById('hltScrip
                     var nBadge = (sc.node !== 'axe') ? ('<span class="badge b-et8" style="margin-right:4px;">' + (sc.node_name || secLbl) + '</span>') : ('<span class="badge b-axe" style="margin-right:4px;">' + priLbl + '</span>');
                     var modeBadge = nBadge + (sc.editable ? '<span class="badge b-iot">Editable</span>' : '<span class="badge b-axe">Hook</span>');
                     var actBtn = sc.editable ? 'View / Edit' : 'Inspect';
-                    sHtml += '<tr id="scrRow_' + j + '" onclick="openScript(' + j + ',' + sc.editable + ');"><td><strong>' + sc.name +
+                    sHtml += '<tr id="scrRow_' + j + '" onclick="openScript(' + j + ',' + sc.editable + ');"><td><strong>' + escHtml(sc.name) +
                         '</strong><br><span style="color:#c2ccd0;font-size:10px;">' +
                         sc.path + ' &bull; ' + sc.info + '</span></td>' +
                         '<td>' + modeBadge + ' <span class="' + synCls +
@@ -1805,7 +1806,7 @@ function renderHltConfigs(list) {
     var cf = list[j];
     var nBadge = (cf.node !== 'axe') ? ('<span class="badge b-et8" style="margin-right:4px;">' + (cf.node_name || secRouterName || 'Node') + '</span>') : ('<span class="badge b-axe" style="margin-right:4px;">' + priRouterName + '</span>');
     var desc = describeConfig(cf);
-    h += '<tr id="cfgRow_' + j + '" onclick="openConfig(' + j + ');"><td><strong style="font-size:14px;">' + cf.name + '</strong><br><span style="color:#79c0ff;font-size:11px;">' + desc + '</span><br><span style="color:#c2ccd0;font-size:10px;">' + cf.path + ' &bull; ' + cf.info + '</span></td><td>' + nBadge + '<span class="badge b-reg">Config</span></td><td style="text-align:right;"><span class="cc-act-pill">View / Edit</span></td></tr>';
+    h += '<tr id="cfgRow_' + j + '" onclick="openConfig(' + j + ');"><td><strong style="font-size:14px;">' + escHtml(cf.name) + '</strong><br><span style="color:#79c0ff;font-size:11px;">' + desc + '</span><br><span style="color:#c2ccd0;font-size:10px;">' + cf.path + ' &bull; ' + cf.info + '</span></td><td>' + nBadge + '<span class="badge b-reg">Config</span></td><td style="text-align:right;"><span class="cc-act-pill">View / Edit</span></td></tr>';
   }
   tb.innerHTML = h || '<tr><td colspan="3" style="text-align:center;color:#c2ccd0;">No custom config files found in /jffs/configs/.</td></tr>';
 }
@@ -2549,7 +2550,7 @@ function renderWolUI() {
     sTb.innerHTML = sv.length ? sv.map(function(s, idx) {
       var cm = wolCleanMac(s.mac), sn = (s.name || '').replace(/'/g, '');
       var sep = (idx < sv.length - 1) ? 'border-bottom:1px solid #30363d;' : '';
-        return '<tr class="wol-main" data-mac="' + cm + '" draggable="true" ondragenter="event.preventDefault()" ondragstart="wolDragStart(event,\x27' + cm + '\x27)" ondragover="wolDragOver(event,this)" ondragleave="wolDragLeave(this)" ondrop="wolDrop(event,\x27' + cm + '\x27)" style="cursor:grab;"><td style="padding-top:11px;padding-bottom:3px;font-size:13px !important;"><span title="Drag to reorder" style="color:var(--cc-subtext);margin-right:7px;cursor:grab;user-select:none;font-size:13px;">⋮⋮</span><b style="font-size:13px !important;">' + s.name + '</b></td>' +
+        return '<tr class="wol-main" data-mac="' + cm + '" draggable="true" ondragenter="event.preventDefault()" ondragstart="wolDragStart(event,\x27' + cm + '\x27)" ondragover="wolDragOver(event,this)" ondragleave="wolDragLeave(this)" ondrop="wolDrop(event,\x27' + cm + '\x27)" style="cursor:grab;"><td style="padding-top:11px;padding-bottom:3px;font-size:13px !important;"><span title="Drag to reorder" style="color:var(--cc-subtext);margin-right:7px;cursor:grab;user-select:none;font-size:13px;">⋮⋮</span><b style="font-size:13px !important;">' + escHtml(s.name) + '</b></td>' +
           '<td style="padding-bottom:3px;font-size:12.5px !important;line-height:1.35;">' + (s.ip || 'Auto on wake') + '<br><span style="font-family:monospace;font-size:12.5px !important;color:var(--cc-subtext);">' + s.mac + '</span></td>' +
         '<td style="padding-bottom:3px;font-size:12.5px !important;">' + wolBadge(s.status) + '</td>' +
           '<td style="text-align:right;white-space:nowrap;padding-bottom:3px;padding-right:28px !important;">' +
@@ -2591,7 +2592,7 @@ function renderWolUI() {
       var hideB = isHid ? '<button type="button" class="cc-btn" style="margin-right:5px;" onclick="wolToggleHide(\'' + k.mac + '\',false)">Unhide</button>' : '<button type="button" class="cc-btn" style="margin-right:5px;" onclick="wolToggleHide(\'' + k.mac + '\',true)">Hide</button>';
       var delB = isOff ? (hideB + '<button type="button" class="cc-btn" style="background:rgba(248,81,73,0.2);color:#ff7b72;border:1px solid rgba(248,81,73,0.4);" onclick="wolPurgeMacs([\'' + k.mac + '\'],\'' + sn + '\')">Remove</button>') : '<span style="font-size:11px;color:var(--cc-subtext);">Active</span>';
       return '<tr><td style="padding:8px;">' + chk + '</td>' +
-        '<td style="padding:6px 2px;font-weight:600;">' + '<div style="white-space:normal;word-break:break-word;overflow-wrap:anywhere;max-width:100%;font-size:14px !important;font-weight:700;color:var(--cc-text);">' + k.name + '</div>' + (tags ? '<div style="display:flex;justify-content:flex-start;flex-wrap:wrap;gap:4px;margin-top:4px;">' + tags + '</div>' : '') + '</td>' +
+        '<td style="padding:6px 2px;font-weight:600;">' + '<div style="white-space:normal;word-break:break-word;overflow-wrap:anywhere;max-width:100%;font-size:14px !important;font-weight:700;color:var(--cc-text);">' + escHtml(k.name) + '</div>' + (tags ? '<div style="display:flex;justify-content:flex-start;flex-wrap:wrap;gap:4px;margin-top:4px;">' + tags + '</div>' : '') + '</td>' +
         '<td style="padding:8px;font-size:11px;font-family:monospace;">' + (k.ip || 'No IP') + '<br><span style="color:var(--cc-subtext);">' + k.mac + '</span></td>' +
         '<td style="padding:8px;">' + wolBadge(k.status) + '</td>' +
         '<td style="padding:8px;font-size:11px;color:var(--cc-subtext);white-space:normal;line-height:1.25;text-align:left;">' + (k.last_seen || 'Historical Cache').replace(' (', '<br>(').replace(/^([A-Za-z]+ [0-9]+, [0-9]{4}) /, '$1<br>') + '</td>' +
@@ -2602,7 +2603,7 @@ function renderWolUI() {
   if (hTb) {
     var hs = d.history || [];
     hTb.innerHTML = hs.length ? hs.map(function(h) {
-        return '<tr class="wol-main"><td style="font-size:12.5px !important;">' + (h.time || '').replace(/^([A-Za-z]+ [0-9]+, [0-9]{4}) /, '$1<br><span style="font-size:12.5px !important;color:var(--cc-subtext);">') + ((h.time || '').match(/^[A-Za-z]+ [0-9]+, [0-9]{4} /) ? '</span>' : '') + '</td><td style="font-size:13px !important;"><b style="font-size:13px !important;">' + h.name + '</b><br><span style="font-size:12.5px !important;line-height:1.45;font-weight:normal;font-family:inherit;color:var(--cc-subtext);">' + h.ip + '<br>' + h.mac + '</span></td>' +
+        return '<tr class="wol-main"><td style="font-size:12.5px !important;">' + (h.time || '').replace(/^([A-Za-z]+ [0-9]+, [0-9]{4}) /, '$1<br><span style="font-size:12.5px !important;color:var(--cc-subtext);">') + ((h.time || '').match(/^[A-Za-z]+ [0-9]+, [0-9]{4} /) ? '</span>' : '') + '</td><td style="font-size:13px !important;"><b style="font-size:13px !important;">' + escHtml(h.name) + '</b><br><span style="font-size:12.5px !important;line-height:1.45;font-weight:normal;font-family:inherit;color:var(--cc-subtext);">' + h.ip + '<br>' + h.mac + '</span></td>' +
         '<td style="font-size:12.5px !important;white-space:normal;line-height:1.45;">' + (h.source || '').replace(' (255.255.255.255 - ', ' (').replace(' (255.255.255.255)', '').replace(' (', '<br><span style="font-size:12.5px !important;color:var(--cc-subtext);">(').replace(/\)$/, ')</span>') + (h.peer && h.peer !== '-' ? '<br><span style="font-family:monospace;font-size:12.5px !important;color:var(--cc-subtext);">' + h.peer + '</span>' : '') + '</td><td style="font-size:12.5px !important;color:var(--cc-subtext);white-space:normal;line-height:1.4;">' + (function(){ var st=(h.status||h.result||""), src=(h.source||""), el=(h.elapsed||""); var pm = (el.indexOf("Broadcast") > -1 || st === "LOCAL" || src.indexOf("255.255.255.255") > -1) ? "(Broadcast)" : ((src === "WebUI") ? "" : "(Unicast)"); var base = (st === "LOCAL" || src.indexOf("255.255.255.255") > -1) ? "Direct LAN" : (src === "WebUI" ? "WebUI Direct" : "socat Relay"); return base + (pm ? "<br><span style=\"font-size:12px !important;color:var(--cc-subtext);\">" + pm + "</span>" : ""); })() + '</td><td style="font-size:12.5px !important;">' + (h.elapsed || '').replace(' (', '<br><span style="font-size:12px !important;line-height:1.45;color:var(--cc-subtext);">(').replace(/\)$/, ')</span>') + '</td>' +
         '<td>' + wolBadge(h.status) + '</td></tr>';
     }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--cc-subtext);">No Wake-on-LAN events logged yet.</td></tr>';
