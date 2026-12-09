@@ -276,7 +276,7 @@ NODE_EOF
   } > "${OUT}.tmp.$$" && mv -f "${OUT}.tmp.$$" "$OUT" && chmod 644 "$OUT"
 }
 
-VERSION="1.1.0"
+VERSION="1.1.1"
 GITHUB_RAW="https://raw.githubusercontent.com/WARPXI/ccMerlin/main"
 ADDON_DIR="/jffs/addons/command-center"
 ASP_SRC="$ADDON_DIR/command-center.asp"
@@ -918,7 +918,7 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
 }
 
 case "$1" in
-    mount) mount_webui; [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" refresh >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-historic_devices.sh" ] && "$ADDON_DIR/cc-historic_devices.sh" refresh >/dev/null 2>&1 & if ! ps w | grep -q "[w]hile true; do.*cc-vpn_wol\.sh"; then /bin/sh -c 'while true; do [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi ;;
+    mount) UP_S=$(cut -d. -f1 /proc/uptime 2>/dev/null); [ "${UP_S:-99}" -lt 75 ] && sleep 15; mount_webui; [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" refresh >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-historic_devices.sh" ] && "$ADDON_DIR/cc-historic_devices.sh" refresh >/dev/null 2>&1 & if ! ps w | grep -q "[w]hile true; do.*cc-vpn_wol\.sh"; then /bin/sh -c 'while true; do [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi ;;
     debug) generate_debug ;;
       devexport) export_code ;;
       devtar) export_tar ;;

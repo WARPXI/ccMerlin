@@ -203,11 +203,12 @@ handle_packet() {
           if [ "$ONLINE" -eq 1 ]; then
             logger -p kern.crit -t VPN_WOL "VPN_WOL: SUCCESS - $TNAME ($TIP / $MAC) woke up via $VPN_SRC ($PEER_IP) in ~${ELAPSED}s."
             append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "SUCCESS" "${ELAPSED}s"
-          elif [ "$ONLINE" -eq 2 ]; then
-            append_hist "$TNAME" "$MAC" "Unassigned" "$VPN_SRC" "$PEER_IP" "LOCAL" "No IP Registered"
-          else
-            logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Direct broadcast via $VPN_SRC ($PEER_IP) for $TNAME ($MAC), but $TIP did not respond after 45s."
-            append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "FAILED" "45s+"
+        elif [ "$ONLINE" -eq 2 ]; then
+          logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Magic packet sent via $VPN_SRC ($PEER_IP) for $TNAME ($MAC), no IP registered after ${DEV_WOL_WAIT_SEC:-45}s."
+          append_hist "$TNAME" "$MAC" "Unassigned" "$VPN_SRC" "$PEER_IP" "FAILED" "No IP / No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
+          set_last_wake "$MAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
+            logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Direct broadcast via $VPN_SRC ($PEER_IP) for $TNAME ($MAC), but $TIP did not respond after ${DEV_WOL_WAIT_SEC:-45}s."
+            append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
           fi
           /jffs/addons/command-center/cc-vpn_wol.sh refresh >/dev/null 2>&1
         ) &
@@ -252,12 +253,13 @@ handle_packet() {
           append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "SUCCESS" "${ELAPSED}s"
           set_last_wake "$MAC" "Woke $(date '+%b %d, %Y %I:%M:%S %p') (${ELAPSED}s) (SUCCESS)"
         elif [ "$ONLINE" -eq 2 ]; then
-          logger -p kern.crit -t VPN_WOL "VPN_WOL: SENT - Magic packet broadcast via $VPN_SRC ($PEER_IP) for $MAC (no IP registered)."
-          append_hist "$TNAME" "$MAC" "Unassigned" "$VPN_SRC" "$PEER_IP" "SENT" "-"
+          logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Magic packet sent via $VPN_SRC ($PEER_IP) for $TNAME ($MAC), no IP registered after ${DEV_WOL_WAIT_SEC:-45}s."
+          append_hist "$TNAME" "$MAC" "Unassigned" "$VPN_SRC" "$PEER_IP" "FAILED" "No IP / No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
+          set_last_wake "$MAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
         else
-          logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Magic packet sent via $VPN_SRC ($PEER_IP) for $TNAME ($MAC), but $TIP did not respond after 45s."
-          append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "FAILED" "45s+"
-          set_last_wake "$MAC" "FAILED ($(date '+%b %d, %Y %I:%M:%S %p'))"
+          logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Magic packet sent via $VPN_SRC ($PEER_IP) for $TNAME ($MAC), but $TIP did not respond after ${DEV_WOL_WAIT_SEC:-45}s."
+          append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
+          set_last_wake "$MAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
         fi
         /jffs/addons/command-center/cc-vpn_wol.sh refresh >/dev/null 2>&1
       ) &
@@ -298,16 +300,17 @@ wake_local() {
     if [ "$ONLINE" -eq 1 ]; then
       logger -p kern.crit -t VPN_WOL "VPN_WOL: SUCCESS - $TNAME ($TIP / $TMAC) woke up via WebUI in ~${ELAPSED}s."
       append_hist "$TNAME" "$TMAC" "$TIP" "WebUI" "Router Admin" "SUCCESS" "${ELAPSED}s"
-      set_last_wake "$TMAC" "Woke $(date '+%b %d, %Y %I:%M:%S %p') (${ELAPSED}s) (SUCCESS)"
     elif [ "$ONLINE" -eq 2 ]; then
-      append_hist "$TNAME" "$TMAC" "Unassigned" "WebUI" "Router Admin" "SENT" "-"
+      logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - WebUI wake sent for $TNAME ($TMAC), no IP registered after ${DEV_WOL_WAIT_SEC:-45}s."
+      append_hist "$TNAME" "$TMAC" "Unassigned" "WebUI" "Router Admin" "FAILED" "No IP / No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
+      set_last_wake "$TMAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
     else
-      logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - WebUI wake sent for $TNAME ($TMAC), but $TIP did not respond after 45s."
-      append_hist "$TNAME" "$TMAC" "$TIP" "WebUI" "Router Admin" "FAILED" "45s+"
-      set_last_wake "$TMAC" "FAILED ($(date '+%b %d, %Y %I:%M:%S %p'))"
+      logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - WebUI wake sent for $TNAME ($TIP / $TMAC), did not respond after ${DEV_WOL_WAIT_SEC:-45}s."
+      append_hist "$TNAME" "$TMAC" "$TIP" "WebUI" "Router Admin" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
+      set_last_wake "$TMAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
     fi
     /jffs/addons/command-center/cc-vpn_wol.sh refresh >/dev/null 2>&1
-  ) &
+  ) </dev/null >/dev/null 2>&1 &
 }
 
 collect_wol() {

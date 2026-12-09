@@ -1,6 +1,6 @@
 #!/bin/sh
 [ -f /jffs/addons/command-center/dev_rules.conf ] && . /jffs/addons/command-center/dev_rules.conf
-VERSION="1.1.0"
+VERSION="1.1.1"
 HEALTH_OUT="/www/user/cc_health_data.json"
 SCRIPT_OUT="/www/user/cc_script_io.json"
 BACKUP_DIR="/jffs/addons/command-center/backups"

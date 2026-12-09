@@ -1928,7 +1928,7 @@ function saveScriptNow() {
 <div class="cc-wrap">
   <div class="cc-header">
     <div>
-            <div style="display:inline-block;vertical-align:middle;color:#e6edf3 !important;" class="cc-title" id="ccMainTitle">Router Command Center &mdash; Diagnostics, Health &amp; Script Control</div> <span id="ccVerBadge" style="display:inline-block;margin-left:8px;padding:3px 11px;border-radius:999px;font-size:12.5px;font-weight:700;vertical-align:middle;background:rgba(88,166,255,0.15);border:1px solid rgba(88,166,255,0.45);color:#ffffff;">v1.1.0</span>
+            <div style="display:inline-block;vertical-align:middle;color:#e6edf3 !important;" class="cc-title" id="ccMainTitle">Router Command Center &mdash; Diagnostics, Health &amp; Script Control</div> <span id="ccVerBadge" style="display:inline-block;margin-left:8px;padding:3px 11px;border-radius:999px;font-size:12.5px;font-weight:700;vertical-align:middle;background:rgba(88,166,255,0.15);border:1px solid rgba(88,166,255,0.45);color:#ffffff;">v1.1.1</span>
       <div class="cc-sub" id="lastUpdated" style="font-size:12.5px !important;margin-top:3px;">Loading live telemetry...</div>
     </div>
         <div style="display:flex;gap:14px;align-items:center;width:100%;margin-top:8px;">
@@ -2054,7 +2054,7 @@ function saveScriptNow() {
     </div>
     <div style="max-height:680px;overflow-y:auto;overflow-x:hidden;resize:vertical;border:1px solid rgba(255,255,255,0.08);border-radius:6px;">
       <table class="cc-table">
-        <thead><tr><th>Timestamp</th><th>Device / IP / MAC</th><th>Source</th><th>Method</th><th>Wake Time</th><th>Result</th></tr></thead>
+        <thead><tr><th>Timestamp</th><th>Device / IP / MAC</th><th>Source</th><th>Method</th><th>Status / Duration</th><th>Result</th></tr></thead>
         <tbody id="wolHistRows"></tbody>
       </table>
     </div>
@@ -2234,16 +2234,13 @@ function wolAction(cmd, msg) {
     setTimeout(loadWolData, 4500);
   }
 }
+window.wolPendingSaves = window.wolPendingSaves || {};
 function wolOptimisticSave(mac, ip, name) {
+  window.wolPendingSaves[mac.toUpperCase()] = {mac:mac, ip:ip, name:name, status:"OFFLINE", last_wake:"Never", exp:Date.now()+9000};
   if (!window.lastWolData) window.lastWolData = {saved:[],known:[],listeners:[],history:[]};
   var sv = (window.lastWolData.saved || []).filter(function(x){ return x.mac !== mac; });
-  sv.push({mac:mac, ip:ip, name:name, status:'OFFLINE', last_wake:'Never'});
+  sv.push({mac:mac, ip:ip, name:name, status:"OFFLINE", last_wake:"Never"});
   window.lastWolData.saved = sv;
-  renderWolUI();
-}
-function wolOptimisticDel(mac) {
-  if (!window.lastWolData) return;
-  window.lastWolData.saved = (window.lastWolData.saved || []).filter(function(x){ return x.mac !== mac; });
   renderWolUI();
 }
 function wolSetNameLock(locked) {
@@ -2440,6 +2437,9 @@ function loadWolData() {
       var j = JSON.parse(t);
       if (window._wolHoldUntil && Date.now() < window._wolHoldUntil && j.updated === window._wolHoldPrevUpd) return;
       window._wolHoldUntil = 0;
+      var now = Date.now(), pMap = window.wolPendingSaves || {}, have = {};
+      (j.saved || []).forEach(function(s){ have[(s.mac||"").toUpperCase()] = true; delete pMap[(s.mac||"").toUpperCase()]; });
+      Object.keys(pMap).forEach(function(k){ if (pMap[k].exp > now && !have[k]) { j.saved = j.saved || []; j.saved.push(pMap[k]); } else { delete pMap[k]; } });
       var _firstLoad = !window.lastWolData; window._lastWolRaw = t; window.lastWolData = j; renderWolUI(); if (_firstLoad && activeMainTab === 'WOL') wolStartPoll();
     })
     .catch(function() {});
@@ -2557,7 +2557,7 @@ function renderWolUI() {
         '<button type="button" class="cc-btn" style="background:#238636;margin-right:5px;min-width:96px;display:inline-flex;align-items:center;justify-content:center;text-align:center;" onclick="var b=this;b.disabled=true;b.style.background=\x27#b58900\x27;b.innerText=\x27Waking...\x27;if(typeof pokeRouter===\x27function\x27){pokeRouter(\x27start_cc_w_wake_' + cm + '\x27);}setTimeout(function(){b.style.background=\x27#2ea043\x27;b.innerText=\x27Sent!\x27;},600);setTimeout(function(){b.disabled=false;b.style.background=\x27#238636\x27;b.innerText=\x27Wake Now\x27;},2200);setTimeout(loadWolData,4000);">Wake Now</button>' +
         '<button type="button" class="cc-btn" style="margin-right:5px;" onclick="wolEditTarget(\'' + s.mac + '\',\'' + (s.ip || '') + '\',\'' + sn + '\')">Edit</button>' +
         '<button type="button" class="cc-btn" style="background:rgba(248,81,73,0.2);color:#ff7b72;min-width:88px;display:inline-flex;align-items:center;justify-content:center;text-align:center;" onclick="var b=this;if(confirm(\x27Remove ' + sn + ' from saved targets?\x27)){b.disabled=true;b.style.background=\x27#b58900\x27;b.style.color=\x27#fff\x27;b.innerText=\x27Removing...\x27;setTimeout(function(){wolOptimisticDel(\x27' + s.mac + '\x27);},550);if(typeof pokeRouter===\x27function\x27){pokeRouter(\x27start_cc_w_del_' + cm + '\x27);setTimeout(loadWolData,4500);}}">Remove</button></td></tr>' +
-        '<tr class="wol-sub" ondragenter="event.preventDefault()" ondragover="wolDragOver(event,this)" ondragleave="wolDragLeave(this)" ondrop="wolDrop(event,\x27' + cm + '\x27)"><td colspan="4" style="padding-top:2px;padding-bottom:10px;font-size:12.5px !important;color:var(--cc-subtext);"><span style="display:inline-block;padding-left:18px;">Status: </span>' + (function(){ var h=(d.history||[]).find(function(x){ return (x.mac && s.mac && x.mac.toUpperCase()===s.mac.toUpperCase()) || (x.ip && s.ip && x.ip===s.ip) || (x.name && s.name && x.name===s.name); }); if (s.last_wake && s.last_wake !== 'Never') return s.last_wake; if(!h) return 'Never'; if((h.status||h.result)==='SENT') return 'Packet Sent via ' + h.source + ' (' + h.time + ') (SENT)'; if((h.status||h.result)==='SUCCESS') return 'Woke ' + h.time + ' (' + (h.elapsed || '').replace(' (', '<br><span style="font-size:11.5px;color:var(--cc-subtext);">(').replace(/\)$/, ')</span>') + ') (SUCCESS)'; return (h.status||h.result) + ' (' + h.time + ')'; })() + '</td></tr>';
+        '<tr class="wol-sub" ondragenter="event.preventDefault()" ondragover="wolDragOver(event,this)" ondragleave="wolDragLeave(this)" ondrop="wolDrop(event,\x27' + cm + '\x27)"><td colspan="4" style="padding-top:2px;padding-bottom:10px;font-size:12.5px !important;color:var(--cc-subtext);"><span style="display:inline-block;padding-left:18px;">Status: </span>' + (function(){ var h=(d.history||[]).find(function(x){ return (x.mac && s.mac && x.mac.toUpperCase()===s.mac.toUpperCase()) || (x.ip && s.ip && x.ip===s.ip) || (x.name && s.name && x.name===s.name); }); if (s.last_wake && s.last_wake !== 'Never') return s.last_wake; if(!h) return 'Never'; if((h.status||h.result)==='SENT') return 'Packet Sent via ' + h.source + ' (' + h.time + ') (SENT)'; if((h.status||h.result)==='SUCCESS') return 'Woke ' + h.time + ' (' + (h.elapsed || '').replace(/^Packet Sent\b/, 'Packet<br>Sent').replace(/^No IP \/ No Response/, 'No IP<br>No Response').replace(' (', '<br><span style="font-size:11.5px;color:var(--cc-subtext);">(').replace(/\)$/, ')</span>') + ') (SUCCESS)'; return (h.status||h.result) + ' (' + h.time + ')'; })() + '</td></tr>';
     }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--cc-subtext);">No saved devices yet. Use Quick-Pick above to add a PC.</td></tr>';
   }
   window.wolSelectedMacs = window.wolSelectedMacs || {};
@@ -2604,7 +2604,7 @@ function renderWolUI() {
     var hs = d.history || [];
     hTb.innerHTML = hs.length ? hs.map(function(h) {
         return '<tr class="wol-main"><td style="font-size:12.5px !important;">' + (h.time || '').replace(/^([A-Za-z]+ [0-9]+, [0-9]{4}) /, '$1<br><span style="font-size:12.5px !important;color:var(--cc-subtext);">') + ((h.time || '').match(/^[A-Za-z]+ [0-9]+, [0-9]{4} /) ? '</span>' : '') + '</td><td style="font-size:13px !important;"><b style="font-size:13px !important;">' + escHtml(h.name) + '</b><br><span style="font-size:12.5px !important;line-height:1.45;font-weight:normal;font-family:inherit;color:var(--cc-subtext);">' + h.ip + '<br>' + h.mac + '</span></td>' +
-        '<td style="font-size:12.5px !important;white-space:normal;line-height:1.45;">' + (h.source || '').replace(' (255.255.255.255 - ', ' (').replace(' (255.255.255.255)', '').replace(' (', '<br><span style="font-size:12.5px !important;color:var(--cc-subtext);">(').replace(/\)$/, ')</span>') + (h.peer && h.peer !== '-' ? '<br><span style="font-family:monospace;font-size:12.5px !important;color:var(--cc-subtext);">' + h.peer + '</span>' : '') + '</td><td style="font-size:12.5px !important;color:var(--cc-subtext);white-space:normal;line-height:1.4;">' + (function(){ var st=(h.status||h.result||""), src=(h.source||""), el=(h.elapsed||""); var pm = (el.indexOf("Broadcast") > -1 || st === "LOCAL" || src.indexOf("255.255.255.255") > -1) ? "(Broadcast)" : ((src === "WebUI") ? "" : "(Unicast)"); var base = (st === "LOCAL" || src.indexOf("255.255.255.255") > -1) ? "Direct LAN" : (src === "WebUI" ? "WebUI Direct" : "socat Relay"); return base + (pm ? "<br><span style=\"font-size:12px !important;color:var(--cc-subtext);\">" + pm + "</span>" : ""); })() + '</td><td style="font-size:12.5px !important;">' + (h.elapsed || '').replace(' (', '<br><span style="font-size:12px !important;line-height:1.45;color:var(--cc-subtext);">(').replace(/\)$/, ')</span>') + '</td>' +
+        '<td style="font-size:12.5px !important;white-space:normal;line-height:1.45;">' + (h.source || '').replace(' (255.255.255.255 - ', ' (').replace(' (255.255.255.255)', '').replace(' (', '<br><span style="font-size:12.5px !important;color:var(--cc-subtext);">(').replace(/\)$/, ')</span>') + (h.peer && h.peer !== '-' ? '<br><span style="font-family:monospace;font-size:12.5px !important;color:var(--cc-subtext);">' + h.peer + '</span>' : '') + '</td><td style="font-size:12.5px !important;color:var(--cc-subtext);white-space:normal;line-height:1.4;">' + (function(){ var st=(h.status||h.result||""), src=(h.source||""), el=(h.elapsed||""); var pm = (el.indexOf("Broadcast") > -1 || st === "LOCAL" || src.indexOf("255.255.255.255") > -1) ? "(Broadcast)" : ((src === "WebUI") ? "" : "(Unicast)"); var base = (st === "LOCAL" || src.indexOf("255.255.255.255") > -1) ? "Direct LAN" : (src === "WebUI" ? "WebUI Direct" : "socat Relay"); return base + (pm ? "<br><span style=\"font-size:12px !important;color:var(--cc-subtext);\">" + pm + "</span>" : ""); })() + '</td><td style="font-size:12.5px !important;">' + (h.elapsed || '').replace(/^Packet Sent\b/, 'Packet<br>Sent').replace(/^No IP \/ No Response/, 'No IP<br>No Response').replace(' (', '<br><span style="font-size:12px !important;line-height:1.45;color:var(--cc-subtext);">(').replace(/\)$/, ')</span>') + '</td>' +
         '<td>' + wolBadge(h.status) + '</td></tr>';
     }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--cc-subtext);">No Wake-on-LAN events logged yet.</td></tr>';
   }
