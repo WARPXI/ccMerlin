@@ -120,7 +120,7 @@ export_cfg_bak() {
   [ -f "$ADDON_DIR/.devmode" ] && cp -pf "$ADDON_DIR/.devmode" "$TMP_D/addon/"
   printf 'BAK_VERSION="%s"\nBAK_SCHEMA="1"\n' "$VERSION" > "$TMP_D/backup_meta.conf"
   tar -czf "$TMP_T" -C "$TMP_D" . 2>/dev/null; rm -rf "$TMP_D"
-  if [ -s "$TMP_T" ]; then B64=$(base64 < "$TMP_T" | tr -d "\r\n "); printf '%s' "$B64" > "${OUT}.tmp.$$" && mv -f "${OUT}.tmp.$$" "$OUT" && chmod 600 "$OUT"; (sleep 20; rm -f "$OUT") >/dev/null 2>&1 & fi
+  if [ -s "$TMP_T" ]; then B64=$(base64 < "$TMP_T" | tr -d "\r\n "); printf '%s' "$B64" > "${OUT}.tmp.$$" && mv -f "${OUT}.tmp.$$" "$OUT" && chmod 644 "$OUT"; (sleep 20; rm -f "$OUT") >/dev/null 2>&1 & fi
   rm -f "$TMP_T"
 }
 export_code() {
