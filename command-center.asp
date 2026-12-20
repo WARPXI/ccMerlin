@@ -2601,12 +2601,12 @@ function openConfig(idx) {
   var nTag = (currentEditNode !== 'axe') ? '[' + (cf.node_name || secRouterName || 'Satellite') + '] ' : '[' + priRouterName + '] ';
   if (ttl) ttl.innerText = nTag + 'Editing Config: ' + cf.path;
   if (ta) { ta.value = 'Loading ' + cf.path + '...'; ta.readOnly = false; ta.disabled = false; }
-  if (sBtn) sBtn.style.display = 'inline-block'; if (uBtn) uBtn.style.display = 'none'; if (cBox) cBox.style.display = 'none'; if (msg) msg.innerText = '';
+  if (sBtn) { sBtn.style.display = 'inline-block'; sBtn.disabled = false; } if (uBtn) uBtn.style.display = 'none'; if (cBox) cBox.style.display = 'none'; if (msg) msg.innerText = '';
   populateBackupDropdown(cf.path, currentEditNode);
   fetch('/user/cc_scripts_cache.json?_' + Date.now()).then(function(r){ return r.json(); }).then(function(c){
     var b64 = (c && c.files) ? c.files[currentEditNode + ':' + cf.path] : null;
     if (typeof b64 === 'string' && ta) { try { ta.value = b64 ? atob(b64) : '# (Empty file)'; } catch(ex){ ta.value = 'Decode error'; } }
-    else if (ta) ta.value = 'Config not in cache yet — tap Refresh Now and try again.';
+    else if (ta) { if (sBtn) sBtn.disabled = true; ta.value = 'Config not in cache yet — tap Refresh Now and try again.'; if (sBtn) sBtn.disabled = true; }
   });
 }
 function describeConfig(cf) {
@@ -2764,7 +2764,7 @@ function openScript(idx, editable) {
             if (typeof b64 === 'string' && ta) {
                 try { ta.value = b64 ? atob(b64) : '# (Empty file)'; }
                 catch (ex) { ta.value = 'Decode error: ' + ex; }
-            } else if (ta) {
+            } else if (ta) { if (sBtn) sBtn.disabled = true;
                 ta.value = 'Script not in cache yet — tap Refresh Health and try again.';
             }
         })
@@ -2781,7 +2781,7 @@ function unlockHookEdit() {
     var uBtn = document.getElementById('btnUnlockHook');
     if (ta) { ta.readOnly = false; ta.disabled = false; }
     if (ttl) ttl.innerText = 'Editing (Shared Hook): ' + currentEditPath;
-    if (sBtn) sBtn.style.display = 'inline-block';
+    if (sBtn) { sBtn.style.display = 'inline-block'; sBtn.disabled = false; }
     if (uBtn) uBtn.style.display = 'none';
 }
 function closeScriptEditor() {

@@ -281,7 +281,7 @@ build_and_run() {
   [ -z "$PASS" ] && [ -f /jffs/addons/amtm/mail/emailpw.enc ] && PASS=$(/usr/sbin/openssl aes-256-cbc $emailPwEnc -d -in /jffs/addons/amtm/mail/emailpw.enc -pass pass:ditbabot,isoi 2>/dev/null)
   TMP_M="/tmp/cc_mail_$$.eml"
   SUBJ_B64=$(printf '%s %s[%s] Health Report: %s' "$ICN" "$TPFX" "$RNAME" "$SBADGE" | base64 | tr -d '\r\n')
-  { printf 'From: "%s (ccMerlin)" <%s>\r\nTo: <%s>\r\nSubject: =?UTF-8?B?%s?=\r\nMIME-Version: 1.0\r\nContent-Type: text/html; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n' "$RNAME" "$FROM_ADDRESS" "$TO_ADDRESS" "$SUBJ_B64"; base64 "$B_FILE"; } > "$TMP_M"
+  { printf 'From: "%s (ccMerlin)" <%s>\r\nTo: <%s>\r\nSubject: =?UTF-8?B?%s?=\r\nMIME-Version: 1.0\r\nContent-Type: text/html; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n' "$RNAME" "$FROM_ADDRESS" "$TO_ADDRESS" "$SUBJ_B64"; cc_b64_encode "$B_FILE"; } > "$TMP_M"
   if /usr/sbin/curl --connect-timeout 15 --max-time 30 --retry 2 --retry-delay 4 --url "$PROTOCOL://$SMTP:$PORT" --mail-from "$FROM_ADDRESS" --mail-rcpt "$TO_ADDRESS" --upload-file "$TMP_M" --ssl-reqd --crlf --user "$USERNAME:$PASS" $SSL_FLAG >/tmp/cc_mail_err.$$ 2>&1; then
     LAST_MSG="Sent ($NOW_STR)"; logger -t "ccMerlin_email" "Sent $RUN_MODE email to $TO_ADDRESS"
   else
