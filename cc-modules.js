@@ -1512,8 +1512,8 @@
           + '<div style="margin-top:10px;padding:10px 12px;border-radius:8px;background:rgba(45,212,191,0.07);border:1px solid rgba(45,212,191,0.26);font-size:13px;color:var(--cc-subtext);line-height:1.55;">'
           + 'Unbound does not automatically track Asuswrt-Merlin WAN IPv6 toggles on its own, leaving stale AAAA or recursion settings when IPv6 changes. When enabled, <code>ccMerlin</code> reacts immediately to <code>ipv6_service</code>, <code>wan</code>, <code>dnsmasq</code>, and <code>unbound</code> events:'
           + '<ul style="margin:5px 0 0 18px;padding:0;">'
-          + '<li><b style="color:var(--cc-text);">WAN IPv6 Disabled:</b> Enforces <code>filter-AAAA</code> &amp; <code>local=/ip6.arpa/</code> in <code>dnsmasq</code> and sets <code>do-ip6: no</code> + <code>private-address: ::/0</code> in Unbound to prevent AAAA timeouts and IPv6 leaks.</li>'
-          + '<li><b style="color:var(--cc-text);">WAN IPv6 Enabled:</b> Removes <code>filter-AAAA</code> from <code>dnsmasq</code> and restores <code>do-ip6: yes</code> + <code>#private-address: ::/0</code> in Unbound, validating with <code>unbound-checkconf</code> before reloading.</li></ul></div>';
+          + '<li><b style="color:var(--cc-text);">WAN IPv6 Disabled:</b> Enforces <code>filter-AAAA</code> <li><b style="color:var(--cc-text);">WAN IPv6 Disabled:</b> Enforces <code>filter-AAAA</code> &amp; <code>local=/ip6.arpa/</code> in <code>dnsmasq</code> and sets <code>do-ip6: no</code> + <code>private-address: ::/0</code> in Unbound to prevent AAAA timeouts and IPv6 leaks.</li>amp; <code>local=/ip6.arpa/</code> in native <code>dnsmasq</code> via <code>dnsmasq.postconf</code> to drop AAAA and reverse IPv6 queries at the front door without touching third-party addon files.</li>'
+          + '<li><b style="color:var(--cc-text);">WAN IPv6 Enabled:</b> Removes <code>filter-AAAA</code> and <code>local=/ip6.arpa/</code> from <code>dnsmasq</code> and reports Unbound <code>do-ip6</code> state read-only.</li></ul></div>';
         paneNet.appendChild(v6Card);
       }
 
