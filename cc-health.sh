@@ -516,13 +516,14 @@ collect_health() {
 resolve_idx_entry() {
     IDX="$1"
     [ -f "$HEALTH_OUT" ] || return
+    if command -v jq >/dev/null 2>&1; then
+        jq -ce --argjson idx "${IDX:-0}" 'if $idx >= 1000 then .configs[$idx - 1000] else .scripts[$idx] end | select(type == "object")' "$HEALTH_OUT" 2>/dev/null && return
+    fi
     if [ "${IDX:-0}" -ge 1000 ] 2>/dev/null; then
         CIDX=$((IDX - 1000 + 1))
-        sed -n 's/.*"configs":\[\([^]]*\)\].*/\1/p' "$HEALTH_OUT" | \
-          tr '{' '\n' | grep '"path":' | sed -n "${CIDX}p"
+        sed -n 's/.*"configs":\[\([^]]*\)\].*/\1/p' "$HEALTH_OUT" | tr '{' '\n' | grep '"path":' | sed -n "${CIDX}p"
     else
-        sed -n 's/.*"scripts":\[\([^]]*\)\].*/\1/p' "$HEALTH_OUT" | \
-          tr '{' '\n' | grep '"path":' | sed -n "$((IDX + 1))p"
+        sed -n 's/.*"scripts":\[\([^]]*\)\].*/\1/p' "$HEALTH_OUT" | tr '{' '\n' | grep '"path":' | sed -n "$((IDX + 1))p"
     fi
 }
 
