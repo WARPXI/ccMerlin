@@ -1171,7 +1171,7 @@ case "$1" in
         for HK in /jffs/scripts/service-event /jffs/scripts/service-event-end /jffs/scripts/services-start /jffs/scripts/firewall-start /jffs/scripts/dnsmasq.postconf; do
             [ -f "$HK" ] && awk '/^# \[ccMerlin\] /||/^case "\$2" in # ccMerlin/{s=1;next} s&&(/\[\/ccMerlin\]/||/# ccMerlin - End/){s=0;next} s{next} /^# \[ccMerlin\] /{h=$0;if(getline n>0){if(n~/\/jffs\/addons\/command-center/)next;print h;print n;next}} /\/jffs\/addons\/command-center/{next} {print}' "$HK" > /tmp/cc_hk_cln && cat /tmp/cc_hk_cln > "$HK"
         done; rm -f /tmp/cc_hk_cln /jffs/scripts/*.bak.cc
-        if [ -f /jffs/scripts/service-event ]; then awk '/^case "\$2" in[[:space:]]*$/{buf=$0; getline; if($0 ~ /^esac[[:space:]]*$/) next; print buf} {print}' /jffs/scripts/service-event > /tmp/cc_se_cln.$$ && [ -s /tmp/cc_se_cln.$$ ] && cat /tmp/cc_se_cln.$$ > /jffs/scripts/service-event; rm -f /tmp/cc_se_cln.$$; fi
+        if [ -f /jffs/scripts/service-event ]; then awk '/^case "\$2" in[[:space:]]*$/{buf=$0; getline; if($0 ~ /^esac[[:space:]]*$/) next; print buf; print $0; next} {print}' /jffs/scripts/service-event > /tmp/cc_se_cln.$$ && [ -s /tmp/cc_se_cln.$$ ] && cat /tmp/cc_se_cln.$$ > /jffs/scripts/service-event; rm -f /tmp/cc_se_cln.$$; fi
         printf "  [ 75%%] Clearing firewall rules & SSH keys...    \r"
         if [ -s "$BLOCK_DB" ]; then while IFS='|' read -r _bm _bn _bip _br _bi _rest; do [ -n "$_bm" ] && { unblock_mac_wl "$_br" "$_bi" "$_bm" "$_bip" >/dev/null 2>&1; unblock_wl_radios "$_bm" >/dev/null 2>&1; }; done < "$BLOCK_DB"; fi
         [ -x "$ADDON_DIR/cc-admin_lock.sh" ] && "$ADDON_DIR/cc-admin_lock.sh" clear >/dev/null 2>&1
