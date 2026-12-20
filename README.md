@@ -13,7 +13,7 @@ Unified WebUI (Addons -> ccMerlin) and SSH CLI (ccmerlin / rcc) dashboard for **
 * **Read-Only Status & Opt-In Integrations:** The Health dashboard only inspects version and process status for existing addons (`Diversion`, `Skynet`, `Unbound`, `spdMerlin`, `connmon`, `vnStat`, `BACKUPMON`, `uiScribe`). Integrations such as `amtm` Mail digests, one-time Pushover key import, and IPv6 DNS Sync (`dnsmasq.postconf` / `unbound.conf`) remain completely disabled unless explicitly enabled by the user.
 
 ## Acknowledgments
-* Thanks to Eric Sauvageau (**RMerl**) for **Asuswrt-Merlin**, **thelonelycoder** for **amtm**, and **aterias** (**WiFiInsight**) for inspiration around the native `sshd_authkeys` Dropbear node key-authorization workflow.
+* Thanks to Eric Sauvageau (**RMerl**) for **Asuswrt-Merlin**, **thelonelycoder** for **amtm**, and **aterias** (**Arteria / WiFiInsight**) for inspiration around the native `sshd_authkeys` Dropbear node key-authorization workflow.
 
 ## Requirements
 * ASUS router running **Asuswrt-Merlin** (388.x or 3006.102+) with **JFFS custom scripts and configs** enabled (*Administration -> System*).
