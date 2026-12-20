@@ -531,7 +531,7 @@
         t++; fetch('/user/cc_notify.json?t=' + Date.now(), {cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){
           if ((j && j.updated && j.updated !== prevU) || t >= 18) {
             clearInterval(tm); if (j) window._lastPoUpd = j.updated;
-            if (typeof window.ccLockScope === 'function') window.ccLockScope('#tabEmail', false);
+            if (typeof window.ccLockScope === 'function') window.ccLockScope('#tabEmail', false); document.querySelectorAll('#tabEmail button').forEach(function(x){ x.disabled = false; });
             if (btn) { btn.disabled = false; btn.style.opacity = ''; if (btn.id !== 'btnPoPtlTog') btn.textContent = orig; }
             if (cmd.indexOf('|CLEAR|') !== -1) { var eu = document.getElementById('poEditUser'); if (eu) eu.value = ''; }
             window.loadPoNotifyStatus();
@@ -4343,7 +4343,7 @@ window.renderWolHistRow = function(h) {
   };
   window.switchMainTab = function(t) {
     if (_oSw135) _oSw135(t);
-    if (t === 'EMAIL') { if (window.buildAllNotifCards) window.buildAllNotifCards(); window.loadEmailModStatus(); }
+    if (t === 'EMAIL') { if (window.buildAllNotifCards) window.buildAllNotifCards(); window.loadEmailModStatus(); if (window.loadPoNotifyStatus) window.loadPoNotifyStatus(); }
   };
   setTimeout(function(){ if (window.buildAllNotifCards) window.buildAllNotifCards(); if (window.loadEmailModStatus) window.loadEmailModStatus(); }, 180);
 })();
@@ -4370,7 +4370,7 @@ window.renderWolHistRow = function(h) {
             fetch('/user/cc_email.json?t=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j) {
               if ((j && j.updated && j.updated !== prevU) || t >= 18) {
                 clearInterval(tm);
-                if (typeof window.ccLockScope === 'function') window.ccLockScope('#tabEmail', false);
+                if (typeof window.ccLockScope === 'function') window.ccLockScope('#tabEmail', false); document.querySelectorAll('#tabEmail button').forEach(function(x){ x.disabled = false; });
                 window.loadEmailModStatus();
                 if (btn) { btn.disabled = false; btn.innerText = 'Saved!'; setTimeout(function(){ if (btn) btn.innerText = orig; }, 1200); }
               }
@@ -4567,4 +4567,82 @@ window.renderWolHistRow = function(h) {
     };
     rd.readAsArrayBuffer(f);
   };
+})();
+(function(){
+  function syncAllNotifTestBtns() {
+    var bS1 = null;
+    document.querySelectorAll('#ccUnifiedNotifCard button').forEach(function(b){
+      if ((b.textContent||'').indexOf('Save Summary Settings') !== -1) bS1 = b;
+    });
+    if (bS1 && bS1.parentNode && !document.getElementById('btnTestEmSum')) {
+      var row = document.createElement('div');
+      row.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;';
+      bS1.parentNode.insertBefore(row, bS1);
+      row.appendChild(bS1);
+      var bTe = document.createElement('button'); bTe.type = 'button'; bTe.id = 'btnTestEmSum'; bTe.className = 'cc-btn';
+      bTe.style.cssText = 'padding:6px 13px;font-size:12.5px;border-color:#2dd4bf;color:#5eead4;';
+      bTe.textContent = 'Test Email Summary'; bTe.onclick = function(){ window.testEmailMod(bTe); };
+      var bTp = document.createElement('button'); bTp.type = 'button'; bTp.id = 'btnTestPoSum'; bTp.className = 'cc-btn';
+      bTp.style.cssText = 'padding:6px 13px;font-size:12.5px;border-color:#38bdf8;color:#79c0ff;';
+      bTp.textContent = 'Test Pushover Summary'; bTp.onclick = function(){ window.testPoSumMod(bTp); };
+      row.appendChild(bTe); row.appendChild(bTp);
+    }
+    var pane = document.getElementById('tabEmail');
+    if (pane && pane.dataset.busy === '1') return;
+    var t0 = document.getElementById('btnEmTest'), t1 = document.getElementById('btnTestEmSum'), t2 = document.getElementById('btnTestPoSum');
+    if (!t0 && !t1 && !t2) return;
+    Promise.all([
+      fetch('/user/cc_email.json?t=' + Date.now(), {cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}),
+      fetch('/user/cc_notify.json?t=' + Date.now(), {cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;})
+    ]).then(function(res){
+      if (pane && pane.dataset.busy === '1') return;
+      var em = res[0], po = res[1];
+      var emOk = !!(em && em.amtm_ready);
+      var poOk = !!(po && po.mod_po && po.po_ready);
+      window._lastEmReady = emOk;
+      if (t0) { t0.disabled = !emOk; t0.title = emOk ? '' : 'Configure amtm Mail (amtm -> em) first'; }
+      if (t1) { t1.disabled = !emOk; t1.title = emOk ? '' : 'Configure amtm Mail (amtm -> em) first'; }
+      if (t2) { t2.disabled = !poOk; t2.title = poOk ? '' : 'Enable Pushover & configure Admin User Key + App Token first'; }
+    });
+  }
+  function lockNotifScope(busy, activeBtn) {
+    var pane = document.getElementById('tabEmail');
+    if (!pane) return;
+    pane.dataset.busy = busy ? '1' : '';
+    pane.querySelectorAll('button, select, input').forEach(function(el){
+      if (el.classList.contains('cc-nav-tab')) return;
+      el.disabled = !!busy;
+      el.style.pointerEvents = busy ? 'none' : '';
+    });
+    if (!busy) syncAllNotifTestBtns();
+  }
+  window.testPoSumMod = function(btn) {
+    if (btn) { if (typeof lockBtnW === 'function') lockBtnW(btn); btn.innerText = 'Sending...'; }
+    lockNotifScope(true, btn);
+    sendNodeCmd('test_po_sum', function() {
+      setTimeout(function(){
+        if (btn) btn.innerText = 'Sent!';
+        lockNotifScope(false);
+        setTimeout(function(){ if (btn) btn.innerText = 'Test Pushover Summary'; }, 2000);
+      }, 1500);
+    });
+  };
+  window.testEmailMod = function(btn) {
+    var orig = btn ? btn.innerText : 'Send Test Email';
+    if (btn) { if (typeof lockBtnW === 'function') lockBtnW(btn); btn.innerText = 'Sending...'; }
+    lockNotifScope(true, btn);
+    sendNodeCmd('test_email_mod', function() {
+      setTimeout(function(){
+        if (btn) btn.innerText = 'Sent!';
+        lockNotifScope(false);
+        window.loadEmailModStatus();
+        setTimeout(function(){ if (btn) btn.innerText = orig; }, 2000);
+      }, 2800);
+    });
+  };
+  var _oSw155 = window.switchMainTab, _oLd155 = window.loadEmailModStatus;
+  window.switchMainTab = function(t) { if (_oSw155) _oSw155(t); if (t === 'EMAIL') syncAllNotifTestBtns(); };
+  window.loadEmailModStatus = function() { if (_oLd155) _oLd155(); syncAllNotifTestBtns(); };
+  setTimeout(syncAllNotifTestBtns, 200);
+  setTimeout(syncAllNotifTestBtns, 800);
 })();

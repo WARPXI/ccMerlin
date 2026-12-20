@@ -3892,7 +3892,7 @@ function renderWolUI() {
   <div style="display:flex;gap:8px;flex-wrap:wrap;">
     <button type="button" class="cc-btn" onclick="if(typeof pokeRouter==='function')pokeRouter('start_command_center_refresh');setTimeout(function(){if(typeof loadData==='function')loadData();},1500);">Force Telemetry Refresh</button>
     <button type="button" class="cc-btn" onclick="if(typeof pokeRouter==='function')pokeRouter('start_command_center_mount');">Re-Bind WebUI Tab</button>
-    <button type="button" class="cc-btn" onclick="if(typeof pokeRouter==='function')pokeRouter('start_cc_d_emcheck');">Run Alert Threshold Check</button>
+    <button type="button" class="cc-btn" onclick="var b=this,o=b.innerText;b.disabled=true;b.innerText='Checking...';if(typeof pokeRouter==='function')pokeRouter('start_cc_d_emcheck');setTimeout(function(){b.innerText='Checked!';setTimeout(function(){b.disabled=false;b.innerText=o;},1400);},1200);">Run Alert Threshold Check</button>
     <button type="button" class="cc-btn" onclick="if(typeof pokeRouter==='function')pokeRouter('start_cc_d_v6sync');">Run IPv6 DNS Sync</button>
   </div>
 </div>
@@ -4048,6 +4048,6 @@ function renderWolUI() {
 </div>
 <div id="footer"></div>
 <script id="ccUiPluginsIsolated" src="/user/cc-ui_plugins.js?v=148"></script>
-<script id="ccModulesIsolated" src="/user/cc-modules.js?v=148"></script>
+<script id="ccModulesIsolated" src="/user/cc-modules.js?v=155"></script>
 </body>
 </html>

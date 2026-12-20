@@ -1258,7 +1258,7 @@ REM_UNINST
         cc_n1_*) printf "%s" "${EV#cc_n1_}" >> /tmp/cc_node_hex ;;
         cc_n2_*) /jffs/addons/command-center/run_node_cmd.sh ;;
         cc_d_dev*|cc_d_clear*) ("$0" "${EV#cc_d_}" >/dev/null 2>&1 &) ;;
-        cc_d_emcheck) (rm -f /tmp/cc_email_cd /tmp/cc_wol_p_*/.last_chk; /jffs/addons/command-center/cc-email.sh check >/dev/null 2>&1 &) ;;
+        cc_d_emcheck) (rm -f /tmp/cc_email_cd/.last_chk; /jffs/addons/command-center/cc-email.sh check >/dev/null 2>&1 &) ;;
         cc_d_v6sync) (/jffs/addons/command-center/cc-ipv6_dns.sh >/dev/null 2>&1 &) ;;
 cc_d_ctag_*) H="${EV#cc_d_ctag_}"; T=$(echo "$H"|sed 's/../\x&/g'|xargs -0 printf "%b" 2>/dev/null|tr -cd 'A-Za-z0-9 &/_-'); touch "$CUSTOM_TAG_DB"; [ -n "$T" ] && ! grep -Fxq "$T" "$CUSTOM_TAG_DB" && echo "$T" >> "$CUSTOM_TAG_DB"; collect_all ;;
 cc_d_deltag_*) H="${EV#cc_d_deltag_}"; T=$(echo "$H"|sed 's/../\x&/g'|xargs -0 printf "%b" 2>/dev/null|tr -cd 'A-Za-z0-9 &/_-'); touch "$CUSTOM_TAG_DB"; grep -Fxv "$T" "$CUSTOM_TAG_DB" > "${CUSTOM_TAG_DB}.tmp" || true && mv -f "${CUSTOM_TAG_DB}.tmp" "$CUSTOM_TAG_DB"; collect_all ;;

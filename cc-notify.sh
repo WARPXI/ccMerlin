@@ -37,8 +37,9 @@ write_json() {
   LAN_IP=$(nvram get lan_ipaddr 2>/dev/null); CM_AV="false"
   for _cf in /jffs/addons/connmon.d/config /jffs/scripts/wicens.cfg; do [ -f "$_cf" ] && CM_AV="true"; done
   GWL=$(cc_discover_wifi_ssids)
-  printf '{"mod_po":%s,"ptl_fw":%s,"ptl_logins":%s,"profiles":[%s],"portal_en":%s,"portal_paused":%s,"portal_gwifi":%s,"portal_gwifi_id":"%s","gwifi_list":[%s],"portal_run":%s,"portal_port":%s,"lan_ip":"%s","sys_alerts":%s,"ts_bypass":%s,"req_time":%s,"cm_avail":%s,"msg":"%s","updated":"%s"}\n' \
-    "$([ "$MOD_PUSHOVER" = "1" ] && echo true || echo false)" "$FW_OK" "${LG_CNT:-0}" "$PJ" "$([ "$PORTAL_ENABLED" = "1" ] && echo true || echo false)" "$PTL_PAUSED" "$([ "$PORTAL_GUEST_WIFI" = "1" ] && echo true || echo false)" "$(json_esc "$PORTAL_GWIFI_ID")" "$GWL" "$PTL_RUN" "${PORTAL_PORT:-8099}" "$(json_esc "${LAN_IP:-192.168.50.1}")" \
+  PO_RDY="false"; _A1=$(awk -F"|" 'NR==1{print $3}' "$PO_DB" 2>/dev/null); [ "$MOD_PUSHOVER" = "1" ] && [ -n "$_A1" ] && [ -n "$DEF_TK" ] && PO_RDY="true"
+  printf '{"mod_po":%s,"po_ready":%s,"ptl_fw":%s,"ptl_logins":%s,"profiles":[%s],"portal_en":%s,"portal_paused":%s,"portal_gwifi":%s,"portal_gwifi_id":"%s","gwifi_list":[%s],"portal_run":%s,"portal_port":%s,"lan_ip":"%s","sys_alerts":%s,"ts_bypass":%s,"req_time":%s,"cm_avail":%s,"msg":"%s","updated":"%s"}\n' \
+    "$([ "$MOD_PUSHOVER" = "1" ] && echo true || echo false)" "$PO_RDY" "$FW_OK" "${LG_CNT:-0}" "$PJ" "$([ "$PORTAL_ENABLED" = "1" ] && echo true || echo false)" "$PTL_PAUSED" "$([ "$PORTAL_GUEST_WIFI" = "1" ] && echo true || echo false)" "$(json_esc "$PORTAL_GWIFI_ID")" "$GWL" "$([ "$PTL_RUN" = "true" ] && echo true || echo false)" "${PORTAL_PORT:-8099}" "$(json_esc "${LAN_IP:-192.168.50.1}")" \
     "$([ "$PO_SYS_ALERTS" = "1" ] && echo true || echo false)" "$([ "$PO_TS_BYPASS" = "1" ] && echo true || echo false)" "$([ "$PO_REQ_TIME" = "1" ] && echo true || echo false)" "$CM_AV" "$(json_esc "$MSG")" "$(date '+%b %d, %Y %I:%M:%S %p')" > "${OUT_JSON}.tmp.$$"
   mv -f "${OUT_JSON}.tmp.$$" "$OUT_JSON" && chmod 644 "$OUT_JSON"
 }

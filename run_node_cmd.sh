@@ -22,7 +22,8 @@ case "$STR" in
   save_em_dig\|*) /jffs/addons/command-center/cc-email.sh save_dig "${STR#save_em_dig|}"; exit 0 ;;
   save_em_alrt\|*) /jffs/addons/command-center/cc-email.sh save_alrt "${STR#save_em_alrt|}"; exit 0 ;;
   save_email_mod\|*) /jffs/addons/command-center/cc-email.sh save "${STR#save_email_mod|}"; exit 0 ;;
-  test_email_mod) /jffs/addons/command-center/cc-email.sh test; exit 0 ;;
+  test_email_mod) /jffs/addons/command-center/cc-email.sh test_email; exit 0 ;;
+  test_po_sum) /jffs/addons/command-center/cc-email.sh test_po; exit 0 ;;
   toggle_ipv6_dns\|*) /jffs/addons/command-center/cc-ipv6_dns.sh toggle "${STR#toggle_ipv6_dns|}"; exit 0 ;;
   set_tab_mod\|*) R="${STR#set_tab_mod|}"; /jffs/addons/command-center/cc-tab_mods.sh set "${R%%|*}" "${R#*|}"; exit 0 ;;
   save_admin_lock\|*) /jffs/addons/command-center/cc-admin_lock.sh save_raw "${STR#save_admin_lock|}"; exit 0 ;;

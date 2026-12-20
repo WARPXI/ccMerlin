@@ -166,11 +166,11 @@ build_and_run() {
     fi
   fi
   [ "$RUN_MODE" = "check" ] && [ "$EMAIL_ALERTS_EN" != "1" ] && [ "$ALERT_VIA_PUSHOVER" != "1" ] && return 0
-  [ "$RUN_MODE" = "check" ] && [ -z "$ALERTS" ] && return 0
+  [ "$RUN_MODE" = "check" ] && [ -z "$ALERTS" ] && { write_json "Threshold check passed (0 alerts)"; return 0; }
   HCOL="#1b5e20"; SBADGE="HEALTHY"; ICN=$(printf '\xe2\x9c\x85')
   [ "$SEV" -eq 1 ] && { HCOL="#b45309"; SBADGE="WARNING"; ICN=$(printf '\xe2\x9a\xa0\xef\xb8\x8f'); ACT_TXT="Review warning items listed above in ccMerlin."; }
   [ "$SEV" -eq 2 ] && { HCOL="#b71c1c"; SBADGE="CRITICAL ALERT"; ICN=$(printf '\xf0\x9f\x9a\xa8'); ACT_TXT="Immediate Attention Recommended: Critical threshold or service error detected."; }
-  TPFX=""; [ "$RUN_MODE" = "test" ] && TPFX="[TEST] "
+  TPFX=""; case "$RUN_MODE" in test|test_email|test_po) TPFX="[TEST] " ;; esac
   ASP_PG=$(grep -o 'url: *"user[0-9]*\.asp", *tabName: *"ccMerlin' /tmp/menuTree.js 2>/dev/null | head -n 1 | grep -o 'user[0-9]*\.asp' || echo "user10.asp")
   LAN_IP=$(nvram get lan_ipaddr 2>/dev/null || echo "192.168.50.1")
   NODES_HTML=""
@@ -263,7 +263,13 @@ build_and_run() {
     [ -n "$CAUSE_HINT" ] && PO_CLEAN=$(printf '%s• Cause: %s (%s)' "$PO_CLEAN" "$CAUSE_HINT" "${WHEN_TS:-now}")
     "$ADDON_DIR/cc-notify.sh" sys "[${RNAME}] ${SBADGE}" "$PO_CLEAN" "$([ "$SEV" -ge 2 ] && echo 1 || echo 0)"
   fi
-  if [ "$RUN_MODE" != "check" ] && [ "$DIGEST_VIA_PUSHOVER" = "1" ] && [ -x "$ADDON_DIR/cc-notify.sh" ]; then
+  if [ "$RUN_MODE" != "check" ] && [ "$RUN_MODE" != "test_email" ] && { [ "$DIGEST_VIA_PUSHOVER" = "1" ] || [ "$RUN_MODE" = "test_po" ]; } && [ -x "$ADDON_DIR/cc-notify.sh" ]; then
+    RNAME="${RNAME:-$(nvram get odmpid 2>/dev/null || nvram get productid 2>/dev/null || echo Router)}"
+    CPU_C="${CPU_C:-$(awk '{printf "%.0f", ($1>1000?$1/1000:$1)}' /sys/class/thermal/thermal_zone0/temp 2>/dev/null)}"
+    MEM_PCT="${MEM_PCT:-$(awk '/^MemTotal:/{t=$2}/^MemAvailable:/{a=$2}END{if(t>0)printf "%.0f",((t-a)*100)/t}' /proc/meminfo 2>/dev/null)}"
+    JFFS_PCT="${JFFS_PCT:-$(df -h /jffs 2>/dev/null | awk 'NR==2{gsub(/%/,"",$5);print $5}')}"
+    WAN_IP="${WAN_IP:-$(nvram get wan0_ipaddr 2>/dev/null || echo Disconnected)}"
+    V6_ST="${V6_ST:-$(nvram get ipv6_service 2>/dev/null || echo disabled)}"
     PO_SUM="Router: ${RNAME} | Up: ${UP_STR}"
     echo ",$EMAIL_SECTIONS," | grep -q ",hw," && PO_SUM="$(printf '%s\n• CPU: %sC | RAM: %s%% | /jffs: %s%%' "$PO_SUM" "$CPU_C" "$MEM_PCT" "$JFFS_PCT")"
     if echo ",$EMAIL_SECTIONS," | grep -q ",hw," && [ -s /www/user/cc_health_data.json ]; then
@@ -276,7 +282,7 @@ build_and_run() {
     [ -n "$ALERTS" ] && PO_SUM="$(printf '%s\n• Active Warnings: %s' "$PO_SUM" "$(printf '%s' "$ALERTS" | sed 's/<[^>]*>/ /g; s/&deg;/C/g; s/&mdash;/-/g' | tr -s ' ')")"
     "$ADDON_DIR/cc-notify.sh" sys "${TPFX}[${RNAME}] Health Summary (${SBADGE})" "$PO_SUM" "$([ "$SEV" -ge 2 ] && echo 1 || echo 0)"
   fi
-  if { [ "$RUN_MODE" = "check" ] && [ "$ALERT_VIA_EMAIL" != "1" ]; } || { [ "$RUN_MODE" != "check" ] && [ "$DIGEST_VIA_EMAIL" != "1" ]; } || [ ! -f "$EMAIL_CONF" ]; then rm -f "$B_FILE"; write_json "Summary/Alert dispatched"; return 0; fi
+  if [ "$RUN_MODE" = "test_po" ] || { [ "$RUN_MODE" = "check" ] && [ "$ALERT_VIA_EMAIL" != "1" ]; } || { [ "$RUN_MODE" != "check" ] && [ "$RUN_MODE" != "test_email" ] && [ "$DIGEST_VIA_EMAIL" != "1" ]; } || [ ! -f "$EMAIL_CONF" ]; then rm -f "$B_FILE"; write_json "Summary/Alert dispatched"; return 0; fi
   . "$EMAIL_CONF"
   [ -z "$PASS" ] && [ -f /jffs/addons/amtm/mail/emailpw.enc ] && PASS=$(/usr/sbin/openssl aes-256-cbc $emailPwEnc -d -in /jffs/addons/amtm/mail/emailpw.enc -pass pass:ditbabot,isoi 2>/dev/null)
   TMP_M="/tmp/cc_mail_$$.eml"
@@ -345,6 +351,8 @@ EOP
     printf 'EMAIL_DIGEST_MODE="%s"\nEMAIL_DIGEST_HOUR="%s"\nEMAIL_DIGEST_MIN="%s"\nEMAIL_DIGEST_DOW="%s"\nEMAIL_SECTIONS="%s"\nEMAIL_ALERTS_EN="%s"\nEMAIL_TEMP_MAX="%s"\nEMAIL_DISK_MAX="%s"\nEMAIL_ALERT_OFFLINE="%s"\nEMAIL_ALERT_MODS="%s"\nEMAIL_COOLDOWN_MIN="%s"\nEMAIL_CHK_INT_MIN="%s"\nEMAIL_SVC_ALERTS="%s"\n' "${DM:-off}" "${DH:-8}" "${DMI:-0}" "${DW:-0}" "$SEC" "${AE:-0}" "${TM:-85}" "${DKM:-85}" "${AO:-1}" "${AM:-1}" "${CD:-60}" "${CI:-60}" "$SA" >> "$CONF_FILE"
     [ -f "$ADDON_DIR/dev_rules.conf" ] && . "$ADDON_DIR/dev_rules.conf"; [ -f "$CONF_FILE" ] && . "$CONF_FILE"; sync_cron; write_json "Settings saved" ;;
   test) build_and_run "test" ;;
+  test_email) build_and_run "test_email" ;;
+  test_po) build_and_run "test_po" ;;
   digest) build_and_run "digest" ;;
   check) build_and_run "check" ;;
   *) sync_cron; write_json "" ;;
