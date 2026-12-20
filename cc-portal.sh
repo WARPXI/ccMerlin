@@ -27,25 +27,25 @@ html_esc() { cc_html_esc "$1"; }
 admin_id() { awk -F'|' 'NF>=2{print $1; exit}' "$PO_DB" 2>/dev/null; }
 
 fw_clear() {
-  iptables -D INPUT -p tcp --dport "$PORTAL_PORT" -j CC_PORTAL 2>/dev/null
-  while iptables -S INPUT 2>/dev/null | grep -q " -j CC_PORTAL"; do
-    R=$(iptables -S INPUT | grep -m1 " -j CC_PORTAL" | sed 's/^-A /-D /')
+  iptables -w -D INPUT -p tcp --dport "$PORTAL_PORT" -j CC_PORTAL 2>/dev/null
+  while iptables -w -S INPUT 2>/dev/null | grep -q " -j CC_PORTAL"; do
+    R=$(iptables -w -S INPUT | grep -m1 " -j CC_PORTAL" | sed 's/^-A /-D /')
     iptables $R 2>/dev/null || break
   done
-  iptables -F CC_PORTAL 2>/dev/null; iptables -X CC_PORTAL 2>/dev/null
+  iptables -w -F CC_PORTAL 2>/dev/null; iptables -w -X CC_PORTAL 2>/dev/null
 }
 fw_apply() {
   fw_clear
   [ "$PORTAL_ENABLED" = "1" ] || [ "$MOD_PORTAL_TAB" = "1" ] || return 0
-  iptables -N CC_PORTAL 2>/dev/null; iptables -F CC_PORTAL 2>/dev/null
-  iptables -A CC_PORTAL -i br0 -j ACCEPT
-  iptables -A CC_PORTAL -i wgs+ -j ACCEPT
-  iptables -A CC_PORTAL -i tun+ -j ACCEPT
-  iptables -A CC_PORTAL -i ipsec+ -j ACCEPT
-  iptables -A CC_PORTAL -j DROP
-  iptables -I INPUT 1 -p tcp --dport "$PORTAL_PORT" -j CC_PORTAL || return 1
-  iptables -C INPUT -p tcp --dport "$PORTAL_PORT" -j CC_PORTAL 2>/dev/null || return 1
-  iptables -S CC_PORTAL 2>/dev/null | grep -q -- "-j DROP" || return 1
+  iptables -w -N CC_PORTAL 2>/dev/null; iptables -w -F CC_PORTAL 2>/dev/null
+  iptables -w -A CC_PORTAL -i br0 -j ACCEPT
+  iptables -w -A CC_PORTAL -i wgs+ -j ACCEPT
+  iptables -w -A CC_PORTAL -i tun+ -j ACCEPT
+  iptables -w -A CC_PORTAL -i ipsec+ -j ACCEPT
+  iptables -w -A CC_PORTAL -j DROP
+  iptables -w -I INPUT 1 -p tcp --dport "$PORTAL_PORT" -j CC_PORTAL || return 1
+  iptables -w -C INPUT -p tcp --dport "$PORTAL_PORT" -j CC_PORTAL 2>/dev/null || return 1
+  iptables -w -S CC_PORTAL 2>/dev/null | grep -q -- "-j DROP" || return 1
 }
 stop_daemon() {
   [ -f "$PID_F" ] && kill "$(cat "$PID_F" 2>/dev/null)" 2>/dev/null
