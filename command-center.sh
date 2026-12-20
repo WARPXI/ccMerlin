@@ -1128,7 +1128,7 @@ case "$1" in
             if curl -fsSL "${GITHUB_RAW}/SHA256SUMS" -o "${TMP_U}/SHA256SUMS" 2>/dev/null && [ -s "${TMP_U}/SHA256SUMS" ]; then
                 while read -r _exp _fn; do
                     [ -z "$_exp" ] || [ -z "$_fn" ] && continue
-                    _got=$(sha256sum "${TMP_U}/${_fn}" 2>/dev/null | awk '{print $1}')
+                    if which sha256sum >/dev/null 2>&1; then _got=$(sha256sum "${TMP_U}/${_fn}" 2>/dev/null | awk '{print $1}'); else _got=$(openssl dgst -sha256 "${TMP_U}/${_fn}" 2>/dev/null | awk '{print $NF}'); fi
                     [ "$_got" = "$_exp" ] || { OK=0; break; }
                 done < "${TMP_U}/SHA256SUMS"
             else

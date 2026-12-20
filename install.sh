@@ -51,9 +51,10 @@ printf "  [ 10%%] Verifying SHA-256 checksums...\r"
 if ! curl -fsSL --retry 2 "${GITHUB_RAW}/SHA256SUMS${CB}" -o "${ADDON_DIR}/SHA256SUMS" || [ ! -s "${ADDON_DIR}/SHA256SUMS" ]; then
     printf "\n  ${C_RED}[ERR] Failed to download SHA256SUMS. Aborting.${C_RST}\n"; rm -rf "$ADDON_DIR"; exit 1
 fi
+cc_sha256() { which sha256sum >/dev/null 2>&1 && sha256sum "$1" 2>/dev/null | awk '{print $1}' || openssl dgst -sha256 "$1" 2>/dev/null | awk '{print $NF}'; }
 while read -r _exp _fn; do
     [ -z "$_exp" ] || [ -z "$_fn" ] && continue
-    _got=$(sha256sum "${ADDON_DIR}/${_fn}" 2>/dev/null | awk '{print $1}')
+    _got=$(cc_sha256 "${ADDON_DIR}/${_fn}")
     if [ "$_got" != "$_exp" ]; then
         printf "\n  ${C_RED}[ERR] SHA-256 checksum mismatch on %s. Aborting.${C_RST}\n" "$_fn"; rm -rf "$ADDON_DIR"; exit 1
     fi
