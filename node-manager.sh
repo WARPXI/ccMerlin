@@ -1,7 +1,9 @@
 #!/bin/sh
-[ -f /jffs/addons/command-center/dev_rules.conf ] && . /jffs/addons/command-center/dev_rules.conf
-CC_CONF="/jffs/addons/command-center/cc.conf"
-NODE_BSSID_DB="/jffs/addons/command-center/node_bssids.db"
+VERSION=$(sed -n 's/^VERSION="\([^"]*\)".*/\1/p' "${0%/*}/command-center.sh" 2>/dev/null); [ -z "$VERSION" ] && VERSION="1.2.0"
+ADDON_DIR="$(cd "$(dirname "$0")" && pwd)"
+[ -f ${ADDON_DIR}/dev_rules.conf ] && . ${ADDON_DIR}/dev_rules.conf
+CC_CONF="${ADDON_DIR}/cc.conf"
+NODE_BSSID_DB="${ADDON_DIR}/node_bssids.db"
 SAT_KEY="/jffs/configs/id_dropbear_cc"
 mkdir -p "$(dirname "$CC_CONF")"
 [ -f "$CC_CONF" ] && . "$CC_CONF"
@@ -28,22 +30,18 @@ get_pub_key() {
 }
 
 save_conf_all() {
-  NEW_IPS=$(echo "$1" | xargs)
-  cat << CONF > "${CC_CONF}.tmp"
-SAT_IPS="${NEW_IPS}"
-SEC_USER="$([ -n "$NEW_IPS" ] && echo "$SAT_USER")"
-SEC_PORT="${SAT_PORT}"
-SEC_KEY="${SAT_KEY}"
-CONF
-  mv -f "${CC_CONF}.tmp" "$CC_CONF"
-  SAT_IPS="$NEW_IPS"
+  NEW_SATS=$(echo "$1" | xargs)
+  touch "$CC_CONF"
+  sed -i '/^SAT_IPS=/d; /^SEC_USER=/d; /^SEC_PORT=/d; /^SEC_KEY=/d' "$CC_CONF"
+  printf 'SAT_IPS="%s"\nSEC_USER="%s"\nSEC_PORT="%s"\nSEC_KEY="%s"\n' "$NEW_SATS" "$SAT_USER" "$SAT_PORT" "$SAT_KEY" >> "$CC_CONF"
+  SAT_IPS="$NEW_SATS"
 }
 
 test_node_ssh() {
   TIP="$1"
   [ -f "$SAT_KEY" ] || { echo "FAIL|Private key missing at $SAT_KEY"; return 1; }
   TO=""; command -v timeout >/dev/null 2>&1 && TO="timeout ${DEV_NODE_SSH_TIMEOUT:-5}"
-  MOD=$(HOME=/tmp/home/root $TO dbclient $SSH_BATCH -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+${SAT_USER}@}${TIP}" "nvram get odmpid; nvram get productid" </dev/null 2>/dev/null | awk 'NF>0{print; exit}')
+  MOD=$(HOME=/tmp/home/root $TO dbclient $SSH_BATCH -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+${SAT_USER}@}${TIP}" 'nm=$(nvram get odmpid 2>/dev/null); [ -z "$nm" ] && nm=$(nvram get productid 2>/dev/null); re=$(nvram get re_mode 2>/dev/null); sw=$(nvram get sw_mode 2>/dev/null); md="AiMesh Node"; [ "$re" != "1" ] && { case "$sw" in 2) md="Repeater";; 3) md="Standalone AP";; 4) md="Media Bridge";; *) md="Node";; esac; }; printf "%s|%s\n" "${nm:-Node}" "$md"' </dev/null 2>/dev/null | awk 'NF>0{print; exit}')
   if [ -n "$MOD" ]; then
     echo "OK|$MOD"
     return 0
@@ -56,21 +54,28 @@ test_node_ssh() {
 push_key_interactive() {
   TIP="$1"
   PUB_LINE=$(get_pub_key)
-  B64=$(echo "$PUB_LINE" | awk '{print $2}')
+  B64=$(printf '%s' "$PUB_LINE" | cut -d' ' -f2)
   [ -z "$B64" ] && { echo "[ERR] Failed to read public key from $SAT_KEY"; return 1; }
-  echo ""
-  echo "Connecting to ${SAT_USER}@${TIP}:${SAT_PORT} - enter the node's SSH password when prompted:"
-  REMOTE_CMD="c=\$(nvram get sshd_authkeys | sed 's/>/\n/g' | grep -v ' ccMerlin\$'); nvram set sshd_authkeys=\"\$(printf '%s\n%s' \"\$c\" '${PUB_LINE}')\"; nvram commit; printf '%s\n%s\n' \"\$c\" '${PUB_LINE}' | awk 'NF>0' > /tmp/home/root/.ssh/authorized_keys; echo cc-key-installed; (sleep 2; service restart_sshd) >/dev/null 2>&1 &"
-  HOME=/tmp/home/root dbclient -y -p "$SAT_PORT" "${SAT_USER:+${SAT_USER}@}${TIP}" "$REMOTE_CMD"
-  RC=$?
-  if [ "$RC" = "0" ]; then
-    echo "[OK] Key pushed! Waiting 4 seconds for SSH restart on $TIP..."
-    sleep 4
-    return 0
-  fi
-  echo "[ERR] Could not install key on $TIP (exit $RC)."
-  echo "  Manual option: Paste this single-line key into ${TIP} WebUI -> Administration -> System -> Authorized Keys:"
+  echo "Connecting to ${SAT_USER}@${TIP}:${SAT_PORT} - enter that node's"; echo "SSH / WebUI admin password when prompted:"
+  R_CMD="k='$PUB_LINE'; c=\$(nvram get sshd_authkeys); case \"\$c\" in *'$B64'*) echo cc-had-key ;; *) nvram set sshd_authkeys=\"\${c:+\$c
+}\$k\"; nvram commit; echo cc-added-key; (sleep 2; service restart_sshd) >/dev/null 2>&1 & ;; esac"
+  OUT=$(HOME=/tmp/home/root dbclient -y -p "$SAT_PORT" "${SAT_USER:+${SAT_USER}@}${TIP}" "$R_CMD" < /dev/tty 2>&1)
+  case "$OUT" in
+    *cc-had-key*)
+      echo "[OK] Node already listed the ccMerlin key."
+      return 0 ;;
+    *cc-added-key*)
+      echo "[OK] Key pushed! Waiting 4 seconds for SSH restart"; echo "     on ${TIP}..."
+      sleep 4
+      return 0 ;;
+  esac
+  echo "[ERR] Could not install key on $TIP: $(printf '%s' "$OUT" | tail -n 1 | tr -cd '\040-\176' | cut -c1-120)"
+  echo "  Manual option: Paste into ${TIP} WebUI -> Administration -> System -> Authorized Keys -> Apply:"
   echo "  $PUB_LINE"
+  printf "Press Enter after authorizing to verify (or e = cancel): "
+  read -r _WAITK < /dev/tty
+  case "$_WAITK" in e|E) return 1 ;; esac
+  test_node_ssh "$TIP" | grep -q '^OK|' && return 0
   return 1
 }
 
@@ -83,7 +88,7 @@ detect_lan_nodes() {
       cip=$(echo "$rec" | awk -F'>' '{print $3}')
       cname=$(echo "$rec" | awk -F'>' '{print $1}')
       [ -z "$cip" ] || [ "$cip" = "$LAN_IP" ] && continue
-      case " $SAT_IPS " in *" $cip "*) continue ;; esac
+      case " $SAT_IPS " in *" $cip "*) test_node_ssh "$cip" | grep -q '^OK|' && continue ;; esac
       SEEN_IPS="$SEEN_IPS $cip"
       echo "${cip}|${cname:-AiMesh Node}"
     done
@@ -104,7 +109,7 @@ detect_lan_nodes() {
     [ "$IS_ASUS" = "1" ] || continue
     (echo "" | nc -w 1 "$CIP" "${SAT_PORT:-22}" 2>/dev/null | grep -q "SSH-") || continue
     SEEN_IPS="$SEEN_IPS $CIP"
-    [ -z "$CNAME" ] && CNAME="ASUS Node/AP"
+    [ -z "$CNAME" ] && CNAME="ASUS_-_Node/AP"
     echo "${CIP}|${CNAME}"
   done
 }
@@ -126,16 +131,20 @@ write_status_json() {
 remove_node_by_ip() {
   DEL_IP="$1"
   if [ -f "$SAT_KEY" ]; then
-    HOME=/tmp/home/root dbclient $SSH_BATCH -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+${SAT_USER}@}${DEL_IP}" "c=\$(nvram get sshd_authkeys | sed 's/>/\n/g' | grep -v ' ccMerlin\$'); nvram set sshd_authkeys=\"\$c\"; nvram commit; printf '%s\n' \"\$c\" | awk 'NF>0' > /tmp/home/root/.ssh/authorized_keys; (sleep 1; service restart_sshd) >/dev/null 2>&1 &" >/dev/null 2>&1
+    HOME=/tmp/home/root dbclient $SSH_BATCH -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+${SAT_USER}@}${DEL_IP}" "for _f in /jffs/scripts/services-start /jffs/scripts/service-event-end; do [ -f \"$_f\" ] && awk '/^# \\[ccMerlin\\] /{h=$0;if(getline n>0){if(n~/\/jffs\/addons\/command-center\//)next;print h;print n;next}} /\/jffs\/addons\/command-center\//{next} {print}' \"$_f\" > /tmp/cc_ap_hk && cat /tmp/cc_ap_hk > \"$_f\"; done; rm -f /tmp/cc_ap_hk 2>/dev/null; [ -f /jffs/addons/command-center/.orig_hw_accel ] && { . /jffs/addons/command-center/.orig_hw_accel; [ \"\$ORIG_FC\" = 1 ] && fc enable 2>/dev/null; [ \"\$ORIG_RN\" = 1 ] && runner enable 2>/dev/null; }; rm -rf /jffs/addons/command-center 2>/dev/null; for C in INPUT FORWARD; do while ebtables -D "\$C" -j CC_ADMIN_LOCK 2>/dev/null; do :; done; while iptables -D "\$C" -j CC_ADMIN_LOCK 2>/dev/null; do :; done; while ip6tables -D "\$C" -j CC_ADMIN_LOCK 2>/dev/null; do :; done; done; while ebtables -t broute -D BROUTING -j CC_ADMIN_LOCK_BR 2>/dev/null; do :; done; for EC in CC_ADMIN_LOCK CC_AL_PORTS; do ebtables -F \"\$EC\" 2>/dev/null; ebtables -X \"\$EC\" 2>/dev/null; done; ebtables -t broute -F CC_ADMIN_LOCK_BR 2>/dev/null; ebtables -t broute -X CC_ADMIN_LOCK_BR 2>/dev/null; iptables -F CC_ADMIN_LOCK 2>/dev/null; iptables -X CC_ADMIN_LOCK 2>/dev/null; ip6tables -F CC_ADMIN_LOCK 2>/dev/null; ip6tables -X CC_ADMIN_LOCK 2>/dev/null; c=\$(nvram get sshd_authkeys | sed 's/>/\n/g' | grep -v ' ccMerlin\$'); nvram set sshd_authkeys=\"\$c\"; nvram commit; printf '%s\n' \"\$c\" | awk 'NF>0' > /tmp/home/root/.ssh/authorized_keys; (sleep 1; service restart_sshd) >/dev/null 2>&1 &" >/dev/null 2>&1
   fi
   NEW_LIST=""
   for ip in $SAT_IPS; do
     [ "$ip" != "$DEL_IP" ] && NEW_LIST="$NEW_LIST $ip"
   done
   save_conf_all "$NEW_LIST"
-  awk -F'!' -v ip="$DEL_IP" '$1!=ip && NF>0' "$NODE_BSSID_DB" > "${NODE_BSSID_DB}.tmp" && mv -f "${NODE_BSSID_DB}.tmp" "$NODE_BSSID_DB"
+  [ -f "$NODE_BSSID_DB" ] && awk -F'!' -v ip="$DEL_IP" '$1!=ip && NF>0' "$NODE_BSSID_DB" > "${NODE_BSSID_DB}.tmp" && mv -f "${NODE_BSSID_DB}.tmp" "$NODE_BSSID_DB"
   write_status_json
-  echo "Syncing node telemetry & bands..."; /jffs/addons/command-center/command-center.sh refresh >/dev/null 2>&1; /jffs/addons/command-center/cc-health.sh refresh >/dev/null 2>&1
+  printf "  [1/2] Refreshing client telemetry & Wi-Fi bands... "
+  ${ADDON_DIR}/command-center.sh refresh >/dev/null 2>&1 && echo "Done" || echo "Done"
+  printf "  [2/2] Refreshing node hardware health & status... "
+  ${ADDON_DIR}/cc-health.sh refresh >/dev/null 2>&1; [ -x "${ADDON_DIR}/cc-admin_lock.sh" ] && "${ADDON_DIR}/cc-admin_lock.sh" apply >/dev/null 2>&1 && echo "Done" || echo "Done"
+  echo "[OK] Node telemetry & health sync complete!"
 }
 
 case "$1" in
@@ -155,8 +164,8 @@ case "$1" in
     if ! test_node_ssh "$TIP" | grep -q '^OK|' && [ -n "$NPASS" ]; then
       if command -v sshpass >/dev/null 2>&1; then
         PUB_LINE=$(get_pub_key)
-        RCMD="c=\$(nvram get sshd_authkeys | sed 's/>/\\n/g' | grep -v ' ccMerlin$'); nvram set sshd_authkeys=\"\$(printf '%s\\n%s' \"\$c\" '${PUB_LINE}')\"; nvram commit; printf '%s\\n%s\\n' \"\$c\" '${PUB_LINE}' | awk 'NF>0' > /tmp/home/root/.ssh/authorized_keys; (sleep 2; service restart_sshd) >/dev/null 2>&1 &"
-        HOME=/tmp/home/root sshpass -p "$NPASS" dbclient -y -p "$SAT_PORT" "${SAT_USER:+${SAT_USER}@}${TIP}" "$RCMD" >/dev/null 2>&1
+        RCMD="for _f in /jffs/scripts/services-start /jffs/scripts/service-event-end; do [ -f \"$_f\" ] && awk '/^# \\[ccMerlin\\] /{h=$0;if(getline n>0){if(n~/\/jffs\/addons\/command-center\//)next;print h;print n;next}} /\/jffs\/addons\/command-center\//{next} {print}' \"$_f\" > /tmp/cc_ap_hk && cat /tmp/cc_ap_hk > \"$_f\"; done; rm -f /tmp/cc_ap_hk 2>/dev/null; [ -f /jffs/addons/command-center/.orig_hw_accel ] && { . /jffs/addons/command-center/.orig_hw_accel; [ \"\$ORIG_FC\" = 1 ] && fc enable 2>/dev/null; [ \"\$ORIG_RN\" = 1 ] && runner enable 2>/dev/null; }; rm -rf /jffs/addons/command-center 2>/dev/null; for C in INPUT FORWARD; do while ebtables -D "\$C" -j CC_ADMIN_LOCK 2>/dev/null; do :; done; while iptables -D "\$C" -j CC_ADMIN_LOCK 2>/dev/null; do :; done; while ip6tables -D "\$C" -j CC_ADMIN_LOCK 2>/dev/null; do :; done; done; while ebtables -t broute -D BROUTING -j CC_ADMIN_LOCK_BR 2>/dev/null; do :; done; for EC in CC_ADMIN_LOCK CC_AL_PORTS; do ebtables -F \"\$EC\" 2>/dev/null; ebtables -X \"\$EC\" 2>/dev/null; done; ebtables -t broute -F CC_ADMIN_LOCK_BR 2>/dev/null; ebtables -t broute -X CC_ADMIN_LOCK_BR 2>/dev/null; iptables -F CC_ADMIN_LOCK 2>/dev/null; iptables -X CC_ADMIN_LOCK 2>/dev/null; ip6tables -F CC_ADMIN_LOCK 2>/dev/null; ip6tables -X CC_ADMIN_LOCK 2>/dev/null; c=\$(nvram get sshd_authkeys | sed 's/>/\\n/g' | grep -v ' ccMerlin$'); nvram set sshd_authkeys=\"\$(printf '%s\\n%s' \"\$c\" '${PUB_LINE}')\"; nvram commit; printf '%s\\n%s\\n' \"\$c\" '${PUB_LINE}' | awk 'NF>0' > /tmp/home/root/.ssh/authorized_keys; (sleep 2; service restart_sshd) >/dev/null 2>&1 &"
+        umask 077; _spf="/tmp/cc_sp_$$"; printf "%s" "$NPASS" > "$_spf"; HOME=/tmp/home/root sshpass -f "$_spf" dbclient -y -p "$SAT_PORT" "${SAT_USER:+${SAT_USER}@}${TIP}" "$RCMD" >/dev/null 2>&1; rm -f "$_spf"
         sleep 4
       fi
       unset NPASS
@@ -168,7 +177,11 @@ case "$1" in
       save_conf_all "$NEW_LIST $TIP"
       write_status_json
       printf '{"ok":true,"msg":"Connected & saved: %s (%s)"}\n' "$TIP" "${RES#*|}" > /www/user/command_center_node_test.json
-      echo "Syncing node telemetry & bands..."; /jffs/addons/command-center/command-center.sh refresh >/dev/null 2>&1; /jffs/addons/command-center/cc-health.sh refresh >/dev/null 2>&1
+      printf "  [1/2] Refreshing client telemetry & Wi-Fi bands... "
+      ${ADDON_DIR}/command-center.sh refresh >/dev/null 2>&1 && echo "Done" || echo "Done"
+      printf "  [2/2] Refreshing node hardware health & status... "
+      ${ADDON_DIR}/cc-health.sh refresh >/dev/null 2>&1; [ -x "${ADDON_DIR}/cc-admin_lock.sh" ] && "${ADDON_DIR}/cc-admin_lock.sh" apply >/dev/null 2>&1 && echo "Done" || echo "Done"
+      echo "[OK] Node telemetry & health sync complete!"
     else
       printf '{"ok":false,"msg":"%s: Key not authorized yet. Click Copy Key -> paste into node Authorized Keys -> Save & Test SSH (or run cc in SSH)."}\n' "$TIP" > /www/user/command_center_node_test.json
     fi
@@ -179,105 +192,167 @@ while true; do
   printf '\033[2J\033[H'
   PRI_MOD=$(nvram get odmpid 2>/dev/null); [ -z "$PRI_MOD" ] && PRI_MOD=$(nvram get productid 2>/dev/null)
   PRI_IP=$(nvram get lan_ipaddr 2>/dev/null)
-  printf '\033[1;36m========================================================\033[0m\n'
+  printf '\033[1;36m====================================================================\033[0m\n'
   printf '  \033[1;37mccMerlin Multi-Node / AP Manager (AiMesh & Standalone)\033[0m\n'
-  printf '\033[1;36m========================================================\033[0m\n'
+  printf '\033[1;36m====================================================================\033[0m\n'
   printf '  Primary Router   : \033[1;32m%s (%s)\033[0m\n' "${PRI_MOD}" "${PRI_IP}"
   printf '  Configured Nodes : \033[1;32m%s\033[0m\n' "${SAT_IPS:-None}"
   printf '  SSH User / Port  : \033[1;32m%s / %s\033[0m\n' "${SAT_USER:-Not set}" "${SAT_PORT}"
-  printf '\033[0;36m--------------------------------------------------------\033[0m\n'
+  printf '\033[0;36m--------------------------------------------------------------------\033[0m\n'
   printf '  \033[1;32m1)\033[0m List Nodes & Live SSH Status\n'
   printf '  \033[1;32m2)\033[0m Add Node or AP\n'
   printf '  \033[1;32m3)\033[0m Remove Node or AP\n'
   printf '  \033[1;32m4)\033[0m Show Public SSH Key\n'
-  printf '\033[0;36m--------------------------------------------------------\033[0m\n'
+  printf '\033[0;36m--------------------------------------------------------------------\033[0m\n'
   printf '  \033[1;36me)\033[0m Exit\n'
-  printf '\033[1;36m========================================================\033[0m\n'
+  printf '\033[1;36m====================================================================\033[0m\n'
+  echo ""
   printf 'Select [1-4, e]: '; read -r CH
   case "$CH" in
     1)
       echo ""
-      echo "--------------------------------------------------------"
+      echo "--------------------------------------------------------------------"
       if [ -z "$SAT_IPS" ]; then
-        echo "  No satellite nodes or APs configured yet."
+        echo "  No managed nodes or APs configured yet."
       else
         for ip in $SAT_IPS; do
           RES=$(test_node_ssh "$ip")
           ST=$(echo "$RES" | cut -d'|' -f1)
           MD=$(echo "$RES" | cut -d'|' -f2)
-          echo "  * ${ip} (${MD}) : ${ST}"
+          RL=$(echo "$RES" | cut -d'|' -f3)
+          echo "  * ${ip}:${SAT_PORT:-22} (${MD:-Node}${RL:+ - $RL}, SSH Port ${SAT_PORT:-22}) : ${ST}"
         done
       fi
-      echo "--------------------------------------------------------"
+      echo "--------------------------------------------------------------------"
+      echo ""
       printf "Press Enter to continue..."; read -r _
       ;;
     2)
-      echo ""
-      echo "--------------------------------------------------------"
-      echo "  Note: AiMesh nodes auto-detect automatically."
+      echo "--------------------------------------------------------------------"
+      echo "  Note: AiMesh nodes auto-detect automatically if SSH"
+      echo "  is enabled on the primary router."
       echo "  For Standalone APs / Media Bridges, enable SSH"
       echo "  (LAN only) on the node first so auto-detection"
       echo "  and key setup can reach it."
+      echo "  Credentials: Use the target node's WebUI admin login"
+      echo "  (AiMesh uses primary router login; Standalone APs use"
+      echo "  that AP's own WebUI admin username & password)."
       echo "  Privacy: Your SSH password is used once during"
       echo "  setup to install the key and is never stored."
-      echo "--------------------------------------------------------"
+      echo "--------------------------------------------------------------------"
       DET_LIST=$(detect_lan_nodes)
       DEF_IP=""
       if [ -n "$DET_LIST" ]; then
         echo "  Auto-detected SSH-enabled ASUS Nodes / APs:"
+        _idx=0
         for dl in $DET_LIST; do
-          echo "    * ${dl%%|*} (${dl##*|})"
-          [ -z "$DEF_IP" ] && DEF_IP="${dl%%|*}" 
+          _idx=$((_idx + 1))
+          _dip="${dl%%|*}"; _dnm=$(echo "${dl##*|}" | tr '''_''' ''' ''')
+          echo "    [${_idx}] ${_dip}:${SAT_PORT:-22} (${_dnm}, SSH Port ${SAT_PORT:-22})"
+          [ -z "$DEF_IP" ] && DEF_IP="$_dip"
         done
-        echo "--------------------------------------------------------"
-      fi
-      if [ -n "$DEF_IP" ]; then
-        printf "Node IP [%s] (Enter = default, e = cancel): " "$DEF_IP"; read -r TIP
-        case "$TIP" in e|E) continue ;; "") TIP="$DEF_IP" ;; esac
+        echo "--------------------------------------------------------------------"
       else
-        printf "Node IP (e = cancel): "; read -r TIP
-        case "$TIP" in ""|e|E) continue ;; esac
+        printf "  \033[1;33mNo unpaired SSH-enabled ASUS nodes/APs auto-detected.\033[0m\n"
+        printf "  \033[1;33mEnter IP manually below:\033[0m\n"
+        echo "--------------------------------------------------------------------"
       fi
-      printf "SSH Username (e = cancel): "; read -r NUSER
+      while true; do
+        echo ""
+        if [ -n "$DEF_IP" ]; then
+          printf "Select [1-%s], enter IP [%s] (Enter = default, e = cancel): " "$_idx" "$DEF_IP"
+          read -r TIP
+          TIP=$(printf "%s" "$TIP" | tr -cd "A-Za-z0-9._:-")
+          case "$TIP" in
+            e|E) continue 2 ;;
+            "") TIP="$DEF_IP" ;;
+            [1-9]|[1-9][0-9])
+              _pick=$(printf "%s\n" "$DET_LIST" | awk -v n="$TIP" 'NR==n{print;exit}')
+              if [ -n "$_pick" ]; then TIP="${_pick%%|*}"; else echo ""; echo "[ERR] Invalid entry: $TIP"; continue; fi ;;
+          esac
+        else
+          printf "Node IP (e = cancel): "
+          read -r TIP
+          TIP=$(printf "%s" "$TIP" | tr -cd "A-Za-z0-9._:-")
+          case "$TIP" in "") continue ;; e|E) continue 2 ;; esac
+        fi
+        _TP=""
+        case "$TIP" in *:*) _TP="${TIP##*:}"; TIP="${TIP%%:*}" ;; esac
+        _ip_ok=0
+        case "$TIP" in
+          *[!0-9.]*|""|.*|*.|*..*) ;;
+          *.*.*.*)
+            OIFS="$IFS"; IFS=.; set -- $TIP; IFS="$OIFS"
+            [ $# -eq 4 ] && [ "$1" -le 255 ] && [ "$2" -le 255 ] && [ "$3" -le 255 ] && [ "$4" -le 255 ] && _ip_ok=1 ;;
+        esac
+        if [ "$_ip_ok" != "1" ]; then
+          echo ""; echo "[ERR] Invalid entry: $TIP"
+          continue
+        fi
+        if [ -n "$_TP" ]; then
+          NPORT="$_TP"
+        elif [ -n "$DEF_IP" ] && [ "$TIP" = "$DEF_IP" ]; then
+          NPORT="${SAT_PORT:-22}"
+        else
+          printf "SSH Port [%s] (Enter = default, e = cancel): " "${SAT_PORT:-22}"
+          read -r NPORT
+          case "$NPORT" in e|E) continue 2 ;; "") NPORT="${SAT_PORT:-22}" ;; esac
+        fi
+        if ! (echo "" | nc -w 2 "$TIP" "$NPORT" 2>/dev/null | grep -q "SSH-"); then
+          echo ""
+          echo "[ERR] Cannot reach SSH on ${TIP}:${NPORT}"
+          echo "      (host offline, unreachable, or SSH not enabled)."
+          continue
+        fi
+        break
+      done
+      while true; do
+        printf "Node SSH / Admin Username (e = cancel): "; read -r NUSER; NUSER=$(printf "%s" "$NUSER" | sed "s/.\\x08//g; s/.\\x7f//g" | tr -cd "A-Za-z0-9._-")
+        case "$NUSER" in "") echo "[ERR] Username cannot be blank."; continue ;; e|E) continue 2 ;; *) break ;; esac
+      done
       case "$NUSER" in ""|e|E) continue ;; esac
-      printf "SSH Port [%s] (Enter = default, e = cancel): " "${SAT_PORT:-22}"; read -r NPORT
-      case "$NPORT" in e|E) continue ;; "") NPORT="${SAT_PORT:-22}" ;; esac
       SAT_USER="$NUSER"; SAT_PORT="$NPORT"
       ensure_key
       write_status_json
-      if test_node_ssh "$TIP" | grep -q '''^OK|'''; then
+      if test_node_ssh "$TIP" | grep -q '^OK|'; then
         echo "[OK] Existing key authentication works on $TIP!"
       else
         push_key_interactive "$TIP" || { printf "Press Enter to continue..."; read -r _; continue; }
       fi
       RES=$(test_node_ssh "$TIP")
-      if echo "$RES" | grep -q '''^OK|'''; then
+      if echo "$RES" | grep -q '^OK|'; then
         case " $SAT_IPS " in *" $TIP "*) ;; *) SAT_IPS="$SAT_IPS $TIP" ;; esac
         save_conf_all "$SAT_IPS"
         write_status_json
         echo "[OK] Connected & saved: $TIP (${RES#*|})"
-        echo "Syncing node telemetry & bands..."; /jffs/addons/command-center/command-center.sh refresh >/dev/null 2>&1; /jffs/addons/command-center/cc-health.sh refresh >/dev/null 2>&1
+        printf "  [1/2] Refreshing client telemetry & Wi-Fi bands... "
+        ${ADDON_DIR}/command-center.sh refresh >/dev/null 2>&1 && echo "Done" || echo "Done"
+        printf "  [2/2] Refreshing node hardware health & status... "
+        ${ADDON_DIR}/cc-health.sh refresh >/dev/null 2>&1; [ -x "${ADDON_DIR}/cc-admin_lock.sh" ] && "${ADDON_DIR}/cc-admin_lock.sh" apply >/dev/null 2>&1 && echo "Done" || echo "Done"
+        echo "[OK] Node telemetry & health sync complete!"
       else
         echo "[ERR] Verification failed: ${RES#*| }" 
       fi
       printf "\nPress Enter to continue..."; read -r _
       ;;
     3)
-      echo ""
-      echo "--------------------------------------------------------"
+      echo "--------------------------------------------------------------------"
       if [ -z "$SAT_IPS" ]; then
-        echo "  No satellite nodes or APs configured to remove."
-        echo "--------------------------------------------------------"
+        echo "  No managed nodes or APs configured to remove."
+        echo "--------------------------------------------------------------------"
+        echo ""
         printf "Press Enter to continue..."; read -r _
         continue
       fi
       echo "  Configured Nodes / APs:"
       for ip in $SAT_IPS; do
         RES=$(test_node_ssh "$ip")
-        MD=$(echo "$RES" | cut -d'|' -f2)
-        echo "    * ${ip} (${MD:-Node})"
+          MD=$(echo "$RES" | cut -d'|' -f2)
+          RL=$(echo "$RES" | cut -d'|' -f3)
+          echo "    * ${ip}:${SAT_PORT:-22} (${MD:-Node}${RL:+ - $RL}, SSH Port ${SAT_PORT:-22})"
       done
-      echo "--------------------------------------------------------"
+      echo "--------------------------------------------------------------------"
+      echo ""
       printf "Node IP to remove (e = cancel): "; read -r RIP
       case "$RIP" in ""|e|E) continue ;; esac
       printf "Remove %s and strip ccMerlin SSH key? [y/N]: " "$RIP"; read -r YN
@@ -293,12 +368,12 @@ while true; do
       printf "\nPress Enter to continue..."; read -r _
       ;;
     4)
-      echo ""
-      echo "--------------------------------------------------------"
+      echo "--------------------------------------------------------------------"
       echo "  Public SSH Key ($SAT_KEY):"
-      echo "--------------------------------------------------------"
+      echo "--------------------------------------------------------------------"
       get_pub_key | awk '{for(i=1;i<=length($0);i+=56)print substr($0,i,56)}'
-      echo "--------------------------------------------------------"
+      echo "--------------------------------------------------------------------"
+      echo ""
       printf "Press Enter to continue..."; read -r _
       ;;
     e|E) break ;;

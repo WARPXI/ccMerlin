@@ -1,0 +1,494 @@
+(function() {
+  function el(t, a, h) {
+    var e = document.createElement(t);
+    if (a) for (var k in a) { if (k === 'style') e.style.cssText = a[k]; else if (k === 'className') e.className = a[k]; else e.setAttribute(k, a[k]); }
+    if (h != null) e.innerHTML = h;
+    return e;
+  }
+  window.CC_COL = { sw:1, sr:10, rw:-67, rr:-73, nw:24, nr:15, cw:78, cr:90, dw:65, dr:78, pw:70, pr:85, vw:92, vr:96 };
+  window._ccFlapMap = {}; window._ccOffList = [];
+  window.loadStabilityData = function() {
+    fetch('/user/cc_stability.json?t=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ if (j && j.flaps) window._ccFlapMap = j.flaps; }).catch(function(){});
+    fetch('/user/cc_historic_devices.json?t=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+      if (!j || !Array.isArray(j.known)) return;
+      window._ccOffList = j.known.filter(function(k){ return k.status === 'OFFLINE' && !k.hidden && !k.auto_hide; });
+      var ob = document.getElementById('btnFilterOffline'); if (ob) ob.classList.toggle('active', activeFilter === 'OFFLINE');
+      var co = document.getElementById('cntOff'); if (co) co.innerText = window._ccOffList.length;
+    }).catch(function(){});
+  };
+  function initDevicesStabilityPlugin() {
+    var blkBtn = document.querySelector('#tabDevices button[onclick*="BLOCKED"]');
+    if (!blkBtn || document.getElementById('btnFilterOffline')) return;
+    document.head.appendChild(el('style', null, '#clientRows td:first-child strong{font-size:12.8px !important;} #tabDevices > .cc-controls{flex-wrap:nowrap !important;gap:4px !important;} #tabDevices > .cc-controls .filter-btn{padding:4.5px 9px !important;font-size:12px !important;} #clientRows td .cc-stab-line,#clientRows td .cc-stab-line span{font-size:12px !important;}'));
+    var offBtn = el('button', {type:'button', id:'btnFilterOffline', className:'cc-btn filter-btn'}, 'Offline (<span id="cntOff">0</span>)');
+    offBtn.onclick = function() { setFilter('OFFLINE', offBtn); };
+    blkBtn.parentNode.insertBefore(offBtn, blkBtn.nextSibling);
+    var s4 = document.querySelector('#devTh4 select');
+    if (s4 && !s4.querySelector('option[value="flaps"]')) s4.appendChild(el('option', {value:'flaps'}, 'Flaps 24h'));
+    window.loadStabilityData();
+    var origDevVal = window.devVal;
+    window.devVal = function(c, k) { if (k === 'flaps') return Number((window._ccFlapMap || {})[(c.mac || '').toUpperCase()] || 0); return origDevVal(c, k); };
+    var origRender = window.renderTable;
+    window.renderTable = function() {
+      origRender();
+      var C = window.CC_COL, fMap = window._ccFlapMap || {}, rows = document.querySelectorAll('#clientRows tr[id^="devRow_"]');
+      var ob = document.getElementById('btnFilterOffline'); if (ob) ob.classList.toggle('active', activeFilter === 'OFFLINE');
+      var co = document.getElementById('cntOff'); if (co) co.innerText = (window._ccOffList || []).length;
+      for (var i = 0; i < rows.length; i++) {
+        var idx = parseInt(rows[i].id.replace('devRow_', ''), 10), c = allClients[idx]; if (!c || c.band === 'Wired') continue;
+        var fl = Number(fMap[(c.mac || '').toUpperCase()] || 0), td3 = rows[i].children[2]; if (!td3) continue;
+        var sp = td3.querySelectorAll('span');
+        if (sp[0] && c.rssi) sp[0].className = (c.rssi <= C.rr) ? 'rssi-bad' : ((c.rssi <= C.rw) ? 'rssi-warn' : 'rssi-good');
+        if (sp[2]) sp[2].className = ((c.snr || 0) < C.nr) ? 'rssi-bad' : (((c.snr || 0) <= C.nw) ? 'rssi-warn' : 'rssi-good');
+        if (!td3.querySelector('.cc-stab-line')) {
+          var stHtml = fl >= C.sr ? ('<span style="color:#ff7b72;font-weight:700;">&#9888; ' + fl + ' drops / 24h</span>') : (fl >= C.sw ? ('<span style="color:#e3b341;font-weight:600;">' + fl + ' drop' + (fl > 1 ? 's' : '') + ' / 24h</span>') : '<span style="color:#3fb950;">Stability: Stable</span>');
+          td3.appendChild(el('div', {className:'cc-stab-line', style:'font-size:12px !important;margin-top:2px;'}, stHtml));
+        }
+      }
+      if (activeFilter === 'OFFLINE') {
+        var q = ((document.getElementById('searchBox') || {}).value || '').toLowerCase(), list = (window._ccOffList || []).slice();
+        if (devSort.key === 'flaps') list.sort(function(a, b){ var fa = Number(fMap[(a.mac||'').toUpperCase()]||0), fb = Number(fMap[(b.mac||'').toUpperCase()]||0); return (fa - fb) * (devSort.dir === 'asc' ? 1 : -1); });
+        var tbody = document.getElementById('clientRows'), h = '';
+        for (var j = 0; j < list.length; j++) {
+          var d = list[j], hay = ((d.name||'') + ' ' + (d.ip||'') + ' ' + (d.mac||'')).toLowerCase(); if (q && hay.indexOf(q) === -1) continue;
+          var fl2 = Number(fMap[(d.mac || '').toUpperCase()] || 0);
+          var flCol = fl2 >= C.sr ? ('<span class="rssi-bad">&#9888; ' + fl2 + ' drops<br>/ 24h</span>') : (fl2 >= C.sw ? ('<span class="rssi-warn">' + fl2 + ' drop' + (fl2 > 1 ? 's' : '') + '<br>/ 24h</span>') : '<span class="rssi-good">0 drops<br>/ 24h</span>');
+          var linkInfo = d.wifi ? 'Wi-Fi Client' : 'LAN / Cached', subInfo = d.rand ? 'Randomized MAC' : (d.ip && d.ip !== 'No IP' ? 'Reserved / Lease' : 'Historical Cache');
+          h += '<tr><td><strong>' + escHtml(d.name || 'Unknown') + '</strong><br><span style="color:#c2ccd0;font-size:11px;">' + escHtml(d.ip || 'No IP') + '<br>' + escHtml(d.mac || '') + '</span></td>'
+            + '<td><span class="badge" style="background:rgba(148,163,184,0.16);color:#94a3b8;border:1px solid #64748b;">OFFLINE</span><br><span style="color:#c2ccd0;font-size:11px;">Last Seen: ' + escHtml(d.last_seen || 'Unknown') + '</span></td>'
+            + '<td><span style="color:#c2ccd0;font-weight:700;font-size:13px;">' + linkInfo + '</span><br><span style="color:#8b949e;font-size:11px;">' + subInfo + '</span></td>'
+            + '<td style="text-align:right;white-space:nowrap;">' + flCol + '</td></tr>';
+        }
+        if (tbody) tbody.innerHTML = h || '<tr><td colspan="4" style="text-align:center;color:#c2ccd0;padding:16px;">No offline devices found.</td></tr>';
+      }
+    };
+    var origLoad = window.loadData; window.loadData = function() { window.loadStabilityData(); origLoad(); };
+  }
+  function loadColCfg() {
+    fetch('/user/cc_dev_rules.json?t=' + Date.now(), {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j) {
+      if (!j) return;
+      var m = { sw:j.stab_warn_min, sr:j.stab_red_min, rw:j.rssi_warn, rr:j.rssi_red, nw:j.snr_warn, nr:j.snr_red, cw:j.cpu_warn, cr:j.cpu_red, dw:j.rad_warn, dr:j.rad_red, pw:j.pct_warn, pr:j.pct_red, vw:j.nvr_warn, vr:j.nvr_red };
+      for (var k in m) if (m[k] !== undefined && m[k] !== '') window.CC_COL[k] = Number(m[k]);
+      for (var k2 in window.CC_COL) { var inp = document.getElementById('ccCol_' + k2); if (inp) inp.value = window.CC_COL[k2]; }
+    }).catch(function(){});
+  }
+  window.saveCcColors = function(btn, reset) {
+    var def = { sw:1, sr:10, rw:-67, rr:-73, nw:24, nr:15, cw:78, cr:90, dw:65, dr:78, pw:70, pr:85, vw:92, vr:96 };
+    var keys = ['sw','sr','rw','rr','nw','nr','cw','cr','dw','dr','pw','pr','vw','vr'], vals = [];
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i], el = document.getElementById('ccCol_' + k);
+      var v = reset ? def[k] : (el && el.value !== '' ? Number(el.value) : def[k]);
+      if (el) el.value = v; window.CC_COL[k] = v; vals.push(v);
+    }
+    var orig = btn ? btn.innerText : '';
+    if (btn) { if (typeof lockBtnW === 'function') lockBtnW(btn); btn.disabled = true; btn.innerText = 'Saving...'; }
+    sendNodeCmd('save_dev_colors|' + vals.join('|'), function() {
+      setTimeout(function() {
+        if (btn) { btn.disabled = false; btn.innerText = 'Saved!'; setTimeout(function(){ if (btn) btn.innerText = orig; }, 2200); }
+        if (typeof renderTable === 'function') renderTable();
+        if (typeof loadHealth === 'function') loadHealth();
+      }, 900);
+    });
+  };
+  function mkPair(lbl, sub, kW, kR) {
+    var iS = 'width:100%;box-sizing:border-box;background:#2d333b !important;color:#f0f6fc !important;border:1px solid #484f58 !important;padding:6px 8px;border-radius:6px;font-size:12px;';
+    return '<div style="background:rgba(0,0,0,0.22);border:1px solid #3b434b;border-radius:7px;padding:9px 11px;">'
+      + '<div style="font-weight:700;font-size:12.5px;color:#fff;">' + lbl + '</div>'
+      + '<div style="font-size:11px;color:var(--cc-subtext);margin:2px 0 7px;">' + sub + '</div>'
+      + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;">'
+      + '<div><span style="display:block;font-size:11px;color:#e3b341;font-weight:700;margin-bottom:2px;">Amber (&ge;)</span><input type="number" id="ccCol_' + kW + '" style="' + iS + '"></div>'
+      + '<div><span style="display:block;font-size:11px;color:#ff7b72;font-weight:700;margin-bottom:2px;">Red (&ge;)</span><input type="number" id="ccCol_' + kR + '" style="' + iS + '"></div></div></div>';
+  }
+  function setupDevColorCards() {
+    var devTab = document.getElementById('tabDev');
+    if (!devTab || document.getElementById('devColNetCard')) return;
+    var hdrs = devTab.querySelectorAll('strong');
+    for (var i = 0; i < hdrs.length; i++) {
+      if (hdrs[i].innerText.indexOf('Auto-Detection & Core Tuning Rules') !== -1) {
+        var box = hdrs[i].closest('div[style*="border-radius:8px"]'), topRow = box && box.firstElementChild;
+        if (box && topRow && !topRow.getAttribute('data-cc-sec')) {
+          topRow.setAttribute('data-cc-sec', 'dev_core'); topRow.setAttribute('data-mb', '12px'); topRow.style.cursor = 'pointer';
+          topRow.onclick = function(ev) { toggleCcSec('dev_core', ev); };
+          var bRow = topRow.querySelector('div[style*="display:flex"]');
+          topRow.style.flexDirection = 'column'; topRow.style.alignItems = 'stretch'; topRow.style.gap = '6px';
+          var tLine = el('div', {style:'display:flex;justify-content:space-between;align-items:center;width:100%;'});
+          tLine.appendChild(topRow.firstElementChild);
+          tLine.appendChild(el('span', {className:'cc-sec-hint', style:'font-size:11.5px;color:var(--cc-subtext);white-space:nowrap;'}, '▼ Collapse'));
+          topRow.insertBefore(tLine, topRow.firstChild);
+          if (bRow) { bRow.style.justifyContent = 'flex-end'; bRow.style.marginTop = '2px'; }
+        }
+      }
+    }
+    var btnsHtml = '<div style="display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:4px;" onclick="event.stopPropagation();"><button type="button" class="cc-btn" onclick="saveCcColors(this,true)">Reset Defaults</button><button type="button" class="cc-btn" style="background:#238636;" onclick="saveCcColors(this,false)">Save &amp; Apply</button></div>';
+    var c1 = el('div', {id:'devColNetCard', style:'background:var(--cc-card);border:1px solid #566368;border-top:3px solid #38bdf8;border-radius:8px;padding:14px;margin-bottom:12px;'});
+    c1.innerHTML = '<div data-cc-sec="dev_col_net" data-mb="12px" onclick="toggleCcSec(\'dev_col_net\',event)" style="cursor:pointer;margin-bottom:12px;">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;"><strong style="color:var(--cc-text);font-size:14.5px;">Color Thresholds: Wi-Fi &amp; Stability</strong><span class="cc-sec-hint" style="font-size:11.5px;color:var(--cc-subtext);white-space:nowrap;">▼ Collapse</span></div>'
+      + '<div style="font-size:12px;color:var(--cc-subtext);margin-top:2px;">Controls Green / Amber / Red highlights on <strong>Wi-Fi &amp; LAN Devices</strong> (<code>command-center.asp</code> &amp; <code>cc-stability.sh</code>).</div>' + btnsHtml + '</div>'
+      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">'
+      + mkPair('Wi-Fi Stability (24h Drops)', 'Green below Amber; turns Red at Red count', 'sw', 'sr')
+      + mkPair('Wi-Fi Signal RSSI (dBm)', 'More negative = weaker (e.g. Amber -67, Red -73)', 'rw', 'rr')
+      + mkPair('Wi-Fi Signal SNR (dB)', 'Lower SNR = noisier (e.g. Amber &le;24, Red &lt;15)', 'nw', 'nr') + '</div>';
+    var c2 = el('div', {id:'devColHltCard', style:'background:var(--cc-card);border:1px solid #566368;border-top:3px solid #2dd4bf;border-radius:8px;padding:14px;margin-bottom:12px;'});
+    c2.innerHTML = '<div data-cc-sec="dev_col_hlt" data-mb="12px" onclick="toggleCcSec(\'dev_col_hlt\',event)" style="cursor:pointer;margin-bottom:12px;">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;"><strong style="color:var(--cc-text);font-size:14.5px;">Color Thresholds: Hardware, Thermals &amp; Storage</strong><span class="cc-sec-hint" style="font-size:11.5px;color:var(--cc-subtext);white-space:nowrap;">▼ Collapse</span></div>'
+      + '<div style="font-size:12px;color:var(--cc-subtext);margin-top:2px;">Controls Green / Amber / Red pills &amp; bars on <strong>Health</strong> tab &amp; <strong>HTML Emails</strong> (<code>cc-health.sh</code> &amp; <code>cc-email.sh</code>).</div>' + btnsHtml + '</div>'
+      + '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;">'
+      + mkPair('CPU Temperature (&deg;C)', 'Thermal chip color on Router &amp; Node cards', 'cw', 'cr')
+      + mkPair('Wi-Fi Radio Temp (&deg;C)', '2.4 / 5 / 6E radio chip colors on Health cards', 'dw', 'dr')
+      + mkPair('RAM / JFFS / USB Usage (%)', 'Utilization bar colors on Health &amp; HTML Email', 'pw', 'pr')
+      + mkPair('NVRAM Flash Usage (%)', 'NVRAM bar color on Router &amp; Node Health cards', 'vw', 'vr') + '</div>';
+    devTab.appendChild(c1); devTab.appendChild(c2);
+    window.buildMeterRow = function(lbl, valStr) {
+      var pct = 0, m = String(valStr || '').match(/(\d+(?:\.\d+)?)\s*%/); if (m) pct = Math.min(100, Math.max(0, parseFloat(m[1])));
+      var C = window.CC_COL, isNvr = /^NVRAM/i.test(lbl), wLim = isNvr ? C.vw : C.pw, rLim = isNvr ? C.vr : C.pr;
+      var barCol = (pct >= rLim) ? '#f85149' : ((pct >= wLim) ? '#e3b341' : '#3fb950');
+      return '<div style="margin-top:8px;"><div style="display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;margin-bottom:4px;"><span style="font-weight:700;color:#ffffff;letter-spacing:0.2px;">' + lbl + '</span><span style="color:var(--cc-subtext);font-size:12px;font-family:Consolas,monospace;">' + escHtml(String(valStr || 'N/A')) + '</span></div><div style="height:6px;width:100%;background:rgba(0,0,0,0.38);border:1px solid rgba(255,255,255,0.07);border-radius:999px;overflow:hidden;"><div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,' + barCol + 'cc,' + barCol + ');border-radius:999px;transition:width 0.35s ease;"></div></div></div>';
+    };
+    window.buildTempPills = function(tStr) {
+      if (!tStr) return '';
+      var parts = String(tStr).split('|'), chips = '', C = window.CC_COL;
+      for (var i = 0; i < parts.length; i++) {
+        var seg = parts[i].trim(); if (!seg) continue;
+        var tm = seg.match(/(\d+)\s*°C/), deg = tm ? parseInt(tm[1], 10) : 0, isCpu = /^CPU/i.test(seg);
+        var col = '#3fb950', bg = 'rgba(63,185,80,0.12)', bd = 'rgba(63,185,80,0.35)';
+        if ((isCpu && deg >= C.cr) || (!isCpu && deg >= C.dr)) { col = '#ff7b72'; bg = 'rgba(248,81,73,0.16)'; bd = 'rgba(248,81,73,0.45)'; }
+        else if ((isCpu && deg >= C.cw) || (!isCpu && deg >= C.dw)) { col = '#f0a85c'; bg = 'rgba(227,179,65,0.14)'; bd = 'rgba(227,179,65,0.38)'; }
+        chips += '<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:600;background:' + bg + ';color:' + col + ';border:1px solid ' + bd + ';">' + escHtml(seg) + '</span>';
+      }
+      return '<div style="margin-top:10px;"><div style="font-size:12px;font-weight:700;color:#ffffff;margin-bottom:5px;">Thermals</div><div style="display:flex;flex-wrap:wrap;gap:5px;">' + chips + '</div></div>';
+    };
+    loadColCfg();
+  }
+  function setupSettingsCollapsible() {
+    var tab = document.getElementById('tabSettings');
+    if (!tab || tab.getAttribute('data-set-col')) return;
+    tab.setAttribute('data-set-col', '1');
+    var map = [
+      ['Managed Nodes & Access Points', 'set_nodes'],
+      ['Saved Custom Device Labels', 'set_tags'],
+      ['Themes', 'set_theme'],
+      ['Offline & Historical Device Cleanup', 'set_hist']
+    ];
+    for (var i = 0; i < tab.children.length; i++) {
+      var card = tab.children[i];
+      if (!card || card.tagName !== 'DIV') continue;
+      if (card.querySelector('button[onclick*="uninstallCcMerlin"]')) continue;
+      if (card.querySelector('#btnSetNtpMod')) continue;
+      var st = card.querySelector('strong'), key = '';
+      if (!st) continue;
+      var txt = (st.textContent || '').trim();
+      for (var m = 0; m < map.length; m++) {
+        if (txt === map[m][0]) { key = map[m][1]; break; }
+      }
+      if (!key) continue;
+      var hs = 'cursor:pointer;user-select:none;display:flex;'
+        + 'justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;';
+      var hdr = el('div', {'data-cc-sec':key, 'data-mb':'10px', style:hs});
+      hdr.onclick = (function(k) {
+        return function(ev) { if (typeof toggleCcSec === 'function') toggleCcSec(k, ev); };
+      })(key);
+      var oldP = st.parentNode;
+      hdr.appendChild(st);
+      var hintS = 'font-size:11.5px;color:var(--cc-subtext);white-space:nowrap;flex-shrink:0;';
+      hdr.appendChild(el('span', {className:'cc-sec-hint', style:hintS}, '\u25BC Collapse'));
+      if (oldP && oldP !== card && oldP.children.length === 0) {
+        if (!(oldP.textContent || '').trim()) oldP.parentNode.removeChild(oldP);
+      }
+      var body = el('div', {className:'cc-set-body'});
+      while (card.firstChild) body.appendChild(card.firstChild);
+      if (body.firstElementChild && body.firstElementChild.style) {
+        if (body.firstElementChild.style.marginTop) body.firstElementChild.style.marginTop = '0px';
+      }
+      if (key === 'set_hist') {
+        var sub = body.querySelector('div[style*="margin-top"]');
+        if (sub) sub.style.marginTop = '0px';
+      }
+      card.appendChild(hdr);
+      card.appendChild(body);
+      var open = false;
+      var sv = null;
+      try { sv = localStorage.getItem("cc_sec2_" + key); } catch (e) {}
+      if (sv === "1") open = true;
+      hdr.setAttribute('data-open', open ? '1' : '0');
+      if (!open && typeof applyCcSecState === 'function') applyCcSecState(hdr, false);
+    }
+    if (typeof window.initCcSections === "function" && !window._ccSetInitW) {
+      window._ccSetInitW = true;
+      var oInit = window.initCcSections;
+      window.initCcSections = function() {
+        oInit();
+        var sh = document.querySelectorAll("#tabSettings [data-cc-sec]");
+        for (var j = 0; j < sh.length; j++) {
+          var h = sh[j], k = h.getAttribute("data-cc-sec"), sv = null;
+          try { sv = localStorage.getItem("cc_sec2_" + k); } catch (e) {}
+          var op = (sv === "1");
+          h.setAttribute("data-open", op ? "1" : "0");
+          if (typeof applyCcSecState === "function") applyCcSecState(h, op);
+        }
+      };
+    }
+  }
+  function bootUiPlugins() {
+    var fns = [["stab", initDevicesStabilityPlugin],
+      ["devcol", setupDevColorCards],
+      ["setcol", setupSettingsCollapsible]];
+    for (var i = 0; i < fns.length; i++) {
+      try { fns[i][1](); }
+      catch (e) { if (window.console) console.error(fns[i][0], e); }
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootUiPlugins);
+  else bootUiPlugins();
+})();
+(function(){
+  function el(t,a,h){var e=document.createElement(t);if(a)for(var k in a){if(k==='style')e.style.cssText=a[k];else if(k==='className')e.className=a[k];else e.setAttribute(k,a[k]);}if(h!=null)e.innerHTML=h;return e;}
+  window.dlCcSettingsBak = function(btn) {
+    if (btn) { lockBtnW(btn); btn.disabled = true; btn.textContent = 'Packing...'; }
+    fetch('/user/cc_cfg_bak.js?t=' + Date.now(), {cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).catch(function(){return '';}).then(function(prev) {
+      pokeRouter('cc_d_cfgbak');
+      var tr = 0, tm = setInterval(function() {
+        tr++; fetch('/user/cc_cfg_bak.js?t=' + Date.now(), {cache:'no-store'}).then(function(r){return r.ok?r.text():'';}).then(function(txt) {
+          if ((txt && txt.length > 40 && txt !== prev) || tr >= 22) {
+            clearInterval(tm); if (btn) { btn.disabled = false; btn.textContent = 'Download Settings Backup (.tar.gz)'; }
+            if (txt && txt.length > 40 && txt !== prev) {
+              var raw = atob(txt.trim()), arr = new Uint8Array(raw.length);
+              for (var i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+              var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([arr], {type:'application/gzip'}));
+              a.download = 'ccMerlin-settings-backup-' + ccExportStamp() + '.tar.gz'; a.click();
+              pokeRouter('cc_d_clearcfgbak');
+            }
+          }
+        }).catch(function(){});
+      }, 600);
+    });
+  };
+  window.restoreCcSettingsBak = function(inp) {
+    var f = inp && inp.files && inp.files[0]; if (!f) return;
+    if (!confirm('Restore ccMerlin settings from "' + f.name + '"?\nThis will overwrite current configs, profiles, and device settings.\n\nNote: SSH private keys are excluded from backups for security. Re-pair any AiMesh / AP nodes via CLI (ccmerlin / rcc) before or after restoring.')) { inp.value = ''; return; }
+    var ov = document.getElementById('ccRestoreModal');
+    if (!ov) {
+      ov = el('div', {id:'ccRestoreModal', style:'position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;'});
+      ov.innerHTML = '<div style="background:#1c2430;border:1px solid #38bdf8;border-radius:12px;max-width:420px;width:100%;padding:20px 22px;box-shadow:0 12px 32px rgba(0,0,0,0.75);color:#e6edf3;text-align:center;"><div style="font-size:16px;font-weight:700;color:#fff;margin-bottom:6px;">Restoring ccMerlin Settings</div><div id="ccRstMdlTxt" style="font-size:13.5px;color:#cbd5e1;margin-bottom:14px;">Preparing backup archive...</div><div style="height:8px;width:100%;background:rgba(0,0,0,0.45);border-radius:999px;overflow:hidden;border:1px solid #30363d;"><div id="ccRstMdlBar" style="height:100%;width:5%;background:linear-gradient(90deg,#38bdf8,#3fb950);transition:width 0.2s;"></div></div><div style="font-size:11.5px;color:#94a3b8;margin-top:10px;">Please wait &mdash; do not close or refresh this page.</div></div>';
+      document.body.appendChild(ov);
+    }
+    ov.style.display = 'flex';
+    var mTxt = document.getElementById('ccRstMdlTxt'), mBar = document.getElementById('ccRstMdlBar');
+    var rd = new FileReader();
+    rd.onload = function() {
+      var u8 = new Uint8Array(rd.result), hex = '';
+      for (var i = 0; i < u8.length; i++) hex += ('0' + u8[i].toString(16)).slice(-2);
+      var rid = 'b' + (Date.now() % 10000), chks = [];
+      for (var j = 0; j < hex.length; j += 96) chks.push(hex.slice(j, j + 96));
+      (function snd(idx) {
+        if (idx < chks.length) {
+          var pct = Math.min(82, Math.round(((idx + 1) / chks.length) * 80));
+          if (mTxt) mTxt.textContent = 'Uploading archive (' + (idx + 1) + ' / ' + chks.length + ')...';
+          if (mBar) mBar.style.width = pct + '%';
+          pokeRouter('start_cc_h_chunk_' + rid + '_' + idx + '_' + chks[idx]).finally(function(){ setTimeout(function(){ snd(idx + 1); }, 12); });
+        } else {
+          if (mTxt) mTxt.textContent = 'Applying settings & re-mounting modules...';
+          if (mBar) mBar.style.width = '90%';
+          setTimeout(function() {
+            pokeRouter('start_cc_h_cfgrest_' + rid + '_' + chks.length);
+            var tr = 0, tm = setInterval(function() {
+              tr++; fetch('/user/cc_script_io.json?t=' + Date.now(), {cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(res) {
+                if ((res && res.req === rid) || tr >= 30) {
+                  clearInterval(tm); inp.value = '';
+                  if (mBar) mBar.style.width = '100%';
+                  if (mTxt) { mTxt.style.color = (res && res.ok) ? '#3fb950' : '#ff7b72'; mTxt.textContent = (res && res.msg) || 'Restore timed out.'; }
+                  if (res && res.ok) setTimeout(function(){ location.reload(); }, 1600);
+                  else setTimeout(function(){ ov.style.display = 'none'; }, 2500);
+                }
+              }).catch(function(){});
+            }, 500);
+          }, 250);
+        }
+      })(0);
+    };
+    rd.readAsArrayBuffer(f);
+  };
+  function mountCfgBakCard() {
+    var tab = document.getElementById('tabSettings'); if (!tab || document.getElementById('ccCfgBakCard')) return;
+    var uCard = tab.lastElementChild;
+    var card = el('div', {id:'ccCfgBakCard', style:'background:var(--cc-card);border:1px solid #566368;border-radius:8px;padding:12px;margin-top:12px;'});
+    var top = el('div', {style:'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;'});
+    var lft = el('div', {style:'flex:1 1 260px;'});
+    lft.appendChild(el('strong', {style:'color:var(--cc-text);font-size:15px;'}, 'Backup & Restore ccMerlin Settings'));
+    lft.appendChild(el('div', {style:'font-size:13px;color:var(--cc-subtext);margin-top:4px;line-height:1.45;'}, 'Export or restore all ccMerlin configs, Pushover/Portal profiles, device labels, and WoL targets (.tar.gz). Keep backups private — contains your Pushover tokens & portal logins.'));
+    var rgt = el('div', {style:'display:flex;gap:8px;flex-wrap:wrap;align-items:center;'});
+    var bDl = el('button', {type:'button', className:'cc-btn refresh', style:'padding:5px 13px;font-size:12.5px;'}, 'Download Settings Backup (.tar.gz)');
+    bDl.onclick = function(){ window.dlCcSettingsBak(bDl); };
+    var lbRs = el('label', {className:'cc-btn', style:'padding:5px 13px;font-size:12.5px;border-color:#38bdf8;color:#79c0ff;cursor:pointer;margin:0;'}, 'Restore Backup (.tar.gz)');
+    var fIn = el('input', {type:'file', accept:'.gz,.tar.gz', style:'display:none;'});
+    fIn.onchange = function(){ window.restoreCcSettingsBak(fIn); };
+    lbRs.appendChild(fIn); rgt.appendChild(bDl); rgt.appendChild(lbRs);
+    top.appendChild(lft); top.appendChild(rgt); card.appendChild(top);
+    card.appendChild(el('div', {id:'ccCfgBakMsg', style:'font-size:12.5px;font-weight:600;margin-top:6px;'}));
+    if (uCard) tab.insertBefore(card, uCard); else tab.appendChild(card);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountCfgBakCard);
+  else mountCfgBakCard();
+})();
+(function(){
+  window.restoreCcSettingsBak = function(inp) {
+    var f = inp && inp.files && inp.files[0]; if (!f) return;
+    if (!/\.tar\.gz$|\.tgz$/i.test(f.name) || f.size < 60 || f.size > 131072) {
+      inp.value = '';
+      alert('Invalid file: Please select a valid ccMerlin settings backup (.tar.gz).');
+      return;
+    }
+    var rd = new FileReader();
+    rd.onload = function() {
+      var u8 = new Uint8Array(rd.result);
+      if (u8.length < 4 || u8[0] !== 0x1f || u8[1] !== 0x8b) {
+        inp.value = '';
+        alert('Invalid backup file: Not a valid GZIP (.tar.gz) archive.');
+        return;
+      }
+      var ov = document.getElementById('ccRestoreModal');
+      if (!ov) {
+        ov = document.createElement('div');
+        ov.id = 'ccRestoreModal';
+        ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.78);'
+          + 'z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;';
+        ov.innerHTML = '<div style="background:#1c2430;border:1px solid #38bdf8;'
+          + 'border-radius:12px;max-width:440px;width:100%;padding:20px 22px;'
+          + 'box-shadow:0 12px 32px rgba(0,0,0,0.75);color:#e6edf3;text-align:center;">'
+          + '<div id="ccRstMdlTitle" style="font-size:16px;font-weight:700;color:#fff;'
+          + 'margin-bottom:6px;">Verifying &amp; Restoring Settings</div>'
+          + '<div id="ccRstMdlTxt" style="font-size:13.5px;color:#cbd5e1;'
+          + 'margin-bottom:14px;">Inspecting backup archive...</div>'
+          + '<div id="ccRstMdlWarnBox" style="display:none;text-align:left;'
+          + 'background:rgba(210,153,34,0.12);border:1px solid #d29922;border-radius:8px;'
+          + 'padding:10px 12px;margin-bottom:14px;font-size:12.5px;color:#e3b341;'
+          + 'line-height:1.45;"></div>'
+          + '<div id="ccRstMdlBarWrap" style="height:8px;width:100%;'
+          + 'background:rgba(0,0,0,0.45);border-radius:999px;overflow:hidden;'
+          + 'border:1px solid #30363d;">'
+          + '<div id="ccRstMdlBar" style="height:100%;width:5%;'
+          + 'background:linear-gradient(90deg,#38bdf8,#3fb950);transition:width 0.2s;"></div>'
+          + '</div>'
+          + '<div id="ccRstMdlSub" style="font-size:11.5px;color:#94a3b8;margin-top:10px;">'
+          + 'Please wait &mdash; do not close or refresh this page.</div>'
+          + '<div id="ccRstMdlBtns" style="display:none;gap:10px;justify-content:center;'
+          + 'margin-top:14px;">'
+          + '<button id="ccRstMdlProceed" type="button" class="cc-btn" '
+          + 'style="padding:6px 16px;font-size:13px;border-color:#3fb950;color:#3fb950;">'
+          + 'Proceed Anyway</button>'
+          + '<button id="ccRstMdlCancel" type="button" class="cc-btn" '
+          + 'style="padding:6px 16px;font-size:13px;">Cancel</button></div>'
+          + '<button id="ccRstMdlClose" type="button" class="cc-btn" '
+          + 'style="display:none;margin:14px auto 0;padding:6px 18px;font-size:13px;">'
+          + 'Close</button></div>';
+        document.body.appendChild(ov);
+      }
+      ov.style.display = 'flex';
+      var mTit = document.getElementById('ccRstMdlTitle');
+      var mTxt = document.getElementById('ccRstMdlTxt');
+      var mWrn = document.getElementById('ccRstMdlWarnBox');
+      var mBarW = document.getElementById('ccRstMdlBarWrap');
+      var mBar = document.getElementById('ccRstMdlBar');
+      var mSub = document.getElementById('ccRstMdlSub');
+      var mBtns = document.getElementById('ccRstMdlBtns');
+      var mProc = document.getElementById('ccRstMdlProceed');
+      var mCanc = document.getElementById('ccRstMdlCancel');
+      var mCls = document.getElementById('ccRstMdlClose');
+      if (mTit) mTit.textContent = 'Verifying & Restoring Settings';
+      if (mTxt) { mTxt.style.color = '#cbd5e1'; mTxt.textContent = 'Uploading & verifying backup archive...'; }
+      if (mWrn) mWrn.style.setProperty('display', 'none', 'important');
+      if (mBarW) mBarW.style.display = '';
+      if (mBar) { mBar.style.width = '5%'; mBar.style.background = 'linear-gradient(90deg,#38bdf8,#3fb950)'; }
+      if (mSub) mSub.style.display = '';
+      if (mBtns) mBtns.style.setProperty('display', 'none', 'important');
+      if (mCls) { mCls.style.setProperty('display', 'none', 'important'); mCls.onclick = function() { ov.style.display = 'none'; }; }
+      function showErr(msg) {
+        inp.value = '';
+        if (mBarW) mBarW.style.display = '';
+        if (mBar) { mBar.style.width = '100%'; mBar.style.background = '#da3633'; }
+        if (mTxt) { mTxt.style.color = '#ff7b72'; mTxt.textContent = msg; }
+        if (mSub) mSub.style.display = 'none';
+        if (mBtns) mBtns.style.setProperty('display', 'none', 'important');
+        if (mCls) mCls.style.setProperty('display', 'inline-block', 'important');
+      }
+      var hex = '';
+      for (var i = 0; i < u8.length; i++) hex += ('0' + u8[i].toString(16)).slice(-2);
+      var rid = 'b' + (Date.now() % 10000), chks = [];
+      for (var j = 0; j < hex.length; j += 96) chks.push(hex.slice(j, j + 96));
+      function applyStaged() {
+        if (mTit) mTit.textContent = 'Restoring ccMerlin Settings';
+        if (mWrn) mWrn.style.setProperty('display', 'none', 'important');
+        if (mBtns) mBtns.style.setProperty('display', 'none', 'important');
+        if (mBarW) mBarW.style.display = '';
+        if (mSub) mSub.style.display = '';
+        if (mTxt) { mTxt.style.color = '#cbd5e1'; mTxt.textContent = 'Applying settings & re-mounting modules...'; }
+        if (mBar) mBar.style.width = '92%';
+        pokeRouter('start_cc_h_cfgapply_' + rid);
+        var tr2 = 0, tm2 = setInterval(function() {
+          tr2++;
+          fetch('/user/cc_script_io.json?t=' + Date.now(), {cache:'no-store'})
+            .then(function(r){ return r.ok ? r.json() : null; })
+            .then(function(res2) {
+              if ((res2 && res2.req === rid && res2.stage !== 'checked') || tr2 >= 30) {
+                clearInterval(tm2); inp.value = '';
+                if (res2 && res2.ok) {
+                  if (mBar) mBar.style.width = '100%';
+                  if (mTxt) { mTxt.style.color = '#3fb950'; mTxt.textContent = res2.msg || 'Settings restored! Reloading...'; }
+                  setTimeout(function(){ location.reload(); }, 1000);
+                } else {
+                  showErr((res2 && res2.msg) || 'Restore timed out.');
+                }
+              }
+            }).catch(function(){});
+        }, 450);
+      }
+      (function snd(idx) {
+        if (idx < chks.length) {
+          var pct = Math.min(80, Math.round(((idx + 1) / chks.length) * 78));
+          if (mTxt) mTxt.textContent = 'Verifying backup (' + (idx + 1) + ' / ' + chks.length + ')...';
+          if (mBar) mBar.style.width = pct + '%';
+          pokeRouter('start_cc_h_chunk_' + rid + '_' + idx + '_' + chks[idx])
+            .finally(function(){ setTimeout(function(){ snd(idx + 1); }, 12); });
+        } else {
+          if (mTxt) mTxt.textContent = 'Checking backup metadata & router dependencies...';
+          if (mBar) mBar.style.width = '85%';
+          setTimeout(function() {
+            pokeRouter('start_cc_h_cfgchk_' + rid + '_' + chks.length);
+            var tr = 0, tm = setInterval(function() {
+              tr++;
+              fetch('/user/cc_script_io.json?t=' + Date.now(), {cache:'no-store'})
+                .then(function(r){ return r.ok ? r.json() : null; })
+                .then(function(res) {
+                  if ((res && res.req === rid) || tr >= 25) {
+                    clearInterval(tm);
+                    if (!res || !res.ok) { showErr((res && res.msg) || 'Backup validation failed.'); return; }
+                    if (res.warn) {
+                      var items = res.warn.split('|').filter(Boolean);
+                      if (mTit) mTit.textContent = 'Backup Verified With Warnings';
+                      if (mTxt) mTxt.textContent = 'The following items will be skipped if you proceed:';
+                      if (mWrn) {
+                        mWrn.innerHTML = items.map(function(w){
+                          return '<div style="margin-bottom:4px;">&bull; ' + w.replace(/</g,'&lt;') + '</div>';
+                        }).join('');
+                        mWrn.style.setProperty('display', 'block', 'important');
+                      }
+                      if (mBarW) mBarW.style.display = 'none';
+                      if (mSub) mSub.style.display = 'none';
+                      if (mBtns) mBtns.style.setProperty('display', 'flex', 'important');
+                      if (mProc) mProc.onclick = function() { applyStaged(); };
+                      if (mCanc) mCanc.onclick = function() {
+                        inp.value = ''; ov.style.display = 'none';
+                        pokeRouter('start_cc_h_cfgcancel_' + rid);
+                      };
+                      return;
+                    }
+                    applyStaged();
+                  }
+                }).catch(function(){});
+            }, 450);
+          }, 220);
+        }
+      })(0);
+    };
+    rd.readAsArrayBuffer(f);
+  };
+})();

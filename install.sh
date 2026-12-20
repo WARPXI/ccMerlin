@@ -1,94 +1,107 @@
 #!/bin/sh
-# ============================================================================
-# ccMerlin Installer (v1.1.1) - Router Command Center for Asuswrt-Merlin
-# ============================================================================
-GITHUB_RAW="https://raw.githubusercontent.com/WARPXI/ccMerlin/main"
+# ccMerlin v1.2.0 Installer for Asuswrt-Merlin
+VERSION="1.2.0"
 ADDON_DIR="/jffs/addons/command-center"
+H="raw.""githubusercontent.com"
+GITHUB_RAW="https://${H}/WARPXI/ccMerlin/${CC_BRANCH:-main}"
+BAR="================================================================================================"
 
-if [ "$1" != "-y" ] && [ "$1" != "--yes" ]; then
-    printf '\n\033[1;36m============================================================\033[0m\n'
-    printf '  \033[1;37mccMerlin v1.1.1 — Router Command Center for Asuswrt-Merlin\033[0m\n'
-    printf '\033[1;36m============================================================\033[0m\n'
-    printf '  \033[1;33mDISCLAIMER & BACKUP NOTICE:\033[0m\n'
-    printf '  ccMerlin is an independent community addon provided "AS IS"\n'
-    printf '  without warranty of any kind. It is not affiliated with or\n'
-    printf '  endorsed by ASUS or Eric Sauvageau (RMerl).\n\n'
-    printf '  You assume all risk for installing and using third-party\n'
-    printf '  scripts on your router. Always save a current JFFS & NVRAM\n'
-    printf '  backup (Administration -> Restore/Save/Upload Setting or\n'
-    printf '  BACKUPMON) before installing or updating router addons.\n'
-    printf '\033[1;36m============================================================\033[0m\n'
-    printf 'Do you accept and wish to install ccMerlin v1.1.1? [y/N]: '
-    if [ -r /dev/tty ]; then read -r ACCEPT < /dev/tty; else read -r ACCEPT; fi
-    case "$ACCEPT" in
-        y|Y|yes|YES) ;;
-        *) echo "Installation cancelled. No changes were made."; exit 0 ;;
-    esac
-fi
+C_CYN='\033[1;36m'
+C_YEL='\033[1;33m'
+C_GRN='\033[1;32m'
+C_RED='\033[1;31m'
+C_WHT='\033[1;37m'
+C_RST='\033[0m'
 
-if ! which socat >/dev/null 2>&1; then
-    if [ -x /opt/bin/opkg ]; then
-        if [ "$1" = "-y" ] || [ "$1" = "--yes" ]; then
-            INST_SOC="y"
-        else
-            printf '\n\033[1;33msocat\033[0m (used for VPN-to-LAN Wake-on-LAN relay) is not installed.\n'
-            printf 'Install socat via Entware now? [Y/n]: '
-            if [ -r /dev/tty ]; then read -r INST_SOC < /dev/tty; else read -r INST_SOC; fi
-        fi
-        case "$INST_SOC" in
-            n|N|no|NO) echo "Skipping socat (WebUI direct Wake Now will still work via ether-wake)." ;;
-            *) echo "Installing socat via Entware..."; /opt/bin/opkg update && /opt/bin/opkg install socat ;;
-        esac
-    else
-        printf '\n\033[1;33mNote:\033[0m Entware is not installed. Core ccMerlin features & direct WebUI Wake Now\n'
-        printf 'work without Entware, but Entware + socat (via amtm -> ep) is recommended for\n'
-        printf 'remote VPN magic-packet Wake-on-LAN relaying.\n'
-    fi
-fi
+clear
+printf "${C_CYN}%s\n" "$BAR"
+printf "  ccMerlin v%s — Single/Multi-Node Command Center — Telemetry, Health, Security & Scripts\n" "$VERSION"
+printf "%s${C_RST}\n" "$BAR"
+printf "${C_YEL}  DISCLAIMER & BACKUP NOTICE:${C_RST}\n"
+printf "  ccMerlin is an independent community addon provided \"AS IS\"\n"
+printf "  without warranty of any kind. It is not affiliated with or\n"
+printf "  endorsed by ASUS or Eric Sauvageau (RMerl).\n\n"
+printf "  You assume all risk for installing and using third-party\n"
+printf "  scripts on your router. Always save a current JFFS & NVRAM\n"
+printf "  backup (Administration -> Restore/Save/Upload Setting or\n"
+printf "  BACKUPMON) before installing or updating router addons.\n"
+printf "${C_CYN}%s${C_RST}\n" "$BAR"
+printf "${C_WHT}Do you accept and wish to install ccMerlin v%s? [y/N]: ${C_RST}" "$VERSION"
+read -r ACCEPT
+case "$ACCEPT" in
+    y|Y|yes|YES) ;;
+    *) printf "${C_RED}Installation cancelled. No changes were made.${C_RST}\n"; exit 0 ;;
+esac
 
-mkdir -p "$ADDON_DIR"
 echo ""
-echo "Downloading ccMerlin v1.1.1 files..."
-for f in command-center.sh command-center.asp cc-health.sh cc-vpn_wol.sh cc-historic_devices.sh node-manager.sh save_tag.sh run_node_cmd.sh; do
-    if ! curl -fsSL --retry 2 "${GITHUB_RAW}/${f}" -o "${ADDON_DIR}/${f}"; then
-        echo "Failed to download ${f}. Aborting."
+printf "${C_CYN}Downloading ccMerlin v%s files...${C_RST}\n" "$VERSION"
+mkdir -p "$ADDON_DIR"
+FILES="command-center.sh cc-lib.sh cc-notify.sh cc-portal.sh cc-portal-render.sh cc-portal-render-sub.sh cc-portal-ui.js command-center.asp cc-health.sh cc-vpn_wol.sh cc-historic_devices.sh node-manager.sh save_tag.sh run_node_cmd.sh cc-timesched.sh cc-ntp.sh cc-admin_lock.sh cc-modules.js cc-tab_mods.sh cc-ipv6_dns.sh cc-email.sh cc-cli_mods.sh cc-stability.sh cc-ui_plugins.js"
+TOT=$(echo $FILES | wc -w); CUR=0
+for f in command-center.sh cc-lib.sh cc-notify.sh cc-portal.sh cc-portal-render.sh cc-portal-render-sub.sh cc-portal-ui.js command-center.asp cc-health.sh cc-vpn_wol.sh cc-historic_devices.sh node-manager.sh save_tag.sh run_node_cmd.sh cc-timesched.sh cc-ntp.sh cc-admin_lock.sh cc-modules.js cc-tab_mods.sh cc-ipv6_dns.sh cc-email.sh cc-cli_mods.sh cc-stability.sh cc-ui_plugins.js; do
+    CUR=$((CUR+1))
+    printf "\r  [%2d/%2d] Downloading %-28s" "$CUR" "$TOT" "$f"
+    if ! curl -fsSL --retry 2 "${GITHUB_RAW}/${f}" -o "${ADDON_DIR}/${f}" || [ ! -s "${ADDON_DIR}/${f}" ]; then
+        printf " ${C_RED}✖\n  [ERR] Failed to download %s${C_RST}\n" "$f"; exit 1
+    fi
+    printf " ${C_GRN}✔${C_RST}"
+done; echo ""
+
+printf "  [ 10%%] Verifying SHA-256 checksums...\r"
+if ! curl -fsSL --retry 2 "${GITHUB_RAW}/SHA256SUMS" -o "${ADDON_DIR}/SHA256SUMS" || [ ! -s "${ADDON_DIR}/SHA256SUMS" ] || ! (cd "$ADDON_DIR" && sha256sum -c SHA256SUMS >/dev/null 2>&1); then
+    printf "\n  ${C_RED}[ERR] SHA-256 checksum verification failed. Aborting.${C_RST}\n"; rm -rf "$ADDON_DIR"; exit 1
+fi
+rm -f "${ADDON_DIR}/SHA256SUMS"
+printf "  [ 15%%] Verifying script syntax...   \r"
+chmod 755 "${ADDON_DIR}/"*.sh
+chmod 644 "${ADDON_DIR}/"*.js "${ADDON_DIR}/"*.asp
+for s in "${ADDON_DIR}/"*.sh; do
+    if ! sh -n "$s"; then
+        printf "\n  ${C_RED}[ERR] Syntax check failed in %s. Aborting.${C_RST}\n" "$(basename "$s")"
         exit 1
     fi
 done
 
-chmod +x "${ADDON_DIR}/"*.sh
-for s in command-center.sh cc-health.sh cc-vpn_wol.sh cc-historic_devices.sh node-manager.sh save_tag.sh run_node_cmd.sh; do
-    if ! sh -n "${ADDON_DIR}/${s}"; then
-        echo "Syntax check failed on ${s}. Aborting."
-        exit 1
-    fi
-done
-
+printf "  [ 35%%] Registering CLI & Merlin hooks...\r"
 if [ -d /opt/bin ]; then
-    ln -sf "${ADDON_DIR}/command-center.sh" /opt/bin/rcc
     ln -sf "${ADDON_DIR}/command-center.sh" /opt/bin/ccmerlin
-    [ -L /opt/bin/cc ] && readlink /opt/bin/cc 2>/dev/null | grep -q "command-center.sh" && rm -f /opt/bin/cc
+    ln -sf "${ADDON_DIR}/command-center.sh" /opt/bin/rcc
 fi
 
-for H in /jffs/scripts/services-start /jffs/scripts/service-event /jffs/scripts/firewall-start; do
-    if [ ! -f "$H" ]; then printf '#!/bin/sh\n' > "$H"; chmod +x "$H"; fi
+[ -f "${ADDON_DIR}/cc.conf" ] || printf 'ADMIN_LOCK_ENABLED="0"\nMOD_NTP="0"\nMOD_IPV6_DNS="0"\nMOD_WOL_TAB="0"\nMOD_SCHED_TAB="0"\nMOD_SCRIPTS_TAB="0"\nMOD_EMAIL_TAB="0"\nTS_ENABLED="0"\nTS_LINK_INJECT="0"\n' > "${ADDON_DIR}/cc.conf"
+
+for HK in /jffs/scripts/services-start /jffs/scripts/firewall-start /jffs/scripts/service-event /jffs/scripts/service-event-end; do
+    [ -f "$HK" ] || printf '#!/bin/sh\n' > "$HK"
+    chmod 755 "$HK"
 done
 
-sed -i '/command-center/d' /jffs/scripts/services-start /jffs/scripts/service-event /jffs/scripts/firewall-start 2>/dev/null
-awk '/^case "\$2" in[[:space:]]*$/{buf=$0; getline; if($0 ~ /^esac[[:space:]]*$/) next; print buf} {print}' /jffs/scripts/service-event > /tmp/cc_se_cln.$$ && [ -s /tmp/cc_se_cln.$$ ] && cat /tmp/cc_se_cln.$$ > /jffs/scripts/service-event; rm -f /tmp/cc_se_cln.$$
-printf '/jffs/addons/command-center/command-center.sh mount &\n' >> /jffs/scripts/services-start
-printf '/jffs/addons/command-center/command-center.sh reapply_blocks &\n' >> /jffs/scripts/firewall-start
-cat << 'EVEOF' >> /jffs/scripts/service-event
-case "$2" in # command-center
-  command_center_*|start_command_center_*) /jffs/addons/command-center/command-center.sh service_event "$1" "$2" & ;;
-  cc_h_*|start_cc_h_*) /jffs/addons/command-center/cc-health.sh service_event "$1" "$2" & ;;
-  cc_hist_*|start_cc_hist_*) /jffs/addons/command-center/cc-historic_devices.sh service_event "$1" "$2" & ;;
-  cc_w_*|start_cc_w_*) /jffs/addons/command-center/cc-vpn_wol.sh service_event "$1" "$2" & ;;
-  cc_d_*|start_cc_d_*|cc_t*|start_cc_t*|cc_n*|start_cc_n*) /jffs/addons/command-center/command-center.sh service_event "$1" "$2" & ;;
-esac # command-center
-EVEOF
+sed -i '/\/jffs\/addons\/command-center/d; /ccMerlin/d' /jffs/scripts/services-start /jffs/scripts/firewall-start /jffs/scripts/service-event /jffs/scripts/service-event-end
+printf '\n# [ccMerlin] Boot & WebUI startup\n/jffs/addons/command-center/command-center.sh mount &\n' >> /jffs/scripts/services-start
+printf '\n# [ccMerlin] Firewall rules enforcement\n/jffs/addons/command-center/command-center.sh reapply_blocks &\n/jffs/addons/command-center/cc-admin_lock.sh apply &\n/jffs/addons/command-center/cc-portal.sh watchdog &\n' >> /jffs/scripts/firewall-start
+cat << 'SEEOF' >> /jffs/scripts/service-event
 
-"${ADDON_DIR}/command-center.sh" mount
-"${ADDON_DIR}/command-center.sh" refresh
-"${ADDON_DIR}/cc-health.sh" refresh
-echo "✔ ccMerlin v1.1.1 installed! Refresh your router WebUI and open Addons -> ccMerlin."
+# [ccMerlin] WebUI & module service-event dispatcher
+case "$2" in
+  command_center_*|start_command_center_*)
+    /jffs/addons/command-center/command-center.sh service_event "$1" "$2" & ;;
+  cc_h_*|start_cc_h_*)
+    /jffs/addons/command-center/cc-health.sh service_event "$1" "$2" & ;;
+  cc_hist_*|start_cc_hist_*)
+    /jffs/addons/command-center/cc-historic_devices.sh service_event "$1" "$2" & ;;
+  cc_w_*|start_cc_w_*)
+    /jffs/addons/command-center/cc-vpn_wol.sh service_event "$1" "$2" & ;;
+  cc_d_*|start_cc_d_*|cc_t*|start_cc_t*|cc_ntp_*|start_cc_ntp_*|cc_n*|start_cc_n*)
+    /jffs/addons/command-center/command-center.sh service_event "$1" "$2" & ;;
+  *ipv6*|*wan*|*dnsmasq*|*unbound*)
+    [ -x /jffs/addons/command-center/cc-ipv6_dns.sh ] && /jffs/addons/command-center/cc-ipv6_dns.sh & ;;
+esac # [/ccMerlin]
+SEEOF
+
+printf "  [ 55%%] Mounting WebUI tab & services...   \r"
+"${ADDON_DIR}/command-center.sh" mount >/dev/null 2>&1
+printf "  [ 75%%] Scanning initial client telemetry...\r"
+"${ADDON_DIR}/command-center.sh" refresh >/dev/null 2>&1
+printf "  [ 90%%] Collecting router & addon health... \r"
+"${ADDON_DIR}/cc-health.sh" refresh >/dev/null 2>&1
+printf "  [100%%] Setup complete!                     \n\n"
+printf "${C_GRN}✔ ccMerlin v%s installed!${C_RST} Open ${C_WHT}Addons -> ccMerlin${C_RST} in the WebUI, or run ${C_WHT}ccmerlin${C_RST} / ${C_WHT}rcc${C_RST} in SSH.\n" "$VERSION"

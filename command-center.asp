@@ -7,7 +7,7 @@
 <meta HTTP-EQUIV="Expires" CONTENT="-1">
 <link rel="shortcut icon" href="images/favicon.png">
 <link rel="icon" href="images/favicon.png">
-<title>Command Center</title>
+<title>ccMerlin Command Center</title>
 <link rel="stylesheet" type="text/css" href="index_style.css">
 <link rel="stylesheet" type="text/css" href="form_style.css">
 <script language="JavaScript" type="text/javascript" src="/js/jquery.js"></script>
@@ -23,6 +23,7 @@
 .cc-sub { font-size: 12px; color: #c2ccd0; margin-top: 3px; }
 .cc-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
 .cc-btn { background: #1a2c32; color: #b6d6df; border: 1px solid #2f4f58; border-radius: 999px; padding: 5px 14px; font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.15s ease; }
+.cc-btn:disabled { cursor: default !important; pointer-events: none !important; opacity: 0.42 !important; filter: grayscale(0.5) !important; cursor: not-allowed !important; }
 .cc-btn:hover { background: #233b43; color: #ffffff; border-color: #44707d; }
 .cc-btn.active { background: #0d7377; color: #ffffff; border-color: #14a0a6; }
 .cc-btn.refresh { background: var(--cc-refresh) !important; border: 1px solid #2ea043 !important; color: #e6edf3 !important; }
@@ -62,15 +63,18 @@
 .cc-console { background: #444f53; color: #e6edf3; border: 1px solid #566368; border-left: 3px solid #2ea043; border-radius: 6px; padding: 10px 12px; font-family: monospace; font-size: 11px; line-height: 1.45; white-space: pre-wrap; max-height: 310px; overflow-y: auto; }
 .cc-diag-btns { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 14px 0; }
 .cc-diag-btns .cc-btn { border-radius: 999px !important; padding: 6px 14px; font-size: 11px; font-weight: 500; letter-spacing: 0.2px; background: rgba(139, 148, 158, 0.10); color: #adbac7; border: 1px solid rgba(139, 148, 158, 0.24); }
-.cc-diag-btns .cc-btn:hover { background: rgba(139, 148, 158, 0.20); color: #e6edf3; }
-.cc-diag-btns .cc-btn:hover { background: rgba(139, 148, 158, 0.20); color: #e6edf3; }
+.cc-diag-btns .cc-btn:disabled { cursor: default !important; pointer-events: none !important; opacity: 0.42 !important; filter: grayscale(0.5) !important; cursor: not-allowed !important; }
+.cc-btn:hover { background: rgba(139, 148, 158, 0.20); color: #e6edf3; }
+.cc-diag-btns .cc-btn:disabled { cursor: default !important; pointer-events: none !important; opacity: 0.42 !important; filter: grayscale(0.5) !important; cursor: not-allowed !important; }
+.cc-btn:hover { background: rgba(139, 148, 158, 0.20); color: #e6edf3; }
 .cc-diag-btns .cc-btn.danger { background: #da3633; color: #ffffff; border: 1px solid #ff7b72; }
 .cc-btn.refresh { background: var(--cc-refresh) !important; border: 1px solid #2ea043 !important; color: #e6edf3 !important; }
 .cc-drawer-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; }
 .cc-drawer-title { font-size: 13px; font-weight: bold; color: #58a6ff; flex: 1; }
 .cc-diag-btns .cc-btn { border-radius: 999px !important; padding: 6px 14px; font-size: 11px; font-weight: 500; letter-spacing: 0.2px; background: rgba(88, 166, 255, 0.14) !important; color: #c9d1d9 !important; border: 1px solid rgba(88, 166, 255, 0.35) !important; }
-.cc-diag-btns .cc-btn:hover { background: rgba(88, 166, 255, 0.24) !important; color: #ffffff !important; }
-.cc-nav-bar { display:flex; gap:10px; padding-bottom:12px; margin-bottom:14px; border-bottom:1px solid #566368; }
+.cc-diag-btns .cc-btn:disabled { cursor: default !important; pointer-events: none !important; opacity: 0.42 !important; filter: grayscale(0.5) !important; cursor: not-allowed !important; }
+.cc-btn:hover { background: rgba(88, 166, 255, 0.24) !important; color: #ffffff !important; }
+.cc-nav-bar { min-height:44px;visibility:hidden;display:flex; gap:10px; padding-bottom:12px; margin-bottom:14px; border-bottom:1px solid #566368; }
 .cc-nav-tab { border:1px solid rgba(255,255,255,0.22) !important; border-radius:5px !important; padding:8px 17px !important; font-family:Arial,Helvetica,sans-serif !important; font-size:13.5px !important; font-weight:bold !important; color:var(--cc-text) !important; background:linear-gradient(to bottom,rgba(255,255,255,0.12) 0%,rgba(0,0,0,0.28) 100%),var(--cc-btn) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,0.18),0 1px 2px rgba(0,0,0,0.4) !important; cursor:pointer !important; text-shadow:0 -1px 0 rgba(0,0,0,0.6) !important; }
 .cc-nav-tab:hover { background:linear-gradient(to bottom,rgba(255,255,255,0.20) 0%,rgba(0,0,0,0.22) 100%),var(--cc-btn) !important; border-color:var(--cc-accent) !important; color:#ffffff !important; }
 .cc-nav-tab.active { background:linear-gradient(to bottom,rgba(255,255,255,0.22) 0%,rgba(0,0,0,0.25) 100%),var(--cc-active,var(--cc-accent)) !important; border:1px solid var(--cc-accent) !important; color:#ffffff !important; font-weight:bold !important; box-shadow:inset 0 1px 0 rgba(255,255,255,0.28),0 1px 6px rgba(0,0,0,0.45) !important; }
@@ -82,7 +86,7 @@
     --cc-band: #232136;
     --cc-reg: #2ea043;
     --cc-iot: #d29922;
-    --cc-et8: #8957e5;
+    --cc-et8: #d2a8ff;
     --cc-refresh: #1e5631;
     --cc-text: #e6edf3;
 }
@@ -107,7 +111,7 @@
     --cc-btn: #143d45;
     --cc-band: #312e4c;
     --cc-pri: #58a6ff;
-    --cc-et8: #8957e5;
+    --cc-et8: #d2a8ff;
     --cc-reg: #2ea043;
     --cc-iot: #d29922;
     --cc-ok: #3fb950;
@@ -151,7 +155,7 @@
     --cc-band: #282544;
     --cc-band-act: #4a4388;
     --cc-pri: #58a6ff;
-    --cc-et8: #8957e5;
+    --cc-et8: #d2a8ff;
     --cc-reg: #2ea043;
     --cc-iot: #d29922;
     --cc-ok: #3fb950;
@@ -167,7 +171,7 @@
 .band-btn.active { background: var(--cc-band-act) !important; border: 1px solid #8b80f9 !important; color: #ffffff !important; font-weight: 700 !important; }
 .cc-nav-tab { border:1px solid rgba(255,255,255,0.22) !important; border-radius:5px !important; padding:8px 17px !important; font-family:Arial,Helvetica,sans-serif !important; font-size:13.5px !important; font-weight:bold !important; color:var(--cc-text) !important; background:linear-gradient(to bottom,rgba(255,255,255,0.12) 0%,rgba(0,0,0,0.28) 100%),var(--cc-btn) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,0.18),0 1px 2px rgba(0,0,0,0.4) !important; cursor:pointer !important; text-shadow:0 -1px 0 rgba(0,0,0,0.6) !important; }
 .cc-nav-tab.active { background:linear-gradient(to bottom,rgba(255,255,255,0.22) 0%,rgba(0,0,0,0.25) 100%),var(--cc-active,var(--cc-accent)) !important; border:1px solid var(--cc-accent) !important; color:#ffffff !important; font-weight:bold !important; box-shadow:inset 0 1px 0 rgba(255,255,255,0.28),0 1px 6px rgba(0,0,0,0.45) !important; }
-#tabHealth table, #tabHealth div[style*="background:#363f43"], #tabHealth div[style*="background:#161b22"], #hltScriptRows, #hltScriptRows tr {
+#tabHealth table, #tabScripts table, #tabHealth div[style*="background:#363f43"], #tabScripts div[style*="background:#363f43"], #tabHealth div[style*="background:#161b22"], #tabScripts div[style*="background:#161b22"], #hltScriptRows, #hltScriptRows tr, #hltConfigRows, #hltConfigRows tr {
     background: var(--cc-card) !important;
 }
 #hltSvcRow {
@@ -193,7 +197,7 @@
     background: var(--cc-band) !important;
     border: 1px solid #6b63b5 !important;
 }
-#tabHealth > div, #tabHealth div[style*="border-radius:8px"] {
+#tabHealth > div, #tabHealth div[style*="border-radius:8px"], #tabScripts > div, #tabScripts div[style*="border-radius:8px"] {
     background: var(--cc-card) !important;
 }
 .cc-svc-bar {
@@ -306,7 +310,7 @@
     border: 1px solid #6b63b5 !important;
     color: var(--cc-text) !important;
 }
-#tabHealth button, #scriptDrawer button, #cronDrawer button { border-radius: 999px !important; padding: 4px 12px !important; }
+#tabHealth button, #tabScripts button:not([style*="none"]), #scriptDrawer button, #cronDrawer button { border-radius: 999px !important; padding: 4px 12px !important; }
 .cc-act-pill {
     display: inline-block !important;
     background: var(--cc-btn) !important;
@@ -327,7 +331,7 @@
     max-width: 752px !important;
     box-sizing: border-box !important;
 }
-.cc-header, .cc-table-box, #tabHealth, #tabHealth > div {
+.cc-header, .cc-table-box, #tabHealth, #tabHealth > div, #tabScripts, #tabScripts > div {
     width: 100% !important;
     max-width: 752px !important;
     box-sizing: border-box !important;
@@ -394,7 +398,7 @@
     max-width: 760px !important;
     box-sizing: border-box !important;
 }
-.cc-header, .cc-table-box, #tabHealth, #tabHealth > div {
+.cc-header, .cc-table-box, #tabHealth, #tabHealth > div, #tabScripts, #tabScripts > div {
     width: 100% !important;
     max-width: 752px !important;
     box-sizing: border-box !important;
@@ -419,16 +423,54 @@
 #clientRows td:last-child,#hltScriptRows td:last-child{text-align:right !important;padding-right:4px !important}
 #clientRows td{font-size:13px !important}#clientRows td strong{font-size:14px !important}
 @media(max-width:760px){#clientRows td{font-size:11px !important}#clientRows td strong{font-size:12px !important}#tabDevices th,#clientRows td{padding-left:2px !important;padding-right:2px !important}.cc-th-wrap{gap:2px !important}.cc-th-lbl{font-size:11.5px !important}.cc-sort-sel{max-width:62px !important;padding:2px 12px 2px 5px !important;font-size:11px !important}.cc-sort-dir{padding:1px 4px !important;font-size:11px !important}}
-.content_bg,#tabMenu,#mainMenu{height:auto !important;min-height:0 !important}.cc-table-box{height:auto !important;overflow:visible !important}#clientRows{contain:layout style}
+.content_bg,#tabMenu,#mainMenu{height:auto !important;min-height:0 !important}.cc-table-box{border-radius:10px !important;overflow:hidden !important;height:auto !important;overflow:visible !important}#clientRows{contain:layout style}
 #tabDevices th,#clientRows td{padding-left:4px !important;padding-right:4px !important}#tabDevices th:last-child,#clientRows td:last-child{padding-right:8px !important}
 #diagDrawer{box-sizing:border-box !important;width:100% !important;max-width:100% !important;overflow-x:hidden !important}#diagDrawer > div:first-child,#diagTitle{white-space:normal !important;word-break:break-word !important;overflow-wrap:anywhere !important}
 #inlineDiagTr td,#diagDrawer,#diagTitle,#diagOutput{text-align:left !important}
 #tabDevices th,#clientRows td{padding-left:3px !important;padding-right:3px !important;box-sizing:border-box !important}#clientRows td{font-size:13px !important}#clientRows td strong{font-size:13.5px !important}#clientRows td .badge{padding:1px 6px !important}#tabDevices thead th:nth-child(1),#clientRows tr:not(#inlineDiagTr) td:nth-child(1){width:192px !important;max-width:192px !important;overflow:hidden !important;text-overflow:ellipsis !important}#tabDevices thead th:nth-child(2),#clientRows tr:not(#inlineDiagTr) td:nth-child(2){width:285px !important;max-width:285px !important;overflow:hidden !important;text-overflow:ellipsis !important}#tabDevices thead th:nth-child(3),#clientRows tr:not(#inlineDiagTr) td:nth-child(3){width:195px !important;max-width:195px !important}#clientRows tr:not(#inlineDiagTr) td:nth-child(3) > span:first-child{font-size:14px !important}#clientRows tr:not(#inlineDiagTr) td:nth-child(3) span[style*="font-size:11px"]{font-size:12px !important}#tabDevices thead th:nth-child(4),#clientRows tr:not(#inlineDiagTr) td:nth-child(4){width:72px !important;max-width:72px !important}
   .cc-btn { transition: transform 0.08s ease, filter 0.12s ease, opacity 0.12s ease; }
-  .cc-btn:hover { filter: brightness(1.12); }
+  .cc-btn:disabled { cursor: default !important; pointer-events: none !important; opacity: 0.42 !important; filter: grayscale(0.5) !important; cursor: not-allowed !important; }
+.cc-btn:hover { filter: brightness(1.12); }
   .cc-btn:active { transform: translateY(1px) scale(0.97); filter: brightness(0.88); }
+.cc-qsvc-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:2px; background:#64748b; flex-shrink:0; }
+.cc-qsvc-dot.on { background:#3fb950; box-shadow:0 0 7px rgba(63,185,80,0.85); }
+.cc-qsvc-dot.off { background:#f85149; box-shadow:0 0 7px rgba(248,81,73,0.85); }
+.cc-qsvc-dot.warn { background:#e3b341; box-shadow:0 0 7px rgba(227,179,65,0.85); }
+button.cc-cron-pill.cc-active-pill { border-color:#8b80f9 !important; box-shadow:0 0 0 1px #8b80f9 !important; }
+button.cc-svc-pill.cc-active-pill, button#btnNtpDiag.cc-active-pill { border-color:#58a6ff !important; box-shadow:0 0 0 1px #58a6ff !important; }
+.cc-addon-click { cursor:pointer !important; transition:transform 0.14s ease, border-color 0.18s ease; }
+.cc-addon-click:hover { transform:translateY(-1px); border-color:#58a6ff !important; }
+.cc-addon-click.cc-active-pill { border-color:#58a6ff !important; box-shadow:0 0 0 1px #58a6ff; }
+.cc-inspect-drawer { display:none; width:100%; margin-top:10px; padding:14px 16px; background:#1c2430; border:1px solid #388bfd; border-radius:9px; box-sizing:border-box; }
+.cc-inspect-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding-bottom:10px; margin-bottom:10px; border-bottom:1px solid rgba(148,163,184,0.18); }
+.cc-inspect-title { font-size:15.5px; font-weight:700; color:#ffffff; margin-right:8px; }
+.cc-inspect-ver { font-size:12px; font-weight:600; color:#79c0ff; background:rgba(56,139,253,0.15); border:1px solid rgba(56,139,253,0.4); padding:2px 9px; border-radius:999px; margin-right:6px; }
+.cc-inspect-desc { font-size:14px; line-height:1.55; color:#c9d1d9; margin-bottom:12px; }
+.cc-inspect-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:10px; margin-bottom:10px; }
+.cc-inspect-box { background:#262d31; border:1px solid #48545c; border-radius:7px; padding:10px 12px; }
+.cc-inspect-lbl { font-size:11px; font-weight:700; text-transform:uppercase; color:#8b949e; margin-bottom:5px; }
+.cc-inspect-val { font-size:14px; line-height:1.5; color:#f0f6fc; word-break:break-word; }
+.cc-inspect-pre { font-family:monospace; font-size:12px; line-height:1.5; color:#c9d1d9; background:#161b22; border:1px solid #30363d; border-radius:6px; padding:8px 10px; margin:0; white-space:pre-wrap; word-break:break-all; max-height:140px; overflow-y:auto; }
+.cc-qsvc-dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:2px; background:#64748b; flex-shrink:0; }
+.cc-qsvc-dot.on { background:#3fb950; box-shadow:0 0 7px rgba(63,185,80,0.85); }
+.cc-qsvc-dot.off { background:#f85149; box-shadow:0 0 7px rgba(248,81,73,0.85); }
+.cc-addon-click { cursor:pointer !important; transition:transform 0.14s ease, border-color 0.18s ease; }
+.cc-addon-click:hover { transform:translateY(-1px); border-color:#58a6ff !important; }
+.cc-addon-click.cc-active-pill { border-color:#58a6ff !important; box-shadow:0 0 0 1px #58a6ff; }
+.cc-inspect-drawer { display:none; width:100%; margin-top:10px; padding:14px 16px; background:#1c2430; border:1px solid #388bfd; border-radius:9px; box-sizing:border-box; }
+.cc-inspect-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; padding-bottom:10px; margin-bottom:10px; border-bottom:1px solid rgba(148,163,184,0.18); }
+.cc-inspect-title { font-size:15.5px; font-weight:700; color:#ffffff; margin-right:8px; }
+.cc-inspect-ver { font-size:12px; font-weight:600; color:#79c0ff; background:rgba(56,139,253,0.15); border:1px solid rgba(56,139,253,0.4); padding:2px 9px; border-radius:999px; margin-right:6px; }
+.cc-inspect-desc { font-size:14px; line-height:1.55; color:#c9d1d9; margin-bottom:12px; }
+.cc-inspect-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:10px; margin-bottom:10px; }
+.cc-inspect-box { background:#262d31; border:1px solid #48545c; border-radius:7px; padding:10px 12px; }
+.cc-inspect-lbl { font-size:11px; font-weight:700; text-transform:uppercase; color:#8b949e; margin-bottom:5px; }
+.cc-inspect-val { font-size:14px; line-height:1.5; color:#f0f6fc; word-break:break-word; }
+.cc-inspect-pre { font-family:monospace; font-size:12px; line-height:1.5; color:#c9d1d9; background:#161b22; border:1px solid #30363d; border-radius:6px; padding:8px 10px; margin:0; white-space:pre-wrap; word-break:break-all; max-height:140px; overflow-y:auto; }
 #hltScriptRows td:first-child strong { font-size: 14px !important; } </style>
 <script>
+function lockBtnW(b){if(!b||b.tagName==="SELECT"||b.tagName==="INPUT"||b.classList.contains("cc-nav-tab")||b.classList.contains("filter-btn")||b.classList.contains("band-btn"))return;if(!b.dataset.fixw){var w=Math.ceil(b.getBoundingClientRect().width);if(w>0){b.style.width=w+"px";b.style.minWidth=w+"px";b.style.maxWidth=w+"px";b.dataset.fixw="1";}}}
+document.addEventListener("pointerdown",function(e){var b=e.target&&e.target.closest?e.target.closest("button,.cc-btn"):null;if(b)lockBtnW(b);},true);
 function escHtml(s){return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
 var WOL_PC_DETECT_CONFIG = {
   includeKeywords: ['pc', 'laptop', 'desktop', 'macbook', 'imac', 'macmini', 'macstudio', 'nuc', 'workstation', 'rig', 'tower', 'book', 'mini', 'studio', 'gaming', 'gamer', 'htpc', 'linux', 'ubuntu', 'debian', 'windows', 'win10', 'win11'],
@@ -458,10 +500,13 @@ function pokeRouter(actName) {
     return fetch("/start_apply.htm", { method: "POST", credentials: "same-origin", keepalive: true, signal: ac ? ac.signal : undefined, headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: body }).catch(function(){});
 }
 function initial() {
+  if (typeof loadDevRules === 'function') loadDevRules();
     if (typeof show_menu === 'function') show_menu();
     loadData();
     if (typeof loadHealth === 'function') loadHealth();
-try { var _nav=(performance.getEntriesByType&&performance.getEntriesByType('navigation')[0])?performance.getEntriesByType('navigation')[0].type:'';var savedTab=(_nav==='reload')?localStorage.getItem('cc_active_tab'):'DEVICES'; if (savedTab) switchMainTab(savedTab); } catch (e) {}
+  if (typeof loadTimeSched === 'function') loadTimeSched();
+  if (typeof initCcSections === 'function') initCcSections();
+try { var _urlTab=(new URLSearchParams(window.location.search).get('tab')||'').toUpperCase(); if(_urlTab){switchMainTab(_urlTab);} else { var _nav=(performance.getEntriesByType&&performance.getEntriesByType('navigation')[0])?performance.getEntriesByType('navigation')[0].type:'';var savedTab=(_nav==='reload')?localStorage.getItem('cc_active_tab'):'HEALTH'; if (savedTab) switchMainTab(savedTab); } } catch (e) {}
 }
 var CC_THEME_DEFAULTS = {
     '--cc-card': '#262d31',
@@ -471,7 +516,7 @@ var CC_THEME_DEFAULTS = {
     '--cc-band': '#232136',
     '--cc-reg': '#2ea043',
     '--cc-iot': '#d29922',
-    '--cc-et8': '#8957e5',
+    '--cc-et8': '#d2a8ff',
     '--cc-refresh': '#1e5631',
     '--cc-text': '#e6edf3'
 };
@@ -486,7 +531,7 @@ var CC_THEME_PRESETS = {
     amber: {'--cc-card':'#29241e','--cc-header':'#1f1b16','--cc-accent':'#fbbf24','--cc-btn':'#332a1e','--cc-band':'#2e2419','--cc-reg':'#34d399','--cc-iot':'#f97316','--cc-et8':'#c084fc','--cc-refresh':'#d97706','--cc-text':'#fef3c7'}
 };
 var CC_CUR_TAB = 'DEVICES';
-function ccThemeKey(tab) { return 'cc_theme_' + (tab || CC_CUR_TAB); }
+function ccThemeKey(tab) { var k = tab || CC_CUR_TAB; if (k === 'SCRIPTS') k = 'HEALTH'; return 'cc_theme_' + k; }
 function applyCcTheme(obj, saveTab) {
     var t = Object.assign({}, CC_THEME_DEFAULTS, obj || {});
     var root = document.documentElement;
@@ -498,7 +543,7 @@ function applyCcTheme(obj, saveTab) {
         }
     }
     var lbl = document.getElementById('ccColorTabLbl');
-    if (lbl) lbl.innerText = (CC_CUR_TAB === 'HEALTH') ? 'Scripts & Health' : 'Wi-Fi & LAN Devices';
+    if (lbl) lbl.innerText = (CC_CUR_TAB === 'HEALTH' || CC_CUR_TAB === 'SCRIPTS') ? 'Health / Scripts' : 'Wi-Fi & LAN Devices';
     if (saveTab !== false) {
         try { localStorage.setItem(ccThemeKey(CC_CUR_TAB), JSON.stringify(t)); } catch (e) {}
     }
@@ -545,7 +590,7 @@ CC_THEME_DEFAULTS = {
     '--cc-btn': '#143d45',
     '--cc-band': '#282544',
     '--cc-pri': '#58a6ff',
-    '--cc-et8': '#8957e5',
+    '--cc-et8': '#d2a8ff',
     '--cc-reg': '#2ea043',
     '--cc-iot': '#d29922',
     '--cc-ok': '#3fb950',
@@ -628,15 +673,40 @@ function buildColorPickerGrid() {
         h += '<label style="display:flex;align-items:flex-start;gap:8px;background:rgba(0,0,0,0.22);border:1px solid #4c585c;border-radius:6px;padding:7px 8px;cursor:pointer;">' +
              '<input type="color" id="cp_' + id + '" value="' + curVal + '" style="margin-top:2px;flex-shrink:0;" oninput="updateCcColor(\'' + vname + '\',this.value)">' +
              '<div><div style="font-weight:700;font-size:11px;color:var(--cc-text);">' + title + '</div>' +
-             '<div style="font-size:10px;color:var(--cc-subtext);line-height:1.25;margin-top:2px;">' + desc + '</div></div></label>';
+             '<div style="font-size:11px;color:var(--cc-subtext);line-height:1.25;margin-top:2px;">' + desc + '</div></div></label>';
     }
     g.innerHTML = h;
 }
+function checkCcUpdate(btn) {
+  if (btn && btn.dataset.ready === '1') {
+    if (!confirm('Install ccMerlin v' + btn.dataset.rver + ' from GitHub now?')) return;
+    btn.disabled = true; btn.innerText = 'Updating...';
+    pokeRouter('start_cc_d_amtmupdate');
+    setTimeout(function(){ location.reload(); }, 6500); return;
+  }
+  if (btn) { lockBtnW(btn); btn.disabled = true; btn.innerText = 'Checking...'; }
+  pokeRouter('start_cc_d_chkupdate');
+  var tr = 0, tm = setInterval(function() {
+    tr++; fetch('/user/cc_update_chk.json?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.ok ? r.json() : null; }).then(function(j) {
+        if (j || tr >= 14) {
+          clearInterval(tm); if (btn) btn.disabled = false;
+          var sub = document.getElementById('ccUpdSub');
+          if (j && j.avail) {
+            if (btn) { btn.dataset.ready = '1'; btn.dataset.rver = j.remote; btn.style.borderColor = '#3fb950'; btn.style.color = '#3fb950'; btn.innerText = 'Install v' + j.remote; }
+            if (sub) sub.innerHTML = 'New version <strong style="color:#3fb950;">v' + escHtml(j.remote) + '</strong> is available (current: v' + escHtml(j.cur) + ').';
+          } else {
+            if (btn) { btn.disabled = true; btn.innerText = 'Up to Date'; setTimeout(function(){ if (btn) { btn.disabled = false; btn.innerText = 'Check for Update'; } }, 5000); }
+            if (sub && j) sub.innerText = 'You are running the latest version (v' + j.cur + ').';
+          }
+        }
+      }).catch(function(){});
+  }, 550);
+}
 function uninstallCcMerlin() {
-    if (!confirm("Completely uninstall ccMerlin?\n\nThis removes the WebUI tab, cron jobs, service-event hooks, firewall rules, ccMerlin SSH keys, and /jffs/addons/command-center/.")) return;
-    if (!confirm("Are you sure you want to permanently remove ccMerlin now?")) return;
+    if (!confirm("Completely uninstall ccMerlin?\n\nThis removes the WebUI tab, cron jobs, service-event hooks, firewall rules, ccMerlin SSH keys, and /jffs/addons/command-center/.\n\nNote: The router WebUI service will restart to clear the Addons menu, so you will be returned to the router login screen.")) return;
     pokeRouter("start_command_center_uninstall");
-    alert("Uninstalling ccMerlin... Redirecting to router home in 3 seconds.");
+    var ub=document.querySelector("button[onclick*=uninstallCcMerlin]");if(ub){ub.disabled=true;ub.innerText="Uninstalling...";}
     setTimeout(function(){ window.location.href = "/index.asp"; }, 3000);
 }
 function toggleColorModal() {
@@ -646,19 +716,33 @@ function toggleColorModal() {
     m.style.display = (m.style.display === 'none') ? 'block' : 'none';
 }
 (function() {
-    var initTab = 'DEVICES';
-    try { if (localStorage.getItem('cc_active_tab') === 'HEALTH') initTab = 'HEALTH'; } catch (e) {}
+    var initTab = 'HEALTH';
+    try { var _urlTab=(new URLSearchParams(window.location.search).get('tab')||'').toUpperCase(); if(_urlTab){switchMainTab(_urlTab);} else { if (localStorage.getItem('cc_active_tab') === 'HEALTH' || localStorage.getItem('cc_active_tab') === 'SCRIPTS') initTab = 'HEALTH'; } } catch (e) {}
     buildColorPickerGrid();
     loadCcTabTheme(initTab);
 })();
 var ccAutoTmr=null;
 function updateAutoRef(){var c=document.getElementById("chkAutoRef"),s=document.getElementById("selAutoSec");if(!c||!s)return;var on=c.checked,sec=parseInt(s.value,10)||15;try{localStorage.setItem("cc_ar_on",on?"1":"0");localStorage.setItem("cc_ar_sec",String(sec));}catch(e){}if(ccAutoTmr){clearInterval(ccAutoTmr);ccAutoTmr=null;}if(on)ccAutoTmr=setInterval(function(){if(!window.ccRefreshing)triggerRefresh();},sec*1000);}
 function triggerRefresh() {
-  if (activeMainTab === 'HEALTH') { if (typeof refreshHealthNow === 'function') refreshHealthNow(); return; }
+  if (activeMainTab === 'HEALTH' || activeMainTab === 'SCRIPTS') {
+    if (window.ccRefreshing) return; window.ccRefreshing = true;
+    var bH = document.getElementById('btnRefresh'), pH = window._hltUpdatedTs || '';
+    lockBtnW(bH); if (bH) { bH.disabled = true; bH.innerText = 'Refreshing...'; }
+    pokeRouter('start_cc_h_refresh');
+    var trH = 0, tmH = setInterval(function() {
+      trH++; loadHealth();
+      if ((window._hltUpdatedTs && window._hltUpdatedTs !== pH) || trH >= 20) {
+        clearInterval(tmH);
+        if (bH) { bH.disabled = false; bH.innerText = 'Refresh Now'; }
+        window.ccRefreshing = false;
+      }
+    }, 600); return;
+  }
     if (window.ccRefreshing) return;
     window.ccRefreshing = true;
     var btn = document.getElementById('btnRefresh');
     var prevTs = (document.getElementById('lastUpdated') || {}).innerText || '';
+    lockBtnW(btn);
     if (btn) { btn.disabled = true; btn.innerText = 'Refreshing...'; }
     pokeRouter('start_command_center_refresh');
     var tries = 0;
@@ -693,7 +777,7 @@ function loadData() {
             priRouterName = data.primary_router || 'Primary';
             secRouterName = data.secondary_router || '';
             var tEl = document.getElementById('ccMainTitle');
-        if (tEl) tEl.innerHTML = 'ccMerlin &mdash; ' + (secRouterName ? 'Multi-Node' : 'Router') + ' Command Center &mdash; Diagnostics, Health &amp; Script Control';
+        if (tEl) tEl.innerHTML = 'ccMerlin &mdash; ' + (secRouterName ? 'Multi-Node' : 'Single-Node') + ' Command Center &mdash; Telemetry, Health, Security &amp; Scripts';
             var pLbl = document.getElementById('priBandLbl');
             if (pLbl) pLbl.innerText = priRouterName + ' Bands:';
             var sRow = document.getElementById('secBandRow');
@@ -801,7 +885,7 @@ function selectDevice(idx, keepOpen) {
         ? (' [' + (selectedClient.flags || 'BLOCKED') + ']') : '';
     document.getElementById('diagTitle').innerHTML = 'Selected: ' +
         (selectedClient.band === 'Wired' ? ethSvg : '') +
-        selectedClient.name + ' (' + selectedClient.ip + ' | ' +
+        escHtml(selectedClient.name) + ' (' + escHtml(selectedClient.ip) + ' | ' +
         selectedClient.mac + ' | ' + selectedClient.router + ' &bull; ' + (selectedClient.band || '') + ' (' + selectedClient.iface + ')' + blkTag;
     var isWired = (selectedClient.band === 'Wired');
     var kBtn = document.getElementById('btnKickWifi');
@@ -850,8 +934,12 @@ function closeDrawer() {
     if (activePollTimer) { clearInterval(activePollTimer); activePollTimer = null; }
 }
 function runDiag(act, onComplete) {
+    var _db = document.activeElement;
+    window.ccLockScope('#diagDrawer', true, _db);
+    var _origDone = onComplete;
+    onComplete = function() { window.ccLockScope('#diagDrawer', false); if (typeof _origDone === 'function') _origDone(); };
     if (!selectedClient) return;
-    var label = selectedClient.name + ' (' + selectedClient.ip + ' | ' + selectedClient.mac + ')';
+    var label = escHtml(selectedClient.name) + ' (' + escHtml(selectedClient.ip) + ' | ' + selectedClient.mac + ')';
     if (act === 'kick' && !confirm('Kick & re-auth ' + label + '?')) return;
     if (activePollTimer) { clearInterval(activePollTimer); activePollTimer = null; }
     var reqId = (Date.now() % 100000).toString();
@@ -869,11 +957,11 @@ function runDiag(act, onComplete) {
             .then(function(txt) {
                 if (txt && txt.indexOf('[REQ:' + reqId + ']') !== -1) {
                     clearInterval(activePollTimer); activePollTimer = null;
-                    outBox.innerText = txt;
+                    outBox.innerText = txt; window.ccLockScope('#diagDrawer', false);
                     if (typeof onComplete === 'function') onComplete();
                 } else if (tries >= 35) {
                     clearInterval(activePollTimer); activePollTimer = null;
-                    outBox.innerText = 'Timed out waiting for response.';
+                    outBox.innerText = 'Timed out waiting for response.'; window.ccLockScope('#diagDrawer', false);
                 }
             });
     }, 500);
@@ -882,7 +970,7 @@ function toggleBlock(mode) {
     if (!selectedClient) return;
     var isBlk = !!selectedClient.blocked;
     var act = isBlk ? 'unblock' : (mode || 'block');
-    var label = selectedClient.name + ' (' + selectedClient.ip + ' | ' + selectedClient.mac + ')';
+    var label = escHtml(selectedClient.name) + ' (' + escHtml(selectedClient.ip) + ' | ' + selectedClient.mac + ')';
     var scope = (act === 'blockwan') ? 'WAN access' : ((act === 'blocklan') ? 'LAN access' : ((act === 'blockwifi') ? 'Wi-Fi access' : 'all access (LAN & WAN)'));
     var msg = isBlk ? ('Restore access for ' + label + '?') : ('Block ' + scope + ' for ' + label + '?');
     if (!confirm(msg)) return;
@@ -963,7 +1051,7 @@ function sendDeviceTag(tagVal) {
 function toggleCat() {
     if (!selectedClient) return;
     var nextCat = (selectedClient.cat === 'IoT') ? 'Non IoT' : 'IoT';
-    var label = selectedClient.name + ' (' + selectedClient.ip +
+    var label = escHtml(selectedClient.name) + ' (' + escHtml(selectedClient.ip) +
         ' | ' + selectedClient.mac + ')';
     if (!confirm('Relabel ' + label + ' as ' + (nextCat === 'Non IoT' ? 'Non IoT' : nextCat) + '?')) return;
     if (activePollTimer) { clearInterval(activePollTimer); activePollTimer = null; }
@@ -1012,7 +1100,7 @@ function devVal(c,k){
   if(k==='fpct')return(c.tx_tot>0)?(c.tx_fail/c.tx_tot):0;if(k==='flags')return(c.flags==='0x4008')?1:0;if(k==='blk')return c.blocked?1:0;return 0;
 }
 function sortDevIdx(arr){var idx=[],m=devSort.dir==='asc'?1:-1;for(var i=0;i<arr.length;i++)idx.push(i);idx.sort(function(a,b){var va=devVal(arr[a],devSort.key),vb=devVal(arr[b],devSort.key);return(va<vb?-1:(va>vb?1:0))*m;});return idx;}
-function hltVal(s,k){if(k==='name')return(s.name||'').toLowerCase();if(k==='path')return(s.path||'').toLowerCase();if(k==='info')return(s.info||'').toLowerCase();if(k==='node')return(s.node||'').toLowerCase();if(k==='type')return s.editable?0:1;if(k==='syn')return(s.syntax==='OK')?1:0;return 0;}
+function hltVal(s,k){if(k==='name')return(s.name||'').toLowerCase();if(k==='path')return(s.path||'').toLowerCase();if(k==='info')return(s.info||'').toLowerCase();if(k==='node')return(s.node||'').toLowerCase();if(k==='type')return s.user_script?0:(s.editable?1:2);if(k==='syn')return(s.syntax==='OK')?1:0;return 0;}
 function sortHltIdx(arr){var idx=[],m=hltSort.dir==='asc'?1:-1;for(var i=0;i<arr.length;i++)idx.push(i);idx.sort(function(a,b){var va=hltVal(arr[a],hltSort.key),vb=hltVal(arr[b],hltSort.key);return(va<vb?-1:(va>vb?1:0))*m;});return idx;}
 function setDevSort(col,k,flip){var _s=document.querySelector('#devTh'+col+' select');if(!k&&_s)k=_s.value;if(flip&&devSort.col===col)devSort.dir=(devSort.dir==='asc'?'desc':'asc');else{devSort.col=col;if(k)devSort.key=k;}saveDevView();syncSortUI('dev',4,devSort);renderTable();}
 function setHltSort(col,k,flip){var _s=document.querySelector('#hltTh'+col+' select');if(!k&&_s)k=_s.value;if(flip&&hltSort.col===col)hltSort.dir=(hltSort.dir==='asc'?'desc':'asc');else{hltSort.col=col;if(k)hltSort.key=k;}syncSortUI('hlt',3,hltSort);if(window.lastHealthScripts)renderHltRows(window.lastHealthScripts);}
@@ -1030,11 +1118,11 @@ function genDebugReport() {
       tries++;
       fetch('/user/cc_debug_report.js?t=' + Date.now(), {cache: 'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(txt) {
         var curHdr = (txt.match(/^Generated:.*$/m) || [''])[0];
-        if (txt && curHdr && curHdr !== prevHdr) {
+        if (txt && txt.length > 1000 && txt !== prevTxt) {
           clearInterval(pollDbg);
           if (box) box.value = txt;
-          if (b1) b1.style.display = 'inline-block';
-          if (b2) b2.style.display = 'inline-block';
+          if (b1) b1.style.display = 'inline-flex';
+          if (b2) b2.style.display = 'inline-flex';
           if (typeof pokeRouter === 'function') pokeRouter('cc_d_cleardbg');
         } else if (tries >= 34) {
           clearInterval(pollDbg);
@@ -1051,14 +1139,43 @@ function copyDebugReport() {
   var btn = document.getElementById('btnCopyDbg');
   if (btn) { btn.innerText = 'Copied!'; setTimeout(function(){ btn.innerText = 'Copy Report'; }, 1800); }
 }
+function ccExportStamp() { var d = new Date(), p = function(n){ return (n < 10 ? "0" : "") + n; }; return d.getFullYear() + "" + p(d.getMonth() + 1) + p(d.getDate()) + "-" + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()); }
 function dlDebugReport() {
   var box = document.getElementById('ccDebugBox');
   if (!box || !box.value) return;
   var a = document.createElement('a'); a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(box.value);
-  a.download = 'ccMerlin-debug.txt'; a.click();
+  var _v = ((document.getElementById('ccVerBadge')||{}).innerText||'v1.2.0').trim().replace(/[^A-Za-z0-9._-]/g,''); a.download = 'ccMerlin-' + _v + '-debug-' + ccExportStamp() + '.txt'; a.click();
+}
+function dlUserScriptsTar() {
+  var btn = document.getElementById("btnDevUsTar");
+  lockBtnW(btn);
+  if (btn) { btn.disabled = true; btn.innerText = "Packing Scripts..."; }
+  fetch("/user/cc_dev_ustar.js?t=" + Date.now(), {cache: "no-store"}).then(function(r){ return r.ok ? r.text() : ""; }).catch(function(){ return ""; }).then(function(prevTxt) {
+    if (typeof pokeRouter === "function") pokeRouter("cc_d_devustar");
+    var tries = 0;
+    var pollUs = setInterval(function() {
+      tries++;
+      fetch("/user/cc_dev_ustar.js?t=" + Date.now(), {cache: "no-store"}).then(function(r){ return r.ok ? r.text() : ""; }).then(function(txt) {
+        if (txt && txt.length > 100 && txt !== prevTxt) {
+          clearInterval(pollUs);
+          if (btn) { btn.disabled = false; btn.innerText = "Download User Scripts (.tar.gz)"; }
+          var raw = atob(txt.trim()), arr = new Uint8Array(raw.length);
+          for (var i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+          var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([arr], {type: "application/gzip"}));
+          a.download = "ccMerlin-user-scripts-" + ccExportStamp() + ".tar.gz"; a.click();
+          if (typeof pokeRouter === "function") pokeRouter("cc_d_clearustar");
+        } else if (tries >= 34) {
+          clearInterval(pollUs);
+          if (btn) { btn.disabled = false; btn.innerText = "Download User Scripts (.tar.gz)"; }
+          alert("Timed out generating user scripts archive. Please try again.");
+        }
+      }).catch(function(){});
+    }, 750);
+  });
 }
 function dlDevTar() {
   var btn = document.getElementById("btnDevTar");
+  lockBtnW(btn);
   if (btn) { btn.disabled = true; btn.innerText = "Packing .tar.gz..."; }
   fetch("/user/cc_dev_tar.js?t=" + Date.now(), {cache: "no-store"}).then(function(r){ return r.ok ? r.text() : ""; }).catch(function(){ return ""; }).then(function(prevTxt) {
     if (typeof pokeRouter === "function") pokeRouter("cc_d_devtar");
@@ -1072,7 +1189,7 @@ function dlDevTar() {
           var raw = atob(txt.trim()), arr = new Uint8Array(raw.length);
           for (var i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
           var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([arr], {type: "application/gzip"}));
-          var v=(document.getElementById("ccVerBadge")||{}).innerText||"v1.1.0";a.download = "ccMerlin-" + v.trim().replace(/[^A-Za-z0-9._-]/g,"") + "-github-files.tar.gz"; a.click();
+          var v=(document.getElementById("ccVerBadge")||{}).innerText||"v1.2.0";a.download = "ccMerlin-" + v.trim().replace(/[^A-Za-z0-9._-]/g,"") + "-github-files-" + ccExportStamp() + ".tar.gz"; a.click();
           if (typeof pokeRouter === "function") pokeRouter("cc_d_cleartar");
         } else if (tries >= 34) {
           clearInterval(pollTar);
@@ -1085,20 +1202,21 @@ function dlDevTar() {
 }
 function dlDevBundle() {
   var btn = document.getElementById('btnDevBundle');
+  lockBtnW(btn);
   if (btn) { btn.disabled = true; btn.innerText = 'Generating bundle...'; }
   fetch('/user/cc_dev_bundle.js?t=' + Date.now(), {cache: 'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).catch(function(){ return ''; }).then(function(prevTxt) {
-    var prevHdr = (prevTxt.match(/^=== ccMerlin Full Source Bundle.*$/m) || [''])[0];
     if (typeof pokeRouter === 'function') pokeRouter('cc_d_devexport');
     var tries = 0;
     var pollBnd = setInterval(function() {
       tries++;
       fetch('/user/cc_dev_bundle.js?t=' + Date.now(), {cache: 'no-store'}).then(function(r){ return r.ok ? r.text() : ''; }).then(function(txt) {
-        var curHdr = (txt.match(/^=== ccMerlin Full Source Bundle.*$/m) || [''])[0];
-        if (txt && curHdr && curHdr !== prevHdr) {
+        if (txt && txt.length > 1000 && txt !== prevTxt) {
           clearInterval(pollBnd);
           if (btn) { btn.disabled = false; btn.innerText = 'Download Full Code Bundle (.txt)'; }
-          var a = document.createElement('a'); a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(txt);
-          a.download = 'ccMerlin-full-code-bundle.txt'; a.click();
+          var bin = atob(txt.trim()), bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], {type: 'text/plain;charset=utf-8'}));
+          var _v = ((document.getElementById('ccVerBadge')||{}).innerText||'v1.2.0').trim().replace(/[^A-Za-z0-9._-]/g,''); a.download = 'ccMerlin-' + _v + '-full-code-bundle-' + ccExportStamp() + '.txt'; a.click();
           if (typeof pokeRouter === 'function') pokeRouter('cc_d_clearbnd');
         } else if (tries >= 34) {
           clearInterval(pollBnd);
@@ -1158,15 +1276,15 @@ var _dIdx=sortDevIdx(allClients);for(var _ii=0;_ii<_dIdx.length;_ii++){var i=_dI
         var sCls = (snrVal >= 25) ? 'rssi-good'
             : ((snrVal >= 15) ? 'rssi-warn' : 'rssi-bad');
                 var rBadge = (secRouterName && c.router === secRouterName)
-            ? '<span class="badge b-et8">' + c.router + '</span>'
-            : '<span class="badge b-axe">' + c.router + '</span>';
+            ? '<span class="badge b-et8">' + escHtml(c.router) + '</span>'
+            : '<span class="badge b-axe">' + escHtml(c.router) + '</span>';
         var cBadge = (c.cat === 'IoT') ? '<span class="badge b-iot">IoT</span>' : '';
         var dLbl = c.dtype || 'General Device'; var tPill = '<span style="display:inline-block;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:600;background:rgba(88,166,255,0.12);color:var(--cc-subtext);border:1px solid #4c585c;">' + escHtml(dLbl) + '</span>';
         cBadge += tPill;
         var bLbl = (c.band === 'Wired') ? (ethSvg + c.band) : (wifiSvg + c.band + (c.chan ? (' &bull; Ch ' + c.chan) : ''));
         var bPill = c.band
             ? '<span style="display:inline-block;padding:1px 6px;' +
-              'border-radius:999px;font-size:10px;font-weight:600;' +
+              'border-radius:999px;font-size:11px;font-weight:600;' +
               'background:#3d474b;color:#adbac7;border:1px solid #566368;' +
               'margin-right:5px;vertical-align:middle;">' + bLbl + '</span>'
             : '';
@@ -1194,7 +1312,7 @@ var _dIdx=sortDevIdx(allClients);for(var _ii=0;_ii<_dIdx.length;_ii++){var i=_dI
             '<span style="color:#79c0ff;font-size:11px;">' + col1Sub + '</span></td>' +
             '<td>' + rBadge + ' ' + cBadge + '<br>' + bPill +
             '<span style="color:#c2ccd0;font-size:11px;vertical-align:middle;">' +
-            c.ssid + ' (' + c.iface + ')</span></td>' +
+            escHtml(c.ssid) + ' (' + escHtml(c.iface) + ')</span></td>' +
             col3Html +
             '<td>' + fmtFails(c.tx_fail, c.tx_tot) +
             '<br><span style="font-size:11px;">' + flgHtml + '</span></td>' +
@@ -1212,7 +1330,7 @@ var _dIdx=sortDevIdx(allClients);for(var _ii=0;_ii<_dIdx.length;_ii++){var i=_dI
         '<tr><td colspan="4" style="text-align:center;color:#c2ccd0;' +
         'padding:16px;">No matching devices found.</td></tr>';
 }
-var activeMainTab = (function(){try{return localStorage.getItem('cc_active_tab')||'DEVICES';}catch(e){return 'DEVICES';}})();
+var activeMainTab = (function(){try{return localStorage.getItem('cc_active_tab')||'HEALTH';}catch(e){return 'HEALTH';}})();
 var currentEditPath = '';
 var currentEditIdx = -1;
 var currentEditNode = 'axe';
@@ -1223,16 +1341,43 @@ function delCustomTag(i){var a=getSavedCustomTags(),t=a[i];if(!t)return;a.splice
 var ccNodeMeta = {key:"", user:"", port:"22", key_path:"/jffs/configs/id_dropbear_cc"};
 var ccEditOldIp = "";
 function toHexStr(s){var h="";for(var i=0;i<s.length;i++)h+=("0"+s.charCodeAt(i).toString(16)).slice(-2);return h;}
+window.ccLockScope = function(sel, busy, activeBtn) {
+  var root = (typeof sel === 'string') ? document.querySelector(sel) : sel;
+  if (!root) return;
+  if (root._ccLockTmr) { clearTimeout(root._ccLockTmr); root._ccLockTmr = null; }
+  var bs = root.querySelectorAll('button, select, .cc-act-pill, tr[onclick], div[onclick^="toggleSclSec"]');
+  for (var i = 0; i < bs.length; i++) {
+    if (bs[i].classList.contains('cc-nav-tab') || bs[i].classList.contains('cc-sec-hint')) continue;
+    if ('disabled' in bs[i]) bs[i].disabled = !!busy;
+    bs[i].style.pointerEvents = busy ? 'none' : '';
+    bs[i].style.opacity = ''; bs[i].style.filter = '';
+  }
+  if (busy) root._ccLockTmr = setTimeout(function(){ window.ccLockScope(root, false); }, 10000);
+};
+window._ccNodeQ = window._ccNodeQ || []; window._ccNodeBusy = false;
 function sendNodeCmd(payload, cb){
-  var hex = toHexStr(payload);
-  var cmds = ["start_cc_n0_init"];
-  for(var i=0;i<hex.length;i+=14) cmds.push("start_cc_n1_"+hex.substr(i,14));
-  cmds.push("start_cc_n2_run");
-  (function next(k){
-    if(k>=cmds.length){if(cb)cb();return;}
-    pokeRouter(cmds[k]);
-    setTimeout(function(){next(k+1);},220);
-  })(0);
+  var _ab = document.activeElement, _sc = (_ab && _ab.closest) ? _ab.closest('#tabEmail,#tabAdminLock,#tabDev,#settingsNodesList') : null;
+  window._ccNodeQ.push({payload:payload, cb:cb, ab:_ab, sc:_sc});
+  if (window._ccNodeBusy) return;
+  (function runNext(){
+    if (!window._ccNodeQ.length) { window._ccNodeBusy = false; return; }
+    window._ccNodeBusy = true;
+    var job = window._ccNodeQ.shift();
+    if (job.sc) window.ccLockScope(job.sc, true, job.ab);
+    var hex = toHexStr(job.payload), cmds = ["start_cc_n0_init"];
+    for (var i = 0; i < hex.length; i += 24) cmds.push("start_cc_n1_" + hex.substr(i, 24));
+    cmds.push("start_cc_n2_run");
+    (function next(k){
+      if (k >= cmds.length) {
+        if (job.sc && !job.cb) setTimeout(function(){ window.ccLockScope(job.sc, false); }, 1400);
+        if (job.cb) job.cb();
+        setTimeout(runNext, 350);
+        return;
+      }
+      pokeRouter(cmds[k]);
+      setTimeout(function(){ next(k + 1); }, 180);
+    })(0);
+  })();
 }
 function pollNodeResult(tries){
   if(tries<=0){
@@ -1262,12 +1407,16 @@ function loadNodeMeta(){
       ccNodeMeta=j;
       var pk=document.getElementById("ccNodePubKey");
       if(pk) pk.value=j.key||"";
+      var tas=document.querySelectorAll("#settingsNodesList textarea");
+      for(var ti=0;ti<tas.length;ti++) tas[ti].value=j.key||"No public key generated yet.";
+      var mts=document.querySelectorAll("#settingsNodesList .cc-nd-meta");
+      for(var mi=0;mi<mts.length;mi++) mts[mi].innerText="User: "+(j.user||"-")+"  |  Port: "+(j.port||"22")+"  |  Key: "+(j.key_path||"/jffs/configs/id_dropbear_cc");
       var db=document.getElementById("ccDetectedNodesBar");
       if(db){
         db.innerHTML="";
         if(j.detected && j.detected.length){
           var lbl=document.createElement("div");
-          lbl.style.cssText="font-size:10px;color:#3fb950;margin-bottom:4px;";
+          lbl.style.cssText="font-size:11px;color:#3fb950;margin-bottom:4px;";
           lbl.innerText="Auto-Detected LAN ASUS Nodes / APs (click to fill):";
           db.appendChild(lbl);
           var row=document.createElement("div");
@@ -1277,7 +1426,7 @@ function loadNodeMeta(){
               var b=document.createElement("button");
               b.type="button";
               b.className="cc-btn";
-              b.style.cssText="padding:3px 9px;font-size:10px;border-color:#2ea043;color:#3fb950;";
+              b.style.cssText="padding:3px 9px;font-size:11px;border-color:#2ea043;color:#3fb950;";
               b.innerText="+ "+nd.name+" ("+nd.ip+")";
               b.onclick=function(){var el=document.getElementById("ccNodeIpIn");if(el)el.value=nd.ip;};
               row.appendChild(b);
@@ -1286,7 +1435,7 @@ function loadNodeMeta(){
           db.appendChild(row);
         }
       }
-    }).catch(function(){});
+      }).catch(function(){});
 }
 function openNodeForm(ip){
   var f=document.getElementById("ccNodeFormBox");
@@ -1305,8 +1454,12 @@ function closeNodeForm(){
   if(f) f.style.display="none";
 }
 function copyNodePubKey(){
-  var pk=document.getElementById("ccNodePubKey");
-  if(!pk)return;
+      var pk=document.getElementById("ccNodePubKey");
+      if(pk) pk.value=j.key||"";
+      var tas=document.querySelectorAll("#settingsNodesList textarea");
+      for(var ti=0;ti<tas.length;ti++) tas[ti].value=j.key||"No public key generated yet.";
+      var mts=document.querySelectorAll("#settingsNodesList .cc-nd-meta");
+      for(var mi=0;mi<mts.length;mi++) mts[mi].innerText="User: "+(j.user||"-")+"  |  Port: "+(j.port||"22")+"  |  Key: "+(j.key_path||"/jffs/configs/id_dropbear_cc");
   pk.select();
   try{document.execCommand("copy");}catch(e){}
   if(navigator.clipboard) navigator.clipboard.writeText(pk.value).catch(function(){});
@@ -1366,7 +1519,7 @@ function renderNodesSettings(d){
       var dr=document.createElement("div");
       dr.id="ccNodeDrawer_"+s.ip.replace(/\./g,"_");
       dr.style.cssText="display:none;padding:10px 12px;background:rgba(13,17,23,0.75);border-top:1px solid #30363d;font-size:11px;color:#c9d1d9;";
-      dr.innerHTML="<div class=\"cc-nd-meta\" style=\"color:#e6edf3;font-size:13.5px;margin-bottom:8px;font-family:monospace;\"></div><div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;\"><span style=\"color:#e6edf3;font-size:12.5px;font-weight:600;\">Authorized Public SSH Key (ccMerlin):</span><button type=\"button\" class=\"cc-btn\" style=\"padding:2px 8px;font-size:10px;\" onclick=\"var t=this.parentNode.nextSibling;t.select();document.execCommand('copy');this.innerText='Copied!';\">Copy Key</button></div><textarea readonly rows=\"5\" style=\"width:100%;min-height:84px;box-sizing:border-box;background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:5px;padding:9px;font-size:12.5px;font-family:monospace;line-height:1.45;resize:vertical;\"></textarea>";
+      dr.innerHTML="<div class=\"cc-nd-meta\" style=\"color:#e6edf3;font-size:13.5px;margin-bottom:8px;font-family:monospace;\"></div><div style=\"display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;\"><span style=\"color:#e6edf3;font-size:12.5px;font-weight:600;\">Authorized Public SSH Key (ccMerlin):</span><button type=\"button\" class=\"cc-btn cc-copy-key-btn\" style=\"padding:2px 8px;font-size:11px;\" onclick=\"var t=this.parentNode.nextSibling;t.select();document.execCommand('copy');this.innerText='Copied!';\">Copy Key</button></div><textarea readonly rows=\"5\" style=\"width:100%;min-height:84px;box-sizing:border-box;background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:5px;padding:9px;font-size:12.5px;font-family:monospace;line-height:1.45;resize:vertical;\"></textarea>";
       wrap.appendChild(dr);box.appendChild(wrap);
     })(sats[i]);
   }
@@ -1408,19 +1561,196 @@ function removeManagedNode(ip,nm){
   });
 }
 function refreshCustomTagUI(){if(typeof renderNodesSettings==="function"&&window.lastClientData)renderNodesSettings(window.lastClientData);var a=getSavedCustomTags(),s=document.getElementById("selDeviceTag"),b=document.getElementById("settingsCustomTagList");if(s){var g=document.getElementById("ccSavedTagGrp");if(!g){g=document.createElement("optgroup");g.id="ccSavedTagGrp";g.label="Saved Custom";var n=s.querySelector("option[value=CUSTOM]");if(n&&n.nextSibling)s.insertBefore(g,n.nextSibling);else s.appendChild(g);}g.innerHTML="";g.style.display=a.length?"":"none";for(var i=0;i<a.length;i++){var o=document.createElement("option");o.value=a[i];o.textContent=a[i];g.appendChild(o);}}
-if(b){b.innerHTML=a.length?a.map(function(t,j){return "<span style=\"display:inline-flex;align-items:center;gap:6px;background:var(--cc-input);border:1px solid #56656c;border-radius:999px;padding:4px 10px;font-size:11px;\">"+t+" <button type=\"button\" onclick=\"delCustomTag("+j+")\" style=\"background:rgba(248,81,73,0.2);color:#ff7b72;border:1px solid rgba(248,81,73,0.45);border-radius:999px;padding:1px 7px;font-size:10px;cursor:pointer;\">Delete</button></span>";}).join(""):"<span style=\"color:var(--cc-subtext);font-size:11px;\">No custom labels saved yet.</span>";}}
+if(b){b.innerHTML=a.length?a.map(function(t,j){return "<span style=\"display:inline-flex;align-items:center;gap:6px;background:var(--cc-input);border:1px solid #56656c;border-radius:999px;padding:4px 10px;font-size:11px;\">"+t+" <button type=\"button\" onclick=\"delCustomTag("+j+")\" style=\"background:rgba(248,81,73,0.2);color:#ff7b72;border:1px solid rgba(248,81,73,0.45);border-radius:999px;padding:1px 7px;font-size:11px;cursor:pointer;\">Delete</button></span>";}).join(""):"<span style=\"color:var(--cc-subtext);font-size:11px;\">No custom labels saved yet.</span>";}}
+var tsFlusherOn = 1;
+var tsLastData = null;
+function getTs12Hr() {
+  try { return localStorage.getItem('cc_ts_time_fmt') !== '24'; } catch (e) { return true; }
+}
+function fmtTs24To12(hh, mm) {
+  var h = parseInt(hh, 10);
+  var ap = h >= 12 ? 'PM' : 'AM';
+  var h12 = h % 12; if (h12 === 0) h12 = 12;
+  return h12 + ':' + mm + ' ' + ap;
+}
+function fmtTsSched(str) {
+  if (!str || !getTs12Hr()) return str || '';
+  return str.replace(/\b([01]?\d|2[0-4]):([0-5]\d)-([01]?\d|2[0-4]):([0-5]\d)\b/g, function(_, h1, m1, h2, m2) {
+    if (h1 === '24') h1 = '00';
+    if (h2 === '24') h2 = '00';
+    return fmtTs24To12(h1, m1) + ' - ' + fmtTs24To12(h2, m2);
+  });
+}
+function fmtTsLogLine(line) {
+  if (!line || !getTs12Hr()) return line || '';
+  return line.replace(/^(\d{4}-\d{2}-\d{2})\s+(\d{2}):(\d{2}):(\d{2})/, function(_, dt, hh, mm, ss) {
+    var h = parseInt(hh, 10);
+    var ap = h >= 12 ? 'PM' : 'AM';
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    var pad = h12 < 10 ? '0' + h12 : '' + h12;
+    return dt + ' ' + pad + ':' + mm + ':' + ss + ' ' + ap;
+  });
+}
+function updateTsFmtBtn() {
+  var b = document.getElementById('btnTsTimeFmt');
+  if (!b) return;
+  b.innerText = getTs12Hr() ? 'Time: 12-Hr (AM/PM)' : 'Time: 24-Hr';
+}
+function toggleTsTimeFmt() {
+  try { localStorage.setItem('cc_ts_time_fmt', getTs12Hr() ? '24' : '12'); } catch (e) {}
+  updateTsFmtBtn();
+  if (tsLastData) renderTimeSchedData(tsLastData);
+  else loadTimeSched();
+}
+function loadTimeSched() {
+  updateTsFmtBtn();
+  fetch('/user/cc_timesched_data.json?t=' + Date.now(), {cache: 'no-store'})
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(d){ if (d) { tsLastData = d; renderTimeSchedData(d); } }).catch(function(){});
+}
+function renderTimeSchedData(d) {
+      updateTsFmtBtn();
+      if (!d) return;
+      tsFlusherOn = d.flusher_enabled ? 1 : 0;
+      var bt = document.getElementById('btnTsToggle');
+      if (bt) {
+        bt.innerText = tsFlusherOn ? 'Flusher: Enabled' : 'Flusher: Disabled';
+        bt.style.borderColor = tsFlusherOn ? '#3fb950' : '#f85149';
+        bt.style.color = tsFlusherOn ? '#3fb950' : '#ff7b72';
+      }
+      var km = document.getElementById('tsKpiMaster');
+      if (km) {
+        km.innerText = d.master_enabled ? 'ON (Active)' : 'OFF';
+        km.style.color = d.master_enabled ? '#3fb950' : '#d29922';
+      }
+      var s = d.summary || {};
+      var kt = document.getElementById('tsKpiTotal'); if (kt) kt.innerText = s.total || 0;
+      var kb = document.getElementById('tsKpiBlocked'); if (kb) kb.innerText = s.blocked || 0;
+      var ka = document.getElementById('tsKpiAllowed'); if (ka) ka.innerText = s.allowed || 0;
+      var ul = document.getElementById('tsUpdatedLbl'); if (ul && d.updated) ul.innerText = 'Last Checked: ' + d.updated;
+      var tb = document.getElementById('tsDevTbody');
+      if (tb) {
+        var list = d.devices || [];
+        if (!list.length) {
+          tb.innerHTML = '<tr><td colspan="7" style="padding:16px;text-align:center;color:var(--cc-subtext);">No devices configured in Parental Controls &rarr; Time Scheduling yet.</td></tr>';
+        } else {
+          tb.innerHTML = list.map(function(x){
+            var badgeBg = x.status === 'BLOCKED' ? 'rgba(248,81,73,0.18)' : (x.status === 'ALLOWED' ? 'rgba(63,185,80,0.18)' : 'rgba(139,148,158,0.18)');
+            var badgeCol = x.status === 'BLOCKED' ? '#ff7b72' : (x.status === 'ALLOWED' ? '#3fb950' : '#8b949e');
+            var togTxt = (d.master_enabled && x.enabled) ? '<span style="color:#3fb950;font-weight:bold;">Enabled</span>' : '<span style="color:#8b949e;">Off</span>';
+            var safeMac = (x.mac || '').replace(/:/g, '_');
+            return '<tr style="border-bottom:1px solid rgba(48,54,61,0.6);">'
+              + '<td style="padding:8px 5px;font-weight:bold;color:var(--cc-text);"><div>' + escHtml(x.name) + '</div><div style="margin-top:4px;">' + (x.online ? '<span style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(63,185,80,0.16);color:#56d364;border:1px solid rgba(63,185,80,0.38);"><span style="width:6px;height:6px;border-radius:50%;background:#3fb950;box-shadow:0 0 5px #3fb950;"></span>CONNECTED</span>' : '<span style="display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:rgba(148,163,184,0.14);color:#94a3b8;border:1px solid rgba(148,163,184,0.3);"><span style="width:6px;height:6px;border-radius:50%;background:#64748b;"></span>OFFLINE</span>') + '</div></td>'
+              + '<td style="padding:8px 5px;color:var(--cc-subtext);font-family:Consolas,monospace;font-size:12.5px;line-height:1.45;">' + x.ip + '<br>' + x.mac + '</td>'
+              + '<td style="padding:8px 5px;color:var(--cc-text);">' + fmtTsSched(x.schedule) + '</td>'
+              + '<td style="padding:8px 5px;">' + togTxt + '</td>'
+              + '<td style="padding:8px 5px;"><span style="background:' + badgeBg + ';color:' + badgeCol + ';border:1px solid ' + badgeCol + ';padding:4px 11px;border-radius:999px;font-weight:bold;font-size:12.5px;">' + x.status + '</span></td>'
+              + '<td style="padding:8px 5px;color:var(--cc-subtext);">' + (x.last_result || '--') + '</td>'
+              + '<td style="padding:8px 5px;text-align:right;"><button type="button" class="cc-btn cc-ts-kick-btn" style="padding:6px 13px;font-size:13px;" onclick="kickTimeSchedDev(\'' + safeMac + '\', this)">Kick Now</button></td>'
+              + '</tr>';
+          }).join('');
+        }
+      }
+      var lb = document.getElementById('tsLogBox');
+      if (lb) {
+        var logs = d.logs || [];
+        lb.innerText = logs.length ? logs.map(fmtTsLogLine).join('\n') : 'No kick or block transitions logged yet.';
+      }
+    }
+function landTimeSchedOnce() {
+  loadTimeSched();
+  if (window._tsLandBusy) return;
+  window._tsLandBusy = true;
+  var prevUpd = (tsLastData && tsLastData.updated) || "";
+  var ul = document.getElementById("tsUpdatedLbl");
+  if (ul) ul.innerText = "Checking live device presence...";
+  if (typeof pokeRouter === "function") pokeRouter("cc_ts_sync");
+  var tries = 0;
+  var tmr = setInterval(function() {
+    tries++;
+    fetch("/user/cc_timesched_data.json?t=" + Date.now(), {cache: "no-store"})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(d) {
+        if (d && ((d.updated && d.updated !== prevUpd) || tries >= 10)) {
+          clearInterval(tmr);
+          window._tsLandBusy = false;
+          tsLastData = d;
+          renderTimeSchedData(d);
+        }
+      }).catch(function() {
+        if (tries >= 10) { clearInterval(tmr); window._tsLandBusy = false; }
+      });
+  }, 450);
+}
+function syncTimeSched() {
+  if (typeof window.ccLockScope === 'function') window.ccLockScope('#tabSched', true, document.getElementById('btnTsSync'));
+  var b = document.getElementById('btnTsSync');
+  lockBtnW(b);
+  if (b) { b.disabled = true; b.innerText = 'Syncing...'; }
+  if (typeof pokeRouter === 'function') pokeRouter('cc_ts_sync');
+  setTimeout(function(){ loadTimeSched(); if (typeof window.ccLockScope === 'function') window.ccLockScope('#tabSched', false); if (b) { b.disabled = false; b.innerText = 'Sync & Check Now'; } }, 2200);
+}
+function toggleTimeSched() {
+  if (typeof window.ccLockScope === 'function') window.ccLockScope('#tabSched', true, document.getElementById('btnTsToggle'));
+  setTimeout(function(){ if (typeof window.ccLockScope === 'function') window.ccLockScope('#tabSched', false); }, 2000);
+  var nextVal = tsFlusherOn ? 0 : 1;
+  if (typeof pokeRouter === 'function') pokeRouter('cc_ts_tog_' + nextVal);
+  setTimeout(loadTimeSched, 1800);
+}
+function kickTimeSchedDev(safeMac, btn) {
+  if (typeof window.ccLockScope === 'function') window.ccLockScope('#tabSched', true, btn);
+  lockBtnW(btn);
+  if (btn) { btn.disabled = true; btn.innerText = 'Kicking...'; }
+  if (typeof pokeRouter === 'function') pokeRouter('cc_ts_kick_' + safeMac);
+  setTimeout(function(){ loadTimeSched(); if (typeof window.ccLockScope === 'function') window.ccLockScope('#tabSched', false); if (btn) { btn.disabled = false; btn.innerText = 'Kick Now'; } }, 2200);
+}
+function dlTimeSchedLog() {
+  var lb = document.getElementById('tsLogBox');
+  var txt = (lb && lb.innerText) ? lb.innerText : '';
+  if (!txt || txt.indexOf('No kick or block transitions') !== -1) { alert('No Time Scheduling log entries to download yet.'); return; }
+  var a = document.createElement('a');
+  a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent('=== ccMerlin Dynamic Time Scheduling Log (' + new Date().toLocaleString() + ') ===\n\n' + txt + '\n');
+  a.download = 'ccMerlin-timesched-log-' + ccExportStamp() + '.txt';
+  a.click();
+}
+function dlWolHistoryLog() {
+  var hs = (window.lastWolData && window.lastWolData.history) || [];
+  if (!hs.length) { alert('No Wake-on-LAN history entries to download yet.'); return; }
+  var lines = ['=== ccMerlin VPN & WebUI Wake-on-LAN History (' + new Date().toLocaleString() + ') ===', ''];
+  for (var i = 0; i < hs.length; i++) {
+    var h = hs[i];
+    lines.push((h.time || '') + ' | ' + (h.name || '') + ' (' + (h.ip || '-') + ' / ' + (h.mac || '-') + ') | Source: ' + (h.source || '-') + ' (' + (h.peer || '-') + ') | Status: ' + (h.status || '-') + ' | ' + (h.elapsed || '-'));
+  }
+  var a = document.createElement('a');
+  a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(lines.join('\n') + '\n');
+  a.download = 'ccMerlin-wol-history-' + ccExportStamp() + '.txt';
+  a.click();
+}
+function dlCronList() {
+  var cl = document.getElementById('hltCronList');
+  var txt = (cl && cl.innerText) ? cl.innerText : '';
+  if (!txt || txt.indexOf('No active cron') !== -1) { alert('No cron jobs to download.'); return; }
+  var a = document.createElement('a');
+  a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent('=== ccMerlin Active Cron Jobs (' + new Date().toLocaleString() + ') ===\n\n' + txt + '\n');
+  a.download = 'ccMerlin-cron-jobs-' + ccExportStamp() + '.txt';
+  a.click();
+}
 function switchMainTab(t){
   try{localStorage.setItem('cc_active_tab',t);}catch(e){}
+  if (t === 'SCRIPTS' && typeof rescanScriptsNow === 'function') rescanScriptsNow(document.getElementById('btnRescanScripts'));
   activeMainTab=t; if(t!=='DEVICES')resetDevView();
-  var m={DEVICES:['tabDevices','mainTabDev'],HEALTH:['tabHealth','mainTabHlt'],WOL:['tabWol','mainTabWol'],SETTINGS:['tabSettings','mainTabSet'],DEV:['tabDev','mainTabDevTools']};
+  if(t!=='SETTINGS'){var db=document.getElementById('ccDebugBox'),b1=document.getElementById('btnCopyDbg'),b2=document.getElementById('btnDlDbg');if(db){db.style.display='none';db.value='';}if(b1)b1.style.display='none';if(b2)b2.style.display='none';}
+  var m={DEVICES:['tabDevices','mainTabDev'],HEALTH:['tabHealth','mainTabHlt'],SCRIPTS:['tabScripts','mainTabScr'],WOL:['tabWol','mainTabWol'],SCHED:['tabSched','mainTabSched'],SETTINGS:['tabSettings','mainTabSet'],DEV:['tabDev','mainTabDevTools']};
   for(var k in m){var v=document.getElementById(m[k][0]),b=document.getElementById(m[k][1]);if(v)v.style.display=(t===k)?'block':'none';if(b)b.classList.toggle('active',t===k);}
   var ap=document.getElementById('arPill'),ac=document.getElementById('chkAutoRef');
-  var hm=document.getElementById('hltStatusMsg');if(hm&&t!=='HEALTH')hm.innerText='';
+  var hm=document.getElementById('hltStatusMsg');if(hm&&t!=='HEALTH'&&t!=='SCRIPTS')hm.innerText='';
   var rb=document.getElementById('btnRefresh');if(rb)rb.style.visibility=(t==='DEVICES'||t==='HEALTH')?'visible':'hidden';
-  var lu=document.getElementById('lastUpdated');if(lu){lu.style.visibility=(t==='DEVICES'||t==='HEALTH')?'visible':'hidden';if(t==='DEVICES'&&window._devUpdatedTs)lu.innerText=window._devUpdatedTs;if(t==='HEALTH')lu.innerText=window._hltUpdatedTs||'Loading health telemetry...';}
+  var lu=document.getElementById('lastUpdated');if(lu){lu.style.visibility=(t==='DEVICES'||(t==='HEALTH'||t==='SCRIPTS'))?'visible':'hidden';if(t==='DEVICES'&&window._devUpdatedTs)lu.innerText=window._devUpdatedTs;if((t==='HEALTH'||t==='SCRIPTS'))lu.innerText=window._hltUpdatedTs||'Loading health telemetry...';}
   if(t==='DEVICES'){if(ap)ap.style.display='inline-flex';}else{if(ac&&ac.checked){ac.checked=false;if(typeof updateAutoRef==='function')updateAutoRef();}if(ap)ap.style.display='none';}
   if(t==='WOL'){window._wolVerified=false;loadDevRules();loadWolData();loadHistData();wolStartPoll();}else{wolStopPoll();}
-  if(t==='DEV'){loadDevRules();}if(t==='SETTINGS'){loadDevRules();loadWolData();loadHistData();refreshCustomTagUI();if(typeof renderNodesSettings==='function'&&window.lastClientData)renderNodesSettings(window.lastClientData);var g=document.getElementById('settingsColorGrid'),md=document.getElementById('ccColorModal');if(g&&md){md.style.display='block';md.style.border='none';md.style.padding='0';md.style.margin='0';g.appendChild(md);buildColorPickerGrid();}}
+  if(t==='HEALTH'){landHealthOnce();}if(t==='SCHED'){landTimeSchedOnce();}if(t==='DEV'){loadDevRules();}if(t==='SETTINGS'){if(typeof loadNtpStatus==='function')loadNtpStatus();loadDevRules();loadWolData();loadHistData();refreshCustomTagUI();if(typeof renderNodesSettings==='function'&&window.lastClientData)renderNodesSettings(window.lastClientData);var g=document.getElementById('settingsColorGrid'),md=document.getElementById('ccColorModal');if(g&&md){md.style.display='block';md.style.border='none';md.style.padding='0';md.style.margin='0';g.appendChild(md);buildColorPickerGrid();}}
+    var nd = document.getElementById('hltNtpDiagDrawer');
+    if (nd && nd.style.display === 'block' && typeof toggleNtpDiag === 'function') toggleNtpDiag(true);
 }
 function strToHex(s) {
     var out = '';
@@ -1442,14 +1772,14 @@ function renderDrivesHtml(rawStr, nodeKey) {
         var badge = (st === 'Healthy')
             ? '<span style="color:#3fb950;font-weight:600;">Healthy</span>'
             : (st === 'Urgent'
-                ? '<span style="background:rgba(248,81,73,0.18);color:#ff7b72;border:1px solid #f85149;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:600;cursor:pointer;" onclick="toggleUsbAttn(\'' + nodeKey + '_' + i + '\');">&#9888; Urgent</span>'
-                : '<span style="background:rgba(210,153,34,0.18);color:#e3b341;border:1px solid #d29922;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:600;cursor:pointer;" onclick="toggleUsbAttn(\'' + nodeKey + '_' + i + '\');">&#9888; Attn</span>');
+                ? '<span style="background:rgba(248,81,73,0.18);color:#ff7b72;border:1px solid #f85149;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:600;cursor:pointer;" onclick="toggleUsbAttn(\'' + nodeKey + '_' + i + '\');">&#9888; Urgent</span>'
+                : '<span style="background:rgba(210,153,34,0.18);color:#e3b341;border:1px solid #d29922;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:600;cursor:pointer;" onclick="toggleUsbAttn(\'' + nodeKey + '_' + i + '\');">&#9888; Attn</span>');
         var line = '<strong>' + lbl + '</strong>: ' + usage + ' &bull; ' + gen + ' &bull; ' + badge;
         if (st !== 'Healthy') {
-            line += '<div id="usbAttn_' + nodeKey + '_' + i + '" style="display:none;margin-top:4px;background:#3b2e14;border:1px solid #d29922;color:#f2cc60;border-radius:6px;padding:6px 8px;font-size:10px;">' +
+            line += '<div id="usbAttn_' + nodeKey + '_' + i + '" style="display:none;margin-top:4px;background:#3b2e14;border:1px solid #d29922;color:#f2cc60;border-radius:6px;padding:6px 8px;font-size:11px;">' +
                 '<div>' + (rsn || 'Drive attention needed.') + '</div>' +
                 '<div style="margin-top:4px;color:#c2ccd0;">Manual fix: Check USB cable/port or run <code>amtm &rarr; dc</code> (disk check).</div>' +
-                '<button type="button" style="margin-top:5px;background:#238636;color:#fff;border:1px solid #2ea043;border-radius:999px;padding:2px 10px;font-size:10px;font-weight:600;cursor:pointer;" onclick="nodeAction(\'' + nodeKey + '_fixusb\',\'USB Remount R/W\');">Auto-Fix (Remount R/W)</button></div>';
+                '<button type="button" style="margin-top:5px;background:#238636;color:#fff;border:1px solid #2ea043;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:600;cursor:pointer;" onclick="nodeAction(\'' + nodeKey + '_fixusb\',\'USB Remount R/W\');">Auto-Fix (Remount R/W)</button></div>';
         }
         rows += '<div style="margin-bottom:2px;">' + line + '</div>';
     }
@@ -1481,28 +1811,461 @@ function renderDynamicBandRow(rowId, lblId, routerVarName, displayName, radios, 
     }
     row.innerHTML = html;
 }
+function fmtCleanUptime(raw) {
+  if (!raw || raw === 'N/A') return { up: 'N/A', load: '' };
+  var upPart = raw, loadPart = '';
+  var lm = raw.match(/load average:\s*(.+)$/i);
+  if (lm) { loadPart = lm[1].replace(/,\s*/g, ' / ').trim(); }
+  var um = raw.match(/\bup\s+(.+?),\s*\d+\s+user/i) || raw.match(/\bup\s+(.+?),\s*load average/i);
+  if (um) {
+    upPart = um[1].trim()
+      .replace(/(\d+)\s+days?,?\s*(\d+):(\d+)/i, '$1d $2h $3m')
+      .replace(/(\d+)\s+days?,?\s*(\d+)\s+min/i, '$1d $2m')
+      .replace(/^(\d+):(\d+)$/, '$1h $2m')
+      .replace(/(\d+)\s+min/i, '$1m');
+  }
+  return { up: upPart, load: loadPart };
+}
+function buildMeterRow(lbl, valStr) {
+  var pct = 0, m = String(valStr || "").match(/(\d+(?:\.\d+)?)\s*%/);
+  if (m) pct = Math.min(100, Math.max(0, parseFloat(m[1])));
+  var barCol = (pct >= 85) ? "#f85149" : ((pct >= 70) ? "#e3b341" : "#3fb950");
+  if (/^NVRAM/i.test(lbl)) {
+    var km = String(valStr || "").match(/\((\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)\s*KB\)/i);
+    var freeKb = km ? (parseFloat(km[2]) - parseFloat(km[1])) : 99;
+    if (pct >= 96 || freeKb < 5) barCol = "#f85149";
+    else if (pct >= 92 || freeKb < 10) barCol = "#e3b341";
+    else barCol = "#3fb950";
+  }
+  var cleanVal = String(valStr || 'N/A');
+  return '<div style="margin-top:8px;">' +
+    '<div style="display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;margin-bottom:4px;">' +
+      '<span style="font-weight:700;color:#ffffff;letter-spacing:0.2px;">' + lbl + '</span>' +
+      '<span style="color:var(--cc-subtext);font-size:12px;font-family:Consolas,monospace;">' + escHtml(cleanVal) + '</span>' +
+    '</div>' +
+    '<div style="height:6px;width:100%;background:rgba(0,0,0,0.38);border:1px solid rgba(255,255,255,0.07);border-radius:999px;overflow:hidden;">' +
+      '<div style="height:100%;width:' + pct + '%;background:linear-gradient(90deg,' + barCol + 'cc,' + barCol + ');border-radius:999px;transition:width 0.35s ease;"></div>' +
+    '</div>' +
+  '</div>';
+}
+function buildTempPills(tStr) {
+  if (!tStr) return '';
+  var parts = String(tStr).split('|'), chips = '';
+  for (var i = 0; i < parts.length; i++) {
+    var seg = parts[i].trim();
+    if (!seg) continue;
+    var tm = seg.match(/(\d+)\s*°C/);
+    var deg = tm ? parseInt(tm[1], 10) : 0;
+    var isCpu = /^CPU/i.test(seg);
+    var col = '#3fb950', bg = 'rgba(63,185,80,0.12)', bd = 'rgba(63,185,80,0.35)';
+    if ((isCpu && deg >= 90) || (!isCpu && deg >= 78)) { col = '#ff7b72'; bg = 'rgba(248,81,73,0.16)'; bd = 'rgba(248,81,73,0.45)'; }
+    else if ((isCpu && deg >= 78) || (!isCpu && deg >= 65)) { col = '#f0a85c'; bg = 'rgba(227,179,65,0.14)'; bd = 'rgba(227,179,65,0.38)'; }
+    chips += '<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;font-size:11.5px;font-weight:600;background:' + bg + ';color:' + col + ';border:1px solid ' + bd + ';">' + escHtml(seg) + '</span>';
+  }
+  return '<div style="margin-top:10px;"><div style="font-size:12px;font-weight:700;color:#ffffff;margin-bottom:5px;">Thermals</div><div style="display:flex;flex-wrap:wrap;gap:5px;">' + chips + '</div></div>';
+}
 function buildNodeCardHtml(n, fallbackName, nodeKey) {
-    var hText = n.health || n.status || 'Offline';
-    var hCol = (hText === 'Healthy') ? '#3fb950' : (hText.indexOf('Attn') !== -1 ? '#e3b341' : '#f85149');
-    var hBg = (hText === 'Healthy') ? 'rgba(63,185,80,0.14)' : (hText.indexOf('Attn') !== -1 ? 'rgba(210,153,34,0.18)' : 'rgba(248,81,73,0.18)');
-  var hPill = '<span style="background:' + hBg + ';color:' + hCol + ';border:1px solid ' + hCol + ';border-radius:999px;padding:1px 8px;font-size:10px;font-weight:600;">' + hText + '</span>';
-  var mkRow = function(lbl, val) { return '<div style="display:flex;align-items:flex-start;margin-top:3px;"><span style="min-width:54px;font-weight:700;color:#ffffff;">' + lbl + '</span><span style="flex:1;color:#c2ccd0;">' + val + '</span></div>'; };
-  var tmpHtml = n.temps ? mkRow('Temps:', n.temps) : '';
-  var drvHtml = renderDrivesHtml(n.usb, nodeKey).replace(/<span>Drives:<\/span>/i, '').replace(/gap:5px;/i, 'gap:0;').replace(/^(<br[^>]*>|[ \t\r\n])+/gi, '');
-  return '<div style="flex:1;display:flex;flex-direction:column;height:100%;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;"><div style="display:flex;align-items:center;gap:8px;"><strong>' + (n.name || fallbackName) + '</strong>' + hPill + '</div>' + buildRebootPill(nodeKey) + '</div>' +
-    '<div style="font-size:12.5px;line-height:1.4;">' +
-      mkRow('Uptime:', (n.uptime || 'N/A')) +
-      mkRow('RAM:', (n.mem || 'N/A')) +
-      mkRow('JFFS:', (n.jffs || 'N/A')) +
-      tmpHtml + mkRow('Drives:', drvHtml) + '</div>' +
-    '<div style="margin-top:auto;">' + buildNodePills(nodeKey, n.radios) + '</div></div>';
+  var hText = n.health || n.status || 'Offline';
+  var hCol = (hText === 'Healthy') ? '#3fb950' : (hText.indexOf('Attn') !== -1 ? '#e3b341' : '#f85149');
+  var hBg = (hText === 'Healthy') ? 'rgba(63,185,80,0.15)' : (hText.indexOf('Attn') !== -1 ? 'rgba(210,153,34,0.18)' : 'rgba(248,81,73,0.18)');
+  var accentCol = (nodeKey === 'axe') ? 'var(--cc-pri)' : '#d2a8ff';
+  var roleTag = (nodeKey === 'axe') ? 'Primary Router' : (n.ip ? ('Managed Node \u2022 ' + n.ip) : 'Managed Node');
+  var hPill = '<span style="display:inline-flex;align-items:center;gap:5px;background:' + hBg + ';color:' + hCol + ';border:1px solid ' + hCol + ';border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;"><span style="width:6px;height:6px;border-radius:50%;background:' + hCol + ';box-shadow:0 0 5px ' + hCol + ';"></span>' + escHtml(hText) + '</span>';
+  var uObj = fmtCleanUptime(n.uptime);
+  var fwBadge = (nodeKey !== 'axe' && n.fw) ? '<span style="background:rgba(137,87,229,0.16);color:#d2a8ff;border:1px solid rgba(137,87,229,0.42);border-radius:6px;padding:2px 8px;font-size:11.5px;font-family:Consolas,monospace;font-weight:600;">FW ' + escHtml(n.fw) + '</span>' : '';
+  var loadBadge = uObj.load ? '<span style="background:rgba(255,255,255,0.05);color:var(--cc-subtext);border:1px solid rgba(255,255,255,0.1);border-radius:6px;padding:2px 8px;font-size:11.5px;font-family:Consolas,monospace;">Load ' + escHtml(uObj.load) + '</span>' : '';
+  var hasUsb = (n.usb && n.usb !== 'None mounted');
+  var drvInner = hasUsb
+    ? renderDrivesHtml(n.usb, nodeKey).replace(/<span>Drives:<\/span>/i, '').replace(/gap:5px;/i, 'gap:0;').replace(/^(<br[^>]*>|[ \t\r\n])+/gi, '')
+    : '<span style="color:var(--cc-subtext);font-size:12px;font-style:italic;">No USB storage mounted</span>';
+  return '<div style="flex:1;display:flex;flex-direction:column;height:100%;">' +
+    '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;padding-bottom:9px;margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,0.09);">' +
+      '<div>' +
+        '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;"><strong style="font-size:15px;color:#ffffff;letter-spacing:0.2px;">' + escHtml(n.name || fallbackName) + '</strong>' + hPill + '</div>' +
+        '<div style="font-size:11.5px;color:' + accentCol + ';font-weight:600;margin-top:3px;">' + escHtml(roleTag) + '</div>' +
+      '</div>' +
+      buildRebootPill(nodeKey) +
+    '</div>' +
+    '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:4px;">' +
+      '<span style="background:rgba(88,166,255,0.10);color:#e6edf3;border:1px solid rgba(88,166,255,0.28);border-radius:6px;padding:2px 8px;font-size:12px;"><strong>Up:</strong> ' + escHtml(uObj.up) + '</span>' +
+      loadBadge + fwBadge +
+      (n.flows ? '<span style="background:rgba(45,212,191,0.10);color:#99f6e4;border:1px solid rgba(45,212,191,0.30);border-radius:6px;padding:2px 8px;font-size:11.5px;font-family:Consolas,monospace;"><strong>Flows:</strong> ' + escHtml(n.flows) + '</span>' : '') +
+      (n.swap ? '<span style="background:rgba(163,113,247,0.11);color:#d2a8ff;border:1px solid rgba(163,113,247,0.32);border-radius:6px;padding:2px 8px;font-size:11.5px;font-family:Consolas,monospace;"><strong>Swap:</strong> ' + escHtml(n.swap) + '</span>' : '') +
+    '</div>' +
+    buildMeterRow('RAM Usage', n.mem || 'N/A') +
+    buildMeterRow('JFFS Flash', n.jffs || 'N/A') +
+    (n.nvram && n.nvram !== 'N/A' ? buildMeterRow('NVRAM Flash', n.nvram) : '') +
+    buildTempPills(n.temps) +
+    '<div style="margin-top:10px;padding:8px 10px;background:rgba(0,0,0,0.22);border:1px solid rgba(255,255,255,0.07);border-radius:7px;font-size:12px;">' +
+      '<div style="font-size:11.5px;font-weight:700;color:#ffffff;margin-bottom:4px;">USB Storage</div>' +
+      drvInner +
+    '</div>' +
+    '<div style="margin-top:auto;padding-top:4px;">' + buildNodePills(nodeKey, n.radios) + '</div>' +
+  '</div>';
+}
+window._ccAddonsMap = {};
+window._ccActiveAddon = "";
+function ccSyncQuickDots(qsvc) {
+  var pills = document.querySelectorAll("button.cc-svc-pill");
+  for (var i = 0; i < pills.length; i++) {
+    var k = pills[i].getAttribute("data-qsvc") || "";
+    if (!k) { var m = (pills[i].getAttribute("onclick") || "").match(/(?:runSvcRestart|openQuickSvcDiag)\(['"]([^'"]+)['"]/); if (m) k = m.pop(); }
+    if (!k) continue;
+    var dot = pills[i].querySelector(".cc-qsvc-dot");
+    if (!dot) { dot = document.createElement("span"); dot.className = "cc-qsvc-dot"; pills[i].insertBefore(dot, pills[i].firstChild); }
+    if (qsvc && typeof qsvc[k] === "boolean") { dot.className = "cc-qsvc-dot " + (qsvc[k] ? "on" : "off"); dot.title = k + ": " + (qsvc[k] ? "Running" : "Stopped"); }
+  }
+}
+function ccCloseInspect() {
+  window._ccActiveAddon = "";
+  var d = document.getElementById("ccAddonInspectDrawer"); if (d) d.style.display = "none";
+  var p = document.querySelectorAll("#hltAddons .cc-active-pill"); for (var i = 0; i < p.length; i++) p[i].classList.remove("cc-active-pill");
+}
+function ccOpenInspect(el) {
+  if (typeof ccCloseQsvcDiag === 'function') ccCloseQsvcDiag();
+  var cb = document.getElementById('hltCronBox'); if (cb) cb.style.display = 'none';
+  var cp = document.querySelector('button.cc-cron-pill'); if (cp) cp.classList.remove('cc-active-pill');
+  var name = el && el.getAttribute ? el.getAttribute("data-addon") : String(el || "");
+  var adBox = document.getElementById("hltAddons"), item = window._ccAddonsMap[name];
+  if (!adBox || !item) return;
+  var d = document.getElementById("ccAddonInspectDrawer");
+  if (!d) { d = document.createElement("div"); d.id = "ccAddonInspectDrawer"; d.className = "cc-inspect-drawer"; adBox.parentNode.insertBefore(d, adBox.nextSibling); }
+  if (window._ccActiveAddon === name && d.style.display === "block") { ccCloseInspect(); return; }
+  window._ccActiveAddon = name;
+  var pills = adBox.querySelectorAll("[data-addon]");
+  for (var i = 0; i < pills.length; i++) pills[i].classList.toggle("cc-active-pill", pills[i].getAttribute("data-addon") === name);
+  var st = item.status || "Installed", act = (item.svc === "spdmerlin" || item.svc === "connmon" || item.svc === "vnstat") ? ("Refresh " + item.name) : (item.svc ? ("Restart " + item.name) : "");
+  d.innerHTML = '<div class="cc-inspect-head"><div><span class="cc-inspect-title">' + escHtml(item.name) + '</span>' + (item.ver ? '<span class="cc-inspect-ver">' + escHtml(item.ver) + '</span>' : '') + '<span class="badge b-reg">' + escHtml(st) + '</span></div><button type="button" class="cc-btn" onclick="ccCloseInspect()">Close</button></div>'
+    + (item.detail ? '<div class="cc-inspect-desc">' + escHtml(item.detail) + '</div>' : '')
+    + '<div class="cc-inspect-grid"><div class="cc-inspect-box"><div class="cc-inspect-lbl">Process / Daemon State</div><div class="cc-inspect-val">' + escHtml(item.proc || st) + '</div></div>'
+    + '<div class="cc-inspect-box"><div class="cc-inspect-lbl">Cron Schedule</div>' + (item.cron ? '<pre class="cc-inspect-pre">' + escHtml(item.cron) + '</pre>' : '<div class="cc-inspect-val" style="color:#8b949e;">No direct cron entries</div>') + '</div></div>'
+    + '<div class="cc-inspect-box"><div class="cc-inspect-lbl">Recent Syslog Activity</div>' + (item.log ? '<pre class="cc-inspect-pre">' + escHtml(item.log) + '</pre>' : '<div class="cc-inspect-val" style="color:#8b949e;">No recent log lines</div>') + '</div>'
+    + ((item.webui || act) ? ('<div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">' + (item.webui ? '<a class="cc-btn" style="text-decoration:none;border-color:#388bfd;color:#79c0ff;" href="' + escHtml(item.webui) + '" target="_blank">Open WebUI Tab &rarr;</a>' : '') + (act ? '<button type="button" class="cc-btn" style="border-color:#d29922;color:#f2cc60;" onclick="runSvcRestart(\'' + escHtml(item.svc) + '\',\'' + escHtml(item.name) + '\')">' + escHtml(act) + '</button>' : '') + '</div>') : '');
+  d.style.display = "block";
+}
+window._ccActiveQsvc = "";
+window._ccQsvcTimer = null;
+function ccCloseQsvcDiag() {
+  window._ccActiveQsvc = "";
+  if (window._ccQsvcTimer) { clearInterval(window._ccQsvcTimer); window._ccQsvcTimer = null; }
+  var d = document.getElementById("ccQsvcDiagDrawer"); if (d) d.style.display = "none";
+  var p = document.querySelectorAll("button.cc-svc-pill");
+  for (var i = 0; i < p.length; i++) p[i].classList.remove("cc-active-pill");
+}
+function openQuickSvcDiag(svc, label, forceRun) {
+  if (typeof ccCloseInspect === 'function') ccCloseInspect();
+  var cb = document.getElementById("hltCronBox"); if (cb) cb.style.display = "none";
+  var cp = document.querySelector("button.cc-cron-pill"); if (cp) cp.classList.remove("cc-active-pill");
+  var bar = document.querySelector(".cc-svc-bar");
+  if (!bar) return;
+  var d = document.getElementById("ccQsvcDiagDrawer");
+  if (!d) {
+    d = document.createElement("div");
+    d.id = "ccQsvcDiagDrawer";
+    d.className = "cc-inspect-drawer";
+    bar.parentNode.insertBefore(d, bar.nextSibling);
+  }
+  if (!forceRun && window._ccActiveQsvc === svc && d.style.display === "block") { ccCloseQsvcDiag(); return; }
+  window._ccActiveQsvc = svc;
+  var pills = document.querySelectorAll("button.cc-svc-pill");
+  for (var i = 0; i < pills.length; i++) {
+    pills[i].classList.toggle("cc-active-pill", (pills[i].getAttribute("data-qsvc") || "") === svc);
+  }
+  var rid = "q" + (Date.now() % 1000000);
+  d.style.display = "block";
+  d.innerHTML = '<div class="cc-inspect-head"><div><span class="cc-inspect-title">' + escHtml(label) + ' Live Diagnostics</span><span class="cc-inspect-ver">Probing...</span></div>'
+    + '<div style="display:flex;gap:8px;align-items:center;">'
+    + '<button type="button" class="cc-btn" style="border-color:#d29922;color:#f2cc60;" onclick="restartFromQsvcDiag(\'' + escHtml(svc) + '\',\'' + escHtml(label) + '\')">Restart ' + escHtml(label) + '</button>'
+    + '<button type="button" class="cc-btn" onclick="ccCloseQsvcDiag()">Close</button></div></div>'
+    + '<div class="cc-inspect-desc">Running live process, hung-state (D/Z), socket responsiveness, and secondary fork audit for <strong>' + escHtml(label) + '</strong>...</div>';
+  if (window._ccQsvcTimer) { clearInterval(window._ccQsvcTimer); window._ccQsvcTimer = null; }
+  pokeRouter("start_cc_h_qdiag_" + svc + "_" + rid);
+  var tries = 0;
+  window._ccQsvcTimer = setInterval(function() {
+    tries++;
+    fetch("/user/cc_qsvc_diag.json?t=" + Date.now(), {cache: "no-store"})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(res) {
+        if (!res || res.req !== rid) {
+          if (tries >= 20) {
+            clearInterval(window._ccQsvcTimer); window._ccQsvcTimer = null;
+            if (window._ccActiveQsvc === svc) { var el = d.querySelector(".cc-inspect-desc"); if (el) el.innerText = "Timed out waiting for diagnostic probe. Click Re-Test Now."; }
+          }
+          return;
+        }
+        clearInterval(window._ccQsvcTimer); window._ccQsvcTimer = null;
+        if (window._ccActiveQsvc !== svc) return;
+        var v = res.verdict || "HEALTHY";
+        var bCls = (v === "HEALTHY") ? "b-reg" : ((v === "WARN") ? "b-iot" : "rssi-bad");
+        var bSty = (v === "HUNG") ? 'background:rgba(248,81,73,0.18);color:#ff7b72;border:1px solid #f85149;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:700;' : '';
+        var dotEl = document.querySelector('button.cc-svc-pill[data-qsvc="' + svc + '"] .cc-qsvc-dot');
+        if (dotEl) {
+          dotEl.className = "cc-qsvc-dot " + (v === "HEALTHY" ? "on" : (v === "WARN" ? "warn" : "off"));
+          dotEl.title = label + ": " + v;
+        }
+        d.innerHTML = '<div class="cc-inspect-head"><div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;flex:1;min-width:0;"><span class="cc-inspect-title">' + escHtml(label) + ' Live Diagnostics</span>'
+          + '<span class="' + (bSty ? '' : ('badge ' + bCls)) + '" style="' + bSty + '">' + escHtml(v) + '</span>'
+          + '<span style="font-size:12px;color:var(--cc-subtext);">Checked ' + escHtml(res.checked || "") + '</span></div>'
+          + '<div style="display:flex;gap:8px;align-items:center;flex-shrink:0;">'
+          + '<button type="button" class="cc-btn" style="border-color:#388bfd;color:#79c0ff;" onclick="openQuickSvcDiag(\'' + escHtml(svc) + '\',\'' + escHtml(label) + '\',true)">Re-Test Now</button>'
+          + '<button type="button" class="cc-btn" style="border-color:#d29922;color:#f2cc60;" onclick="restartFromQsvcDiag(\'' + escHtml(svc) + '\',\'' + escHtml(label) + '\')">Restart ' + escHtml(label) + '</button>'
+          + '<button type="button" class="cc-btn" onclick="ccCloseQsvcDiag()">Close</button></div></div>'
+          + '<div class="cc-inspect-desc">' + escHtml(res.summary || "") + '</div>'
+          + '<div class="cc-inspect-grid">'
+          + '<div class="cc-inspect-box"><div class="cc-inspect-lbl">' + escHtml(res.b1_t || "Daemon State") + '</div><div class="cc-inspect-val">' + escHtml(res.b1_v || "") + '</div></div>'
+          + '<div class="cc-inspect-box"><div class="cc-inspect-lbl">' + escHtml(res.b2_t || "Health Check") + '</div><div class="cc-inspect-val">' + escHtml(res.b2_v || "") + '</div></div>'
+          + '</div>'
+          + '<div class="cc-inspect-box" style="margin-bottom:10px;"><div class="cc-inspect-lbl">Live Process Tree, Forks &amp; Socket Probes</div><pre class="cc-inspect-pre" style="max-height:175px;">' + escHtml(res.procs || "No process data") + '</pre></div>'
+          + ccRenderLogBox('Recent Syslog Entries', res.logs, 'clearQsvcDiagLog(\'' + escHtml(svc) + '\',\'' + escHtml(label) + '\')', '-- No recent syslog entries --');
+      }).catch(function(){});
+  }, 450);
+}
+function restartFromQsvcDiag(svc, label) {
+  if (!confirm("Restart " + label + " now?")) return;
+  var st = document.getElementById("hltStatusMsg");
+  if (st) st.innerText = "Restarting " + label + "...";
+  var d = document.getElementById("ccQsvcDiagDrawer");
+  if (d && d.style.display === "block") {
+    var desc = d.querySelector(".cc-inspect-desc");
+    if (desc) desc.innerHTML = "Restarting <strong>" + escHtml(label) + "</strong> and re-verifying processes &amp; listeners...";
+  }
+  pokeRouter("start_cc_h_svc_" + svc);
+  setTimeout(function() {
+    loadHealth();
+    if (st) { st.innerText = label + " restarted."; clearTimeout(window._hltMsgTmr); window._hltMsgTmr = setTimeout(function(){ if(st) st.innerText = ""; }, 3000); }
+    if (window._ccActiveQsvc === svc) openQuickSvcDiag(svc, label, true);
+  }, 2500);
+}
+window._ccNtpDiagTimer = null;
+function loadNtpStatus() {
+  fetch('/user/cc_ntp_status.json?t=' + Date.now(), {cache: 'no-store'})
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .then(function(d) {
+      if (!d) return;
+      var card = document.getElementById('hltNtpCard');
+      var bIds = ['btnSetNtpMod', 'btnHltNtpTog'];
+      for (var bi = 0; bi < bIds.length; bi++) {
+        var sb = document.getElementById(bIds[bi]);
+        if (sb && typeof d.enabled !== 'undefined') { var on = !!Number(d.enabled); sb.dataset.on = on ? '1' : '0'; sb.innerText = on ? 'NTP Relay: Enabled' : 'NTP Relay: Disabled'; sb.style.borderColor = on ? '#3fb950' : '#f85149'; sb.style.color = on ? '#3fb950' : '#ff7b72'; }
+      }
+      if (card && typeof d.enabled !== 'undefined') card.style.display = Number(d.enabled) ? 'block' : 'none';
+      var ul = document.getElementById('ntpUpdatedLbl'); if (ul && d.updated) ul.innerText = 'Checked ' + d.updated;
+      var rc = document.getElementById('ntpRelayCounts'); if (rc) rc.innerText = 'IPv4: ' + (d.v4_count || 0) + '  \u2022  IPv6: ' + (d.v6_count || 0);
+      var ti = document.getElementById('ntpTargetIp'); if (ti && d.lan_ip) ti.innerText = d.lan_ip + ':123';
+      var ds = document.getElementById('ntpDaemonState');
+      if (ds) { ds.innerText = Number(d.ntpd_enable) ? 'Local ntpd Active' : 'Local ntpd Disabled'; ds.style.color = Number(d.ntpd_enable) ? '#3fb950' : '#f85149'; }
+      var bNtpPs = document.getElementById('btnNtpPause'); if (bNtpPs) bNtpPs.style.display = (Number(d.enabled) && !d.paused) ? 'inline-flex' : 'none';
+      var sp = document.getElementById('ntpStatusPill'), tot = Number(d.v4_count || 0) + Number(d.v6_count || 0);
+      if (sp && d.paused) { sp.innerText = 'WATCHDOG PAUSED'; sp.style.background = 'rgba(210,153,34,0.18)'; sp.style.color = '#e3b341'; sp.style.borderColor = '#d29922'; } else
+      if (sp) {
+        if (!Number(d.ntpd_enable)) { sp.innerText = 'ntpd OFF'; sp.style.background = 'rgba(248,81,73,0.18)'; sp.style.color = '#ff7b72'; sp.style.borderColor = '#f85149'; }
+        else if (tot > 0) { sp.innerText = 'ACTIVE (' + tot + ' Relays)'; sp.style.background = 'rgba(63,185,80,0.16)'; sp.style.color = '#56d364'; sp.style.borderColor = 'rgba(63,185,80,0.4)'; }
+        else { sp.innerText = 'STANDBY (No Guest VLAN)'; sp.style.background = 'rgba(56,189,248,0.15)'; sp.style.color = '#79c0ff'; sp.style.borderColor = 'rgba(56,189,248,0.4)'; }
+      }
+      var lb = document.getElementById('ntpListenerBadges');
+      if (lb) {
+        var list = d.relays || [];
+        lb.innerHTML = list.length ? list.map(function(x) {
+          return '<span style="display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:600;background:rgba(63,185,80,0.14);color:#56d364;border:1px solid rgba(63,185,80,0.35);font-family:Consolas,monospace;"><span style="width:6px;height:6px;border-radius:50%;background:#3fb950;"></span>' + escHtml(x.proto) + ' ' + escHtml(x.bind) + ':123 &#8594; ' + escHtml(x.target) + '</span>';
+        }).join('') : '<span style="font-size:12px;color:var(--cc-subtext);">No secondary Guest/IoT bridge listeners bound right now.</span>';
+      }
+    }).catch(function(){});
+}
+window._ccPendingNtpNext = "1";
+function closeNtpModal() {
+  var m = document.getElementById("ccNtpConfirmModal");
+  if (m) m.style.display = "none";
+}
+function toggleNtpModule(btn) { window._ccPendingNtpNext = (btn && btn.dataset.on === "1") ? "0" : "1"; confirmNtpToggle(); return;
+  var nxt = (btn && btn.dataset.on === "1") ? "0" : "1";
+  window._ccPendingNtpNext = nxt;
+  var m = document.getElementById("ccNtpConfirmModal");
+  var t = document.getElementById("ccNtpModalTitle");
+  var b = document.getElementById("ccNtpModalBody");
+  var c = document.getElementById("ccNtpModalConfirmBtn");
+  if (!m) return;
+  if (nxt === "1") {
+    if (t) t.innerText = "Enable Guest / IoT Dual-Stack NTP Relay?";
+    if (b) b.innerHTML = "This will start lightweight IPv4 &amp; IPv6 <code>socat</code> <strong>UDP:123</strong> listeners on active Guest/IoT/VPN bridges (<code>br1+</code>, <code>tun2+</code>) to forward time sync requests locally to your router&#39;s <code>ntpd</code> server, and display the live relay card on the <strong>Health</strong> tab.";
+    if (c) { c.innerText = "Enable NTP Relay"; c.style.background = "#238636"; c.style.borderColor = "#2ea043"; c.style.color = "#ffffff"; }
+  } else {
+    if (t) t.innerText = "Disable Guest / IoT Dual-Stack NTP Relay?";
+    if (b) b.innerHTML = "This will stop all active IPv4 &amp; IPv6 <code>socat</code> <strong>UDP:123</strong> relays on Guest/IoT/VPN bridges and hide the NTP Relay card from the <strong>Health</strong> tab. You can re-enable it anytime in <strong>Settings &rarr; Optional Modules</strong> or via CLI (<code>ccmerlin</code>).";
+    if (c) { c.innerText = "Disable NTP Relay"; c.style.background = "rgba(248,81,73,0.22)"; c.style.borderColor = "#f85149"; c.style.color = "#ff7b72"; }
+  }
+  m.style.display = "flex";
+}
+function confirmNtpToggle() {
+  var nxt = window._ccPendingNtpNext || '1'; closeNtpModal();
+  var btns = [document.getElementById('btnSetNtpMod'), document.getElementById('btnHltNtpTog')];
+  for (var i = 0; i < btns.length; i++) {
+    if (btns[i]) { lockBtnW(btns[i]); btns[i].disabled = true; btns[i].innerText = (nxt === "1") ? "Enabling..." : "Disabling..."; if (typeof window.ccLockModButtons === "function") window.ccLockModButtons(true, btns[i]); }
+  }
+  if (typeof pokeRouter === 'function') pokeRouter('start_cc_ntp_tog_' + nxt);
+  var nt = 0, ntm = setInterval(function() {
+    nt++; fetch('/user/cc_ntp_status.json?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.ok ? r.json() : null; }).then(function(d) {
+        if ((d && String(d.enabled) === String(nxt)) || nt >= 16) {
+          clearInterval(ntm); if (typeof window.ccLockModButtons === "function") window.ccLockModButtons(false); loadNtpStatus();
+          for (var j = 0; j < btns.length; j++) { if (btns[j]) btns[j].disabled = false; }
+        }
+      }).catch(function(){});
+  }, 500);
+}
+function ntpCmd(evName, btn, lbl) {
+  if (typeof window.ccLockScope === 'function') window.ccLockScope('#hltNtpCard', true, btn);
+  var orig = btn ? btn.innerText : ''; if (btn) { lockBtnW(btn); btn.disabled = true; btn.innerText = lbl; }
+  if (typeof pokeRouter === 'function') pokeRouter(evName);
+  setTimeout(function() { loadNtpStatus(); if (typeof window.ccLockScope === 'function') window.ccLockScope('#hltNtpCard', false); if (btn) { btn.disabled = false; btn.innerText = orig; } }, 1800);
+}
+function syncNtpRelay(btn) {
+  lockBtnW(btn);
+  if (btn) { btn.disabled = true; btn.innerText = 'Syncing...'; }
+  if (typeof pokeRouter === 'function') pokeRouter('start_cc_ntp_sync');
+  setTimeout(function() { loadNtpStatus(); if (btn) { btn.disabled = false; btn.innerText = 'Sync Relays'; } }, 1800);
+}
+function toggleNtpDiag(forceRun) {
+  var d = document.getElementById('ntpDiagDrawer'), b = document.getElementById('btnNtpDiag');
+  if (!d) return;
+  if (!forceRun && d.style.display === 'block') {
+    d.style.display = 'none'; if (b) b.classList.remove('cc-active-pill');
+    if (window._ccNtpDiagTimer) { clearInterval(window._ccNtpDiagTimer); window._ccNtpDiagTimer = null; }
+    return;
+  }
+  if (b) b.classList.add('cc-active-pill');
+  var rid = 'n' + (Date.now() % 1000000);
+  d.style.display = 'block';
+  d.innerHTML = '<div class="cc-inspect-head"><div><span class="cc-inspect-title">NTP Relay &amp; Clock Diagnostics</span><span class="cc-inspect-ver">Probing...</span></div><button type="button" class="cc-btn" onclick="toggleNtpDiag()">Close</button></div><div class="cc-inspect-desc">Checking local ntpd daemon, bound UDP:123 IPv4/IPv6 listeners, and Guest/IoT interfaces...</div>';
+  if (window._ccNtpDiagTimer) { clearInterval(window._ccNtpDiagTimer); window._ccNtpDiagTimer = null; }
+  if (typeof pokeRouter === 'function') pokeRouter('start_cc_ntp_diag_' + rid);
+  var tries = 0;
+  window._ccNtpDiagTimer = setInterval(function() {
+    tries++;
+    fetch('/user/cc_ntp_diag.json?t=' + Date.now(), {cache: 'no-store'})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(res) {
+        if (!res || res.req !== rid) {
+          if (tries >= 18) { clearInterval(window._ccNtpDiagTimer); window._ccNtpDiagTimer = null; var el = d.querySelector('.cc-inspect-desc'); if (el) el.innerText = 'Timed out waiting for NTP diagnostic probe.'; }
+          return;
+        }
+        clearInterval(window._ccNtpDiagTimer); window._ccNtpDiagTimer = null;
+        var bCls = ((res.verdict || 'HEALTHY') === 'HEALTHY') ? 'b-reg' : 'b-iot';
+        var h = '<div class="cc-inspect-head"><div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;"><span class="cc-inspect-title">NTP Relay &amp; Clock Diagnostics</span><span class="badge ' + bCls + '">' + escHtml(res.verdict || 'HEALTHY') + '</span><span style="font-size:12px;color:var(--cc-subtext);">Checked ' + escHtml(res.checked || '') + '</span></div>';
+        h += '<div style="display:flex;gap:8px;align-items:center;"><button type="button" class="cc-btn" style="border-color:#388bfd;color:#79c0ff;" onclick="toggleNtpDiag(true)">Re-Test Now</button><button type="button" class="cc-btn" onclick="toggleNtpDiag()">Close</button></div></div>';
+        h += '<div class="cc-inspect-desc">' + escHtml(res.summary || '') + '</div>';
+        h += '<div class="cc-inspect-grid"><div class="cc-inspect-box"><div class="cc-inspect-lbl">' + escHtml(res.b1_t || 'ntpd State') + '</div><div class="cc-inspect-val">' + escHtml(res.b1_v || '') + '</div></div>';
+        h += '<div class="cc-inspect-box"><div class="cc-inspect-lbl">' + escHtml(res.b2_t || 'Relays') + '</div><div class="cc-inspect-val">' + escHtml(res.b2_v || '') + '</div></div></div>';
+        h += '<div class="cc-inspect-box" style="margin-bottom:10px;"><div class="cc-inspect-lbl">Bound UDP:123 Listeners &amp; Guest/IoT Subnets</div><pre class="cc-inspect-pre" style="max-height:160px;">' + escHtml(res.detail || '') + '</pre></div>';
+        h += ccRenderLogBox('Recent NTP Syslog Activity', res.logs, 'clearNtpDiagLog()', '-- No recent NTP log entries --');
+        d.innerHTML = h;
+      }).catch(function(){});
+  }, 450);
+}
+function applyCcSecState(hdr, open) {
+  if (!hdr) return;
+  var hint = hdr.querySelector(".cc-sec-hint");
+  if (hint) hint.textContent = open ? "▼ Collapse" : "▶ Expand";
+  hdr.style.marginBottom = open ? (hdr.getAttribute("data-mb") || "8px") : "0px";
+  var sib = hdr.nextElementSibling;
+  while (sib) {
+    if (!open) {
+      if (sib.style.display !== "none") sib.setAttribute("data-prev-disp", sib.style.display || "");
+      sib.style.setProperty("display", "none", "important");
+    } else {
+      var pd = sib.getAttribute("data-prev-disp");
+      if (pd !== null) {
+        if (pd) sib.style.display = pd; else sib.style.removeProperty("display");
+        sib.removeAttribute("data-prev-disp");
+      } else if (sib.id !== "hltInspectDrawer" && sib.id !== "ccQsvcDiagDrawer" && sib.id !== "hltCronBox" && sib.id !== "hltNtpDiagDrawer") {
+        sib.style.removeProperty("display");
+      }
+    }
+    sib = sib.nextElementSibling;
+  }
+}
+function toggleCcSec(key, ev) {
+  if (ev && ev.target && ev.target.closest && ev.target.closest("button,select,input,a,label")) return;
+  var hdr = document.querySelector('[data-cc-sec="' + key + '"]');
+  if (!hdr) return;
+  var cur = hdr.getAttribute("data-open") !== "0";
+  var next = !cur;
+  hdr.setAttribute("data-open", next ? "1" : "0");
+  applyCcSecState(hdr, next);
+  try { localStorage.setItem("cc_sec2_" + key, next ? "1" : "0"); } catch (e) {}
+}
+function initCcSections() {
+  var hdrs = document.querySelectorAll("[data-cc-sec]");
+  for (var i = 0; i < hdrs.length; i++) {
+    var h = hdrs[i], k = h.getAttribute("data-cc-sec");
+    if (!h.getAttribute("data-mb")) h.setAttribute("data-mb", h.style.marginBottom || "10px");
+    var open = true;
+    try { if (k.indexOf("hlt_") !== 0 && localStorage.getItem("cc_sec2_" + k) === "0") open = false; } catch (e) {}
+    h.setAttribute("data-open", open ? "1" : "0");
+    if (!open) applyCcSecState(h, false);
+  }
+}
+function dlInspectBoxLog(btn, title) {
+  var box = btn ? btn.closest(".cc-inspect-box") : null;
+  var pre = box ? box.querySelector(".cc-inspect-pre") : null;
+  var txt = pre ? (pre.innerText || "").trim() : "";
+  if (!txt || txt.indexOf("-- No recent") === 0) return;
+  var slug = String(title || "health-log").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "health-log";
+  var a = document.createElement("a");
+  a.href = "data:text/plain;charset=utf-8," + encodeURIComponent("=== ccMerlin " + (title || "Diagnostic Log") + " (" + new Date().toLocaleString() + ") ===\n\n" + txt + "\n");
+  a.download = "ccMerlin-" + slug + "-" + ccExportStamp() + ".txt";
+  a.click();
+}
+function ccRenderLogBox(title, logsText, clearJs, emptyLabel) {
+  var has = !!(logsText && String(logsText).trim());
+  var dlSty = "padding:2px 10px;font-size:11px;border-color:#388bfd;color:#79c0ff;" + (has ? "" : "opacity:0.42;cursor:default;");
+  var dlAttr = has ? ('onclick="dlInspectBoxLog(this,\'' + escHtml(String(title || "Log").replace(/[\'"\\]/g, "")) + '\')"') : "disabled";
+  var btnSty = "padding:2px 10px;font-size:11px;background:rgba(248,81,73,0.18);color:#ff7b72;border-color:rgba(248,81,73,0.45);" + (has ? "" : "opacity:0.42;cursor:default;");
+  var btnAttr = has ? ('onclick="' + clearJs + '"') : "disabled";
+  var body = has ? escHtml(logsText) : ('<span style="color:#6e7681;font-style:italic;">' + escHtml(emptyLabel || "-- No recent log entries --") + '</span>');
+  return '<div class="cc-inspect-box"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;"><span class="cc-inspect-lbl" style="margin-bottom:0;">' + escHtml(title) + '</span><div style="display:flex;align-items:center;gap:6px;"><button type="button" class="cc-btn" style="' + dlSty + '" ' + dlAttr + '>Download Log</button><button type="button" class="cc-btn" style="' + btnSty + '" ' + btnAttr + '>Clear Log</button></div></div><pre class="cc-inspect-pre" style="min-height:54px;">' + body + '</pre></div>';
+}
+function clearNtpDiagLog() {
+  var rid = "n" + (Date.now() % 1000000);
+  var d = document.getElementById("hltNtpDiagDrawer");
+  if (d) { var pre = d.querySelectorAll(".cc-inspect-pre"); if (pre.length > 1) pre[1].textContent = "Clearing log..."; }
+  if (typeof pokeRouter === "function") pokeRouter("start_cc_ntp_clear_" + rid);
+  setTimeout(function() { toggleNtpDiag(true); }, 650);
+}
+function clearQsvcDiagLog(svc, label) {
+  var rid = "q" + (Date.now() % 1000000);
+  if (typeof pokeRouter === "function") pokeRouter("start_cc_h_qclr_" + svc + "_" + rid);
+  setTimeout(function() { openQuickSvcDiag(svc, label, true); }, 650);
+}
+function ccFilterAddonLogs(name, raw) {
+  if (!raw) return "";
+  var cut = "";
+  try { cut = localStorage.getItem("cc_adn_lcut_" + name) || ""; } catch (e) {}
+  if (!cut) return raw;
+  var lines = String(raw).split("\n");
+  var idx = lines.lastIndexOf(cut);
+  if (idx === -1) return raw;
+  return lines.slice(idx + 1).join("\n").trim();
+}
+function ccClearAddonLog(name) {
+  var list = window._ccAddonList || [];
+  for (var i = 0; i < list.length; i++) {
+    if (list[i].name === name && list[i].log) {
+      var lines = String(list[i].log).split("\n");
+      var last = lines[lines.length - 1] || "";
+      try { if (last) localStorage.setItem("cc_adn_lcut_" + name, last); } catch (e) {}
+      break;
+    }
+  }
+  window._ccActiveAddon = "";
+  ccOpenInspect(name);
 }
 function loadHealth() {
+    if (typeof loadNtpStatus === 'function') loadNtpStatus();
     fetch('/user/cc_health_data.json?_=' + Date.now())
         .then(function(r) { return r.json(); })
         .then(function(h) {
       window._hltUpdatedTs = 'Last Updated: ' + (h.updated || h.timestamp || 'Unknown');
-      if (activeMainTab === 'HEALTH') { var lu=document.getElementById('lastUpdated'); if(lu) lu.innerText = window._hltUpdatedTs; }
+      if ((activeMainTab === 'HEALTH' || activeMainTab === 'SCRIPTS')) { var lu=document.getElementById('lastUpdated'); if(lu) lu.innerText = window._hltUpdatedTs; }
             var a = h.axe || {};
             var e = h.et8 || {};
             var elAxe = document.getElementById('hltAxeBox');
@@ -1526,7 +2289,7 @@ function loadHealth() {
                 for (var si = 0; si < sats.length; si++) {
                     var sn = sats[si];
                     var skey = sn.key || ('sat' + (si + 1));
-                    cardsHtml += '<div class="cc-sat-card" style="flex:1;min-width:240px;background:var(--cc-card);border:1px solid #56656c;border-radius:8px;padding:10px;display:flex;flex-direction:column;">' + buildNodeCardHtml(sn, sn.name || ('Node ' + (si + 2)), skey) + '</div>';
+                    cardsHtml += '<div class="cc-sat-card" style="flex:1;min-width:280px;background:var(--cc-card);border:1px solid #48545a;border-top:3px solid var(--cc-et8);border-radius:10px;padding:14px;display:flex;flex-direction:column;box-shadow:0 4px 12px rgba(0,0,0,0.28);">' + buildNodeCardHtml(sn, sn.name || ('Node ' + (si + 2)), skey) + '</div>';
                 }
                 satWrap.innerHTML = cardsHtml;
             }
@@ -1556,6 +2319,8 @@ function loadHealth() {
             if (crCnt) crCnt.innerText = window.lastHealthCrons.length;
             var crList = document.getElementById('hltCronList');
             if (crList) crList.innerText = window.lastHealthCrons.join('\n') || 'No active cron jobs.';
+  if (h.qsvc) ccSyncQuickDots(h.qsvc); else ccSyncQuickDots(null);
+  if (h.addons) { for (var _ai=0; _ai<h.addons.length; _ai++) window._ccAddonsMap[h.addons[_ai].name] = h.addons[_ai]; }
   var adBox = document.getElementById('hltAddons');
   if (adBox && h.addons) {
     var act = [], inst = [];
@@ -1569,7 +2334,7 @@ function loadHealth() {
       var tip = (ad.name + ': ' + ad.status + (ad.info ? ' — ' + ad.info : '')).replace(/"/g, '&quot;');
       var dotHtml = showStatus ? '<span style="width:7px;height:7px;border-radius:50%;background:' + dot + ';display:inline-block;"></span>' : '';
       var st = showStatus ? ' <span class="' + cls + '">' + ad.status + '</span>' : '';
-      return '<span title="' + tip + '" style="display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:11.5px;background:rgba(22,59,66,0.65);border:1px solid #2b6772;color:var(--cc-text);">' + dotHtml + ad.name + st + '</span>';
+      return '<span class="cc-addon-click" data-addon="' + escHtml(ad.name) + '" onclick="ccOpenInspect(this)" title="' + tip + '" style="display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;font-size:11.5px;background:rgba(22,59,66,0.65);border:1px solid #2b6772;color:var(--cc-text);">' + dotHtml + ad.name + st + '</span>';
     };
     var hOut = '';
     if (act.length) hOut += '<div style="display:flex;align-items:flex-start;gap:6px;width:100%;"><span style="font-size:12.5px;font-weight:700;color:#ffffff;min-width:74px;padding-top:4px;">Services:</span><div style="display:flex;flex-wrap:wrap;gap:6px;flex:1;">' + act.map(function(x){ return mkPill(x, true); }).join('') + '</div></div>';
@@ -1578,34 +2343,43 @@ function loadHealth() {
   }
             window.lastHealthScripts = h.scripts || [];
             parkInlineDrawer(document.getElementById('scriptEditorBox'), 'inlineScriptTr');
-window.renderHltRows=function(list){var scBody=document.getElementById('hltScriptRows');if(!scBody||!list)return;var sHtml='',hIdx=(typeof sortHltIdx==="function"?sortHltIdx(list):list.map(function(_,i){return i;}));for(var _jj=0;_jj<hIdx.length;_jj++){var j=hIdx[_jj];var sc=list[j];
+window.renderHltRows=function(list){var scBody=document.getElementById('hltScriptRows');var usBody=document.getElementById('hltUserScriptRows');var usCntEl=document.getElementById('hltUserScrCnt');var scrCntEl=document.getElementById('hltScrCnt');if(!scBody||!list)return;var sHtml='',uHtml='',uCnt=0,hIdx=(typeof sortHltIdx==="function"?sortHltIdx(list):list.map(function(_,i){return i;}));for(var _jj=0;_jj<hIdx.length;_jj++){var j=hIdx[_jj];var sc=list[j];
                     var synCls = (sc.syntax === 'OK') ? 'rssi-good' : 'rssi-bad';
                     var axeHdr = document.querySelector('#hltAxeBox strong');
                     var et8Hdr = document.querySelector('#hltEt8Box strong');
-                    var priLbl = (axeHdr && axeHdr.innerText) ? axeHdr.innerText.trim() : ((h.axe && h.axe.name) || 'Primary');
-                    var secLbl = (et8Hdr && et8Hdr.innerText) ? et8Hdr.innerText.trim() : ((h.et8 && h.et8.name) || 'Satellite');
+                    var priLbl = (axeHdr && axeHdr.innerText) ? axeHdr.innerText.trim() : ((window.lastHealthObj && window.lastHealthObj.axe && window.lastHealthObj.axe.name) || 'Primary');
+                    var secLbl = (et8Hdr && et8Hdr.innerText) ? et8Hdr.innerText.trim() : ((window.lastHealthObj && window.lastHealthObj.et8 && window.lastHealthObj.et8.name) || 'Satellite');
                     var nBadge = (sc.node !== 'axe') ? ('<span class="badge b-et8" style="margin-right:4px;">' + (sc.node_name || secLbl) + '</span>') : ('<span class="badge b-axe" style="margin-right:4px;">' + priLbl + '</span>');
-                    var modeBadge = nBadge + (sc.editable ? '<span class="badge b-iot">Editable</span>' : '<span class="badge b-axe">Hook</span>');
+                    var isUserSc = !!sc.user_script;
+                    var modeBadge = nBadge + (isUserSc ? '' : (sc.editable ? '<span class="badge b-iot">Addon</span>' : '<span class="badge b-axe">Hook</span>'));
                     var actBtn = sc.editable ? 'View / Edit' : 'Inspect';
-                    sHtml += '<tr id="scrRow_' + j + '" onclick="openScript(' + j + ',' + sc.editable + ');"><td><strong>' + escHtml(sc.name) +
-                        '</strong><br><span style="color:#c2ccd0;font-size:10px;">' +
+                    var rowHtml = '<tr id="scrRow_' + j + '" onclick="openScript(' + j + ',' + sc.editable + ');"><td><strong>' + escHtml(sc.name) +
+                        '</strong><br><span style="color:#c2ccd0;font-size:11px;">' +
                         sc.path + ' &bull; ' + sc.info + '</span></td>' +
                         '<td>' + modeBadge + ' <span class="' + synCls +
-                        '" style="font-size:10px;margin-left:4px;">' +
+                        '" style="font-size:11px;margin-left:4px;">' +
                         sc.syntax + '</span></td><td><span class="cc-act-pill">' +
                         actBtn + '</span></td></tr>';
+                    if (isUserSc && usBody) { uHtml += rowHtml; uCnt++; }
+                    else { sHtml += rowHtml; }
                 }
+                if (usCntEl) usCntEl.innerText = '(' + uCnt + ')';
+                if (scrCntEl) scrCntEl.innerText = '(' + (list.length - uCnt) + ')';
+                if (usBody) usBody.innerHTML = uHtml || '<tr><td colspan="3" style="text-align:center;color:#c2ccd0;">No custom user scripts found yet &mdash; click + New Script above to create one.</td></tr>';
                 scBody.innerHTML = sHtml ||
                     '<tr><td colspan="3" style="text-align:center;color:#c2ccd0;">' +
-                    'No scripts found.</td></tr>';
-            }
+                    'No system hooks or addon scripts found.</td></tr>';
+            };
         renderHltRows(window.lastHealthScripts);
         window.lastHealthConfigs = h.configs || [];
         if (typeof renderHltConfigs === 'function') renderHltConfigs(window.lastHealthConfigs);
+        var cfCnt = document.getElementById("hltCfgCnt"); if (cfCnt) cfCnt.innerText = "(" + window.lastHealthConfigs.length + ")";
+        if (typeof renderHltLogs === "function") renderHltLogs(h.logs || []);
+        if (typeof initSclSections === "function") initSclSections();
         });
 }
 function buildRebootPill(nodeKey) {
-    return '<button type="button" style="background:rgba(248,81,73,0.14);color:#ff7b72;border:1px solid #da3633;border-radius:999px;padding:3px 12px;font-size:10px;font-weight:600;letter-spacing:0.3px;cursor:pointer;" onclick="nodeAction(\'' + nodeKey + '_reboot\',\'Reboot\');">Reboot</button>';
+    return '<button type="button" style="background:rgba(248,81,73,0.14);color:#ff7b72;border:1px solid #da3633;border-radius:999px;padding:3px 12px;font-size:11px;font-weight:600;letter-spacing:0.3px;cursor:pointer;" onclick="nodeAction(\'' + nodeKey + '_reboot\',\'Reboot\');">Reboot</button>';
 }
 function buildNodePills(nodeKey, radios) {
     var list = radios || [];
@@ -1625,6 +2399,54 @@ function nodeAction(act, label) {
     if (st) st.innerText = 'Running ' + (label || act) + '...';
     pokeRouter('start_cc_h_node_' + act).finally(function() {
         setTimeout(function() { loadHealth(); if (st) { st.innerText = (label || act) + ' completed.'; clearTimeout(window._hltMsgTmr); window._hltMsgTmr = setTimeout(function(){ if(st) st.innerText = ''; }, 3000); } }, 3500);
+    });
+}
+function rescanScriptsNow(btn) {
+  var orig = btn ? btn.innerText : 'Rescan Scripts';
+  if (typeof lockBtnW === 'function') lockBtnW(btn);
+  if (btn) { btn.disabled = true; btn.innerText = 'Rescanning...'; }
+  if (typeof window.ccLockScope === 'function') window.ccLockScope('#tabScripts', true, btn);
+  var prevHltTs = window._hltUpdatedTs || '';
+  pokeRouter('start_cc_h_refresh').finally(function() {
+    var tries = 0, tmr = setInterval(function() {
+      tries++; loadHealth();
+      if ((window._hltUpdatedTs && window._hltUpdatedTs !== prevHltTs) || tries >= 16) {
+        clearInterval(tmr);
+        if (typeof window.ccLockScope === 'function') window.ccLockScope('#tabScripts', false);
+        if (btn) { btn.innerText = 'Updated!'; setTimeout(function(){ btn.disabled = false; btn.innerText = orig; }, 1400); }
+      }
+    }, 600);
+  });
+}
+function landHealthOnce() {
+  if (window._hltLandBusy) return;
+  window._hltLandBusy = true;
+  fetch('/user/cc_health_data.json?t=' + Date.now(), {cache: 'no-store'})
+    .then(function(r){ return r.ok ? r.json() : null; })
+    .catch(function(){ return null; })
+    .then(function(oldH) {
+      var prevUpd = (oldH && (oldH.updated || oldH.timestamp)) || '';
+      if (oldH) loadHealth();
+      var lu = document.getElementById('lastUpdated');
+      if (lu && prevUpd) lu.innerText = 'Last Updated: ' + prevUpd + ' (refreshing...)';
+      if (typeof pokeRouter === 'function') pokeRouter('start_cc_h_refresh');
+      var tries = 0;
+      var tmr = setInterval(function() {
+        tries++;
+        fetch('/user/cc_health_data.json?t=' + Date.now(), {cache: 'no-store'})
+          .then(function(r){ return r.ok ? r.json() : null; })
+          .then(function(newH) {
+            var curUpd = (newH && (newH.updated || newH.timestamp)) || '';
+            if ((curUpd && curUpd !== prevUpd) || tries >= 16) {
+              clearInterval(tmr);
+              window._hltLandBusy = false;
+              loadHealth();
+            }
+          })
+          .catch(function() {
+            if (tries >= 16) { clearInterval(tmr); window._hltLandBusy = false; loadHealth(); }
+          });
+      }, 500);
     });
 }
 function refreshHealthNow() {
@@ -1651,8 +2473,14 @@ function runSvcRestart(svc, label) {
     setTimeout(function() { loadHealth(); if (st) { st.innerText = label + ' restarted.'; clearTimeout(window._hltMsgTmr); window._hltMsgTmr = setTimeout(function(){ if(st) st.innerText = ''; }, 3000); } }, 2200);
 }
 function toggleCronDrawer() {
+    if (typeof ccCloseInspect === 'function') ccCloseInspect();
     var box = document.getElementById('hltCronBox');
-    if (box) box.style.display = (box.style.display === 'none') ? 'block' : 'none';
+    var cp = document.querySelector('button.cc-cron-pill');
+    if (!box) return;
+    var opening = (box.style.display === 'none' || !box.style.display);
+    if (opening && typeof ccCloseQsvcDiag === 'function') ccCloseQsvcDiag();
+    box.style.display = opening ? 'block' : 'none';
+    if (cp) cp.classList.toggle('cc-active-pill', opening);
 }
 function populateBackupDropdown(spath, nodeKey) {
     var sel = document.getElementById('selBackupRestore');
@@ -1722,18 +2550,19 @@ function dlSingleScript(idx, e) {
   var fn = (sc.node && sc.node !== 'axe' ? (sc.node + '_') : '') + (sc.name || sc.path.split('/').pop() || 'script.sh');
   if (typeof idx !== 'number' && ta && ta.value && currentEditPath === sc.path) {
     var a0 = document.createElement('a'); a0.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(ta.value);
-    a0.download = fn; a0.click(); return;
+        var d0 = fn.lastIndexOf('.'), fn0 = (d0 > 0) ? (fn.slice(0, d0) + '-' + ccExportStamp() + fn.slice(d0)) : (fn + '-' + ccExportStamp() + '.txt'); a0.download = fn0; a0.click(); return;
   }
   fetch('/user/cc_scripts_cache.json?t=' + Date.now(), {cache: 'no-store'}).then(function(r){ return r.json(); }).then(function(c){
     var b64 = c && c.files ? c.files[key] : null;
     if (typeof b64 !== 'string') { alert('Script not cached yet. Click Refresh Now first.'); return; }
     var txt = b64 ? atob(b64) : '';
-    var a = document.createElement('a'); a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(txt);
-    a.download = fn; a.click();
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], {type: 'text/plain;charset=utf-8'}));
+        var d1 = fn.lastIndexOf('.'), fn1 = (d1 > 0) ? (fn.slice(0, d1) + '-' + ccExportStamp() + fn.slice(d1)) : (fn + '-' + ccExportStamp() + '.txt'); a.download = fn1; a.click();
   }).catch(function(){});
 }
 function dlAllScriptsBundle() {
   var btn = document.getElementById('btnDlAllScripts');
+  lockBtnW(btn);
   if (btn) btn.innerText = 'Packing...';
   fetch('/user/cc_scripts_cache.json?t=' + Date.now(), {cache: 'no-store'}).then(function(r){ return r.json(); }).then(function(c){
     if (btn) btn.innerText = 'Download All (.txt)';
@@ -1748,7 +2577,7 @@ function dlAllScriptsBundle() {
       out.push(txt);
     }
     var a = document.createElement('a'); a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(out.join('\n'));
-    a.download = 'router-scripts-bundle.txt'; a.click();
+        a.download = 'ccMerlin-scripts-bundle-' + ccExportStamp() + '.txt'; a.click();
   }).catch(function(){ if (btn) btn.innerText = 'Download All (.txt)'; });
 }
 function promptNewScript() {
@@ -1771,7 +2600,7 @@ function openConfig(idx) {
   mountInlineDrawer(document.getElementById('cfgRow_' + idx), box, 'inlineScriptTr', 3);
   var nTag = (currentEditNode !== 'axe') ? '[' + (cf.node_name || secRouterName || 'Satellite') + '] ' : '[' + priRouterName + '] ';
   if (ttl) ttl.innerText = nTag + 'Editing Config: ' + cf.path;
-  if (ta) { ta.value = 'Loading ' + cf.path + '...'; ta.readOnly = false; }
+  if (ta) { ta.value = 'Loading ' + cf.path + '...'; ta.readOnly = false; ta.disabled = false; }
   if (sBtn) sBtn.style.display = 'inline-block'; if (uBtn) uBtn.style.display = 'none'; if (cBox) cBox.style.display = 'none'; if (msg) msg.innerText = '';
   populateBackupDropdown(cf.path, currentEditNode);
   fetch('/user/cc_scripts_cache.json?_' + Date.now()).then(function(r){ return r.json(); }).then(function(c){
@@ -1799,6 +2628,100 @@ function describeConfig(cf) {
   if (n.indexOf('smb') !== -1) return 'Samba / USB Network File Share Config';
   return 'Custom Router / Addon Configuration File';
 }
+window._hltLogsList = [];
+function applySclSecState(k, open) {
+  var b = document.getElementById("sclBody_" + k);
+  var a = document.getElementById("sclArr_" + k);
+  if (b) b.style.display = open ? "block" : "none";
+  if (a) a.innerHTML = open ? "&#9660; Collapse" : "&#9654; Expand";
+}
+function initSclSections() {
+  var keys = ["scr", "cfg", "log"];
+  for (var i = 0; i < keys.length; i++) {
+    var k = keys[i], isOpen = false;
+    try { isOpen = (localStorage.getItem("cc_scl_open_" + k) === "1"); } catch (e) {}
+    applySclSecState(k, isOpen);
+  }
+}
+function toggleSclSec(k) {
+  var b = document.getElementById('sclBody_' + k);
+  var a = document.getElementById('sclArr_' + k);
+  if (!b) return;
+  var open = (b.style.display === 'none' || !b.style.display);
+  b.style.display = open ? 'block' : 'none';
+  if (a) a.innerHTML = open ? "&#9660; Collapse" : "&#9654; Expand";
+  try { localStorage.setItem("cc_scl_open_" + k, open ? "1" : "0"); } catch (e) {}
+}
+function renderHltLogs(list) {
+  window._hltLogsList = list || [];
+  var cnt = document.getElementById("hltLogCnt");
+  if (cnt) cnt.innerText = "(" + window._hltLogsList.length + ")";
+  var tb = document.getElementById("hltLogRows");
+  if (!tb) return;
+  tb.innerHTML = "";
+  if (!window._hltLogsList.length) {
+    var tr0 = document.createElement("tr");
+    var td0 = document.createElement("td");
+    td0.colSpan = 3;
+    td0.style.cssText = "text-align:center;color:#c2ccd0;padding:12px;";
+    td0.innerText = "No addon or custom script log files found.";
+    tr0.appendChild(td0);
+    tb.appendChild(tr0);
+    return;
+  }
+  for (var j = 0; j < window._hltLogsList.length; j++) {
+    (function(idx, lg) {
+      var tr = document.createElement("tr");
+      tr.id = "logRow_" + idx;
+      tr.onclick = function() { openLogViewer(idx); };
+      var td1 = document.createElement("td");
+      var stN = document.createElement("strong");
+      stN.style.fontSize = "14px";
+      stN.innerText = lg.name || "";
+      var br1 = document.createElement("br");
+      var spP = document.createElement("span");
+      spP.style.cssText = "color:#c2ccd0;font-size:11px;";
+      spP.innerText = (lg.path || "") + " \u2022 " + (lg.info || "");
+      td1.appendChild(stN); td1.appendChild(br1); td1.appendChild(spP);
+
+      var td2 = document.createElement("td");
+      var spN = document.createElement("span");
+      spN.className = (lg.node !== "axe") ? "badge b-et8" : "badge b-axe";
+      spN.style.marginRight = "4px";
+      spN.innerText = lg.node_name || priRouterName;
+      
+      td2.appendChild(spN); 
+
+      var td3 = document.createElement("td");
+      td3.style.textAlign = "right";
+      var spB = document.createElement("span");
+      spB.className = "cc-act-pill";
+      spB.innerText = "View";
+      td3.appendChild(spB);
+
+      tr.appendChild(td1); tr.appendChild(td2); tr.appendChild(td3);
+      tb.appendChild(tr);
+    })(j, window._hltLogsList[j]);
+  }
+}
+function openLogViewer(idx) {
+  var lg = (window._hltLogsList || [])[idx];
+  if (!lg) return;
+  if (currentEditIdx === (2000 + idx) && document.getElementById("inlineScriptTr")) { closeScriptEditor(); return; }
+  currentEditIdx = 2000 + idx; currentEditNode = lg.node || "axe"; currentEditPath = lg.path; currentEditEditable = false;
+  var box = document.getElementById("scriptEditorBox"), ttl = document.getElementById("scriptEditorTitle"), ta = document.getElementById("scriptEditorArea");
+  var sBtn = document.getElementById("btnSaveScript"), uBtn = document.getElementById("btnUnlockHook"), cBox = document.getElementById("hookCautionBox"), msg = document.getElementById("scriptSaveMsg");
+  mountInlineDrawer(document.getElementById("logRow_" + idx), box, "inlineScriptTr", 3);
+  if (ttl) ttl.innerText = "[" + (lg.node_name || priRouterName) + "] Viewing Log: " + lg.path;
+  if (ta) { ta.value = "Loading " + lg.path + "..."; ta.readOnly = true; ta.disabled = true; }
+  if (sBtn) sBtn.style.display = "none"; if (uBtn) uBtn.style.display = "none"; if (cBox) cBox.style.display = "none"; if (msg) msg.innerText = "";
+  populateBackupDropdown("", "");
+  fetch("/user/cc_scripts_cache.json?_" + Date.now()).then(function(r){ return r.json(); }).then(function(c){
+    var b64 = (c && c.files) ? c.files[currentEditNode + ":" + lg.path] : null;
+    if (typeof b64 === "string" && ta) { try { ta.value = b64 ? atob(b64) : "# (Empty log)"; } catch(ex){ ta.value = "Decode error"; } }
+    else if (ta) ta.value = "Log not in cache yet — tap Rescan Scripts and try again.";
+  });
+}
 function renderHltConfigs(list) {
   var tb = document.getElementById('hltConfigRows'); if (!tb) return;
   var h = '';
@@ -1806,7 +2729,7 @@ function renderHltConfigs(list) {
     var cf = list[j];
     var nBadge = (cf.node !== 'axe') ? ('<span class="badge b-et8" style="margin-right:4px;">' + (cf.node_name || secRouterName || 'Node') + '</span>') : ('<span class="badge b-axe" style="margin-right:4px;">' + priRouterName + '</span>');
     var desc = describeConfig(cf);
-    h += '<tr id="cfgRow_' + j + '" onclick="openConfig(' + j + ');"><td><strong style="font-size:14px;">' + escHtml(cf.name) + '</strong><br><span style="color:#79c0ff;font-size:11px;">' + desc + '</span><br><span style="color:#c2ccd0;font-size:10px;">' + cf.path + ' &bull; ' + cf.info + '</span></td><td>' + nBadge + '<span class="badge b-reg">Config</span></td><td style="text-align:right;"><span class="cc-act-pill">View / Edit</span></td></tr>';
+    h += '<tr id="cfgRow_' + j + '" onclick="openConfig(' + j + ');"><td><strong style="font-size:14px;">' + escHtml(cf.name) + '</strong><br><span style="color:#79c0ff;font-size:11px;">' + desc + '</span><br><span style="color:#c2ccd0;font-size:11px;">' + cf.path + ' &bull; ' + cf.info + '</span></td><td>' + nBadge + '</td><td style="text-align:right;"><span class="cc-act-pill">View / Edit</span></td></tr>';
   }
   tb.innerHTML = h || '<tr><td colspan="3" style="text-align:center;color:#c2ccd0;">No custom config files found in /jffs/configs/.</td></tr>';
 }
@@ -1827,7 +2750,7 @@ function openScript(idx, editable) {
     mountInlineDrawer(document.getElementById('scrRow_' + idx), box, 'inlineScriptTr', 3);
     var nTag = (currentEditNode !== 'axe') ? '[' + (secRouterName || 'Satellite') + '] ' : '[' + priRouterName + '] ';
     if (ttl) ttl.innerText = nTag + (editable ? 'Editing: ' : 'Viewing (Read-Only): ') + spath;
-    if (ta) { ta.value = 'Loading ' + spath + '...'; ta.readOnly = !editable; }
+    if (ta) { ta.value = 'Loading ' + spath + '...'; ta.readOnly = !editable; ta.disabled = !editable; }
     if (sBtn) sBtn.style.display = editable ? 'inline-block' : 'none';
     if (uBtn) uBtn.style.display = editable ? 'none' : 'inline-block';
     if (cBox) cBox.style.display = editable ? 'none' : 'block';
@@ -1856,7 +2779,7 @@ function unlockHookEdit() {
     var ttl = document.getElementById('scriptEditorTitle');
     var sBtn = document.getElementById('btnSaveScript');
     var uBtn = document.getElementById('btnUnlockHook');
-    if (ta) ta.readOnly = false;
+    if (ta) { ta.readOnly = false; ta.disabled = false; }
     if (ttl) ttl.innerText = 'Editing (Shared Hook): ' + currentEditPath;
     if (sBtn) sBtn.style.display = 'inline-block';
     if (uBtn) uBtn.style.display = 'none';
@@ -1870,43 +2793,95 @@ function saveScriptNow() {
     if (!confirm('Save changes to ' + currentEditPath + '?\n(Auto-backup & sh -n syntax check will run first.)')) return;
     var ta = document.getElementById('scriptEditorArea');
     var msg = document.getElementById('scriptSaveMsg');
-    var b64 = btoa(ta.value);
-    var rid = 'r' + currentEditIdx;
-    if (msg) msg.innerText = 'Uploading & running syntax check...';
-    var chunks = [];
-    for (var i = 0; i < b64.length; i += 32) chunks.push(b64.slice(i, i + 32));
-    var p = Promise.resolve();
-    chunks.forEach(function(c) {
-        p = p.then(function() {
-            return pokeRouter('start_cc_h_chunk_' + rid + '_' + c);
-        });
-    });
-    p.then(function() {
-        return pokeRouter('start_cc_h_save_' + rid + '_' + currentEditIdx);
-    });
-    var tries = 0;
-    var tmr = setInterval(function() {
-        tries++;
-        fetch('/user/cc_script_io.json?_=' + Date.now())
-            .then(function(r) { return r.json(); })
-            .then(function(res) {
-                if (res && res.req === rid) {
-                    clearInterval(tmr);
-                    if (msg) {
-                        msg.style.color = res.ok ? '#56d364' : '#ff7b72';
-                        msg.innerText = res.msg || '';
+    var sBtn = document.getElementById('btnSaveScript');
+    var raw = String(ta.value || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    var utf8 = unescape(encodeURIComponent(raw)), hex = '';
+    for (var hi = 0; hi < utf8.length; hi++) hex += ('0' + utf8.charCodeAt(hi).toString(16)).slice(-2);
+    var rid = 'r' + (Date.now() % 10000);
+    if (sBtn) { lockBtnW(sBtn); sBtn.disabled = true; sBtn.innerText = 'Saving...'; }
+    var chunks = new Array();
+    for (var i = 0; i < hex.length; i += 32) chunks.push(hex.slice(i, i + 32));
+    if (!chunks.length) chunks.push('');
+    function startPollResult() {
+        if (msg) { msg.style.color = '#e3b341'; msg.innerText = 'Validating syntax (sh -n) & writing backup...'; }
+        var tries = 0;
+        var tmr = setInterval(function() {
+            tries++;
+            fetch('/user/cc_script_io.json?_=' + Date.now(), {cache:'no-store'})
+                .then(function(r) { return r.ok ? r.json() : null; })
+                .then(function(res) {
+                    if (res && res.req === rid) {
+                        clearInterval(tmr);
+                        if (sBtn) {
+                            sBtn.disabled = false;
+                            sBtn.innerText = res.ok ? 'Saved!' : 'Backup & Save Script';
+                            if (res.ok) setTimeout(function(){ if (sBtn) sBtn.innerText = 'Backup & Save Script'; }, 2200);
+                        }
+                        if (msg) {
+                            msg.style.color = res.ok ? '#56d364' : '#ff7b72';
+                            msg.innerText = res.msg || '';
+                        }
+                        if (res.ok) setTimeout(loadHealth, 1500);
+                    } else if (tries >= 60) {
+                        clearInterval(tmr);
+                        if (sBtn) { sBtn.disabled = false; sBtn.innerText = 'Backup & Save Script'; }
+                        if (msg) { msg.style.color = '#ff7b72'; msg.innerText = 'Timed out waiting for save response.'; }
                     }
-                    if (res.ok) loadHealth();
-                } else if (tries >= 25) {
-                    clearInterval(tmr);
-                    if (msg) msg.innerText = 'Timed out waiting for save response.';
-                }
+                }).catch(function(){});
+        }, 500);
+    }
+    (function sendChk(idx) {
+        if (idx < chunks.length) {
+            if (msg) { msg.style.color = '#e3b341'; msg.innerText = 'Uploading chunk ' + (idx + 1) + ' / ' + chunks.length + '...'; }
+            pokeRouter('start_cc_h_chunk_' + rid + '_' + idx + '_' + chunks[idx]).finally(function() {
+                setTimeout(function(){ sendChk(idx + 1); }, 65);
             });
-    }, 400);
+        } else {
+            setTimeout(function() {
+                pokeRouter('start_cc_h_save_' + rid + '_' + currentEditIdx + '_' + chunks.length);
+                startPollResult();
+            }, 240);
+        }
+    })(0);
 }
 </script>
-<style id="cc3dPillStyle"> .cc-nav-tab,.filter-btn,.band-btn,.cc-btn.refresh,#tabSettings button,#tabSettings .cc-btn,#tabDev button,#tabDev .cc-btn { background-image:linear-gradient(to bottom,rgba(255,255,255,0.16) 0%,rgba(0,0,0,0.30) 100%) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,0.22),0 1px 3px rgba(0,0,0,0.48) !important; text-shadow:0 -1px 0 rgba(0,0,0,0.6) !important; border-color:rgba(255,255,255,0.24) !important; } .cc-nav-tab:hover,.filter-btn:hover,.band-btn:hover,.cc-btn.refresh:hover,#tabSettings button:hover,#tabSettings .cc-btn:hover,#tabDev button:hover,#tabDev .cc-btn:hover { background-image:linear-gradient(to bottom,rgba(255,255,255,0.24) 0%,rgba(0,0,0,0.22) 100%) !important; } .cc-nav-tab.active,.filter-btn.active,.band-btn.active,#tabSettings button.active,#tabSettings .cc-btn.active { background-image:linear-gradient(to bottom,rgba(255,255,255,0.26) 0%,rgba(0,0,0,0.24) 100%) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,0.32),0 1px 6px rgba(0,0,0,0.52) !important; } #hltScriptRows td:first-child strong { font-size: 14px !important; } </style>
-</head>
+<style id="ccBtnWidthLock">
+.cc-btn,.filter-btn,.band-btn,.cc-svc-pill,.cc-cron-pill,.cc-act-pill,.cc-nav-tab,#tabHealth button,#tabScripts button:not([style*="none"]),#tabSettings button,#tabSched button,#tabWol button,#tabDev button{
+  display:inline-flex !important;align-items:center !important;justify-content:center !important;text-align:center !important;box-sizing:border-box !important;white-space:nowrap !important;font-variant-numeric:tabular-nums !important;overflow:hidden !important;
+}
+#btnSaveScript[style*="none"],#btnRestoreBak[style*="none"],#btnDeleteBak[style*="none"],#btnUnlockHook[style*="none"]{display:none !important;}
+#btnRefresh{width:124px !important;min-width:124px !important;max-width:124px !important;}
+#btnRescanScripts{width:138px !important;min-width:138px !important;max-width:138px !important;}
+#btnDlAllScripts{width:154px !important;min-width:154px !important;max-width:154px !important;}
+#btnTsToggle{width:158px !important;min-width:158px !important;max-width:158px !important;}
+#btnTsTimeFmt{width:172px !important;min-width:172px !important;max-width:172px !important;}
+#btnTsSync{width:160px !important;min-width:160px !important;max-width:160px !important;}
+.cc-ts-kick-btn{width:66px !important;min-width:66px !important;max-width:66px !important;padding:4px 6px !important;font-size:11.5px !important;}
+#btnWolWakeAll{width:138px !important;min-width:138px !important;max-width:138px !important;}
+#wolBtnSave{width:90px !important;min-width:90px !important;max-width:90px !important;}
+#wolBtnDelSel{min-width:164px !important;}
+#btnBlockToggle{min-width:152px !important;}
+#btnCopyDbg{width:116px !important;min-width:116px !important;max-width:116px !important;}
+.cc-copy-key-btn{width:84px !important;min-width:84px !important;max-width:84px !important;}
+#btnDevBundle{width:236px !important;min-width:236px !important;max-width:236px !important;}
+#btnDevTar{width:100% !important;min-width:0 !important;max-width:100% !important;white-space:nowrap;padding:7px 10px !important;font-size:12.5px !important;text-align:center;}
+#btnDevUsTar{width:100% !important;min-width:0 !important;max-width:100% !important;white-space:nowrap;padding:7px 10px !important;font-size:12.5px !important;text-align:center;}
+</style>
+<style id="cc3dPillStyle">
+.cc-nav-tab,.filter-btn,.band-btn,.cc-btn.refresh,#tabSettings button,#tabSettings .cc-btn,#tabSched button,#tabSched .cc-btn,#tabDev button,#tabDev .cc-btn,#tabWol button,#tabWol .cc-btn,#tabModules button,#tabModules .cc-btn,#tabEmail button,#tabEmail .cc-btn,#tabAdminLock button,#tabAdminLock .cc-btn,#tabNetwork button,#tabNetwork .cc-btn,#tabPortal button,#tabPortal .cc-btn,#tabHealth .cc-btn,#tabHealth .cc-cron-pill,.cc-inspect-head .filter-btn,#tabScripts button,#tabScripts .cc-btn,.cc-act-pill { background-image:linear-gradient(to bottom,rgba(255,255,255,0.16) 0%,rgba(0,0,0,0.30) 100%) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,0.22),0 1px 3px rgba(0,0,0,0.48) !important; text-shadow:0 -1px 0 rgba(0,0,0,0.6) !important; border-color:rgba(255,255,255,0.24) !important; }
+.cc-nav-tab:hover,.filter-btn:hover,.band-btn:hover,.cc-btn.refresh:hover,#tabSettings button:hover,#tabSettings .cc-btn:hover,#tabSched button:hover,#tabSched .cc-btn:hover,#tabDev button:hover,#tabDev .cc-btn:hover,#tabWol button:hover,#tabWol .cc-btn:hover,#tabModules button:hover,#tabModules .cc-btn:hover,#tabEmail button:hover,#tabEmail .cc-btn:hover,#tabAdminLock button:hover,#tabAdminLock .cc-btn:hover,#tabNetwork button:hover,#tabNetwork .cc-btn:hover,#tabPortal button:hover,#tabPortal .cc-btn:hover,#tabHealth .cc-btn:hover,#tabHealth .cc-cron-pill:hover,.cc-inspect-head .filter-btn:hover,#tabScripts button:hover,#tabScripts .cc-btn:hover,.cc-act-pill:hover { background-image:linear-gradient(to bottom,rgba(255,255,255,0.24) 0%,rgba(0,0,0,0.22) 100%) !important; }
+.cc-nav-tab.active,.filter-btn.active,.band-btn.active,#tabSettings button.active,#tabSettings .cc-btn.active { background-image:linear-gradient(to bottom,rgba(255,255,255,0.26) 0%,rgba(0,0,0,0.24) 100%) !important; box-shadow:inset 0 1px 0 rgba(255,255,255,0.32),0 1px 6px rgba(0,0,0,0.52) !important; }
+#tabScripts button,#tabScripts .cc-btn,.cc-act-pill { font-weight:600 !important; } #hltScriptRows td:first-child strong { font-size: 14px !important; } </style>
+<style id="ccSymWrapStyle">
+.cc-wrap{width:760px !important;max-width:760px !important;padding:8px 6px 14px 6px !important;margin:0 auto !important;box-sizing:border-box !important;}
+#tabDevices > div{border-radius:10px !important;overflow:hidden !important;margin-bottom:12px !important;}
+.cc-header,.cc-nav-bar,.cc-table-box,#tabHealth,#tabDevices,#tabNetwork,#tabPortal,#tabWol,#tabAdminLock,#tabSched,#tabScripts,#tabEmail,#tabModules,#tabSettings,#tabDev{width:748px !important;max-width:748px !important;margin-left:auto !important;margin-right:auto !important;box-sizing:border-box !important;}
+#ccHistScroll,#tsLogBox,#scriptEditorArea,#diagOutput,#ccDebugBox,.cc-inspect-pre,#tabWol div[style*="overflow-y:auto"]{scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:#566368 #1b2226;}
+#ccHistScroll::-webkit-scrollbar,#tsLogBox::-webkit-scrollbar,#scriptEditorArea::-webkit-scrollbar,#diagOutput::-webkit-scrollbar,#ccDebugBox::-webkit-scrollbar,.cc-inspect-pre::-webkit-scrollbar,#tabWol div[style*="overflow-y:auto"]::-webkit-scrollbar{width:6px;height:6px;}
+#ccHistScroll::-webkit-scrollbar-track,#tsLogBox::-webkit-scrollbar-track,#scriptEditorArea::-webkit-scrollbar-track,#diagOutput::-webkit-scrollbar-track,#ccDebugBox::-webkit-scrollbar-track,.cc-inspect-pre::-webkit-scrollbar-track,#tabWol div[style*="overflow-y:auto"]::-webkit-scrollbar-track{background:#1b2226;border-radius:999px;}
+#ccHistScroll::-webkit-scrollbar-thumb,#tsLogBox::-webkit-scrollbar-thumb,#scriptEditorArea::-webkit-scrollbar-thumb,#diagOutput::-webkit-scrollbar-thumb,#ccDebugBox::-webkit-scrollbar-thumb,.cc-inspect-pre::-webkit-scrollbar-thumb,#tabWol div[style*="overflow-y:auto"]::-webkit-scrollbar-thumb{background:#566368;border-radius:999px;}
+</style>
+<style id="ccPreNavHide">.cc-nav-bar{visibility:hidden !important;min-height:44px !important;}</style></head>
 <body onload="initial();" class="bg">
 <div id="TopBanner"></div>
 <div id="Loading" class="popup_bg"></div>
@@ -1926,14 +2901,37 @@ function saveScriptNow() {
 <tr>
 <td align="left" valign="top" bgcolor="#444f53" style="background:#444f53;">
 <div class="cc-wrap">
-  <div class="cc-header">
-    <div>
-            <div style="display:inline-block;vertical-align:middle;color:#e6edf3 !important;" class="cc-title" id="ccMainTitle">Router Command Center &mdash; Diagnostics, Health &amp; Script Control</div> <span id="ccVerBadge" style="display:inline-block;margin-left:8px;padding:3px 11px;border-radius:999px;font-size:12.5px;font-weight:700;vertical-align:middle;background:rgba(88,166,255,0.15);border:1px solid rgba(88,166,255,0.45);color:#ffffff;">v1.1.1</span>
-      <div class="cc-sub" id="lastUpdated" style="font-size:12.5px !important;margin-top:3px;">Loading live telemetry...</div>
+  <div class="cc-header" style="position:relative;overflow:hidden;padding:14px 16px !important;">
+    <svg viewBox="0 0 760 110" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;">
+      <defs><linearGradient id="ccHdrGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" style="stop-color:var(--cc-accent);stop-opacity:0.22"/>
+        <stop offset="100%" style="stop-color:var(--cc-accent);stop-opacity:0.03"/>
+      </linearGradient></defs>
+      <path d="M0,74 C190,26 360,108 560,54 C650,30 715,44 760,34 L760,110 L0,110 Z" fill="url(#ccHdrGrad)"/>
+      <path d="M0,88 C210,112 410,32 610,76 C685,92 730,82 760,74" fill="none" stroke="var(--cc-accent)" stroke-opacity="0.28" stroke-width="1.6"/>
+    </svg>
+    <div style="position:relative;z-index:1;width:100%;">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;width:100%;">
+      <div>
+        <div style="display:inline-block;vertical-align:middle;color:#e6edf3 !important;" class="cc-title" id="ccMainTitle" style="font-size:15.5px !important;white-space:nowrap;">ccMerlin &mdash; Single-Node Command Center &mdash; Telemetry, Health, Security &amp; Scripts</div>
+        <div class="cc-sub" id="lastUpdated" style="font-size:12.5px !important;margin-top:3px;">Loading live telemetry...</div>
+      </div>
+      <span id="ccVerBadge" style="flex-shrink:0;display:inline-block;padding:4px 12px;border-radius:999px;font-size:12.5px;font-weight:700;background:rgba(88,166,255,0.15);border:1px solid rgba(88,166,255,0.45);color:#ffffff;white-space:nowrap;">v1.2.0</span>
     </div>
-        <div style="display:flex;gap:14px;align-items:center;width:100%;margin-top:8px;">
-            <button type="button" id="btnRefresh" class="cc-btn refresh" style="border-radius:999px;padding:6px 16px;font-weight:600;" onclick="triggerRefresh();">Refresh Now</button><span id="hltStatusMsg" style="margin-left:10px;"></span><span id="arPill" style="display:inline-flex;align-items:center;gap:8px;"><input type="checkbox" id="chkAutoRef" onchange="updateAutoRef();" style="color-scheme:dark;accent-color:var(--cc-accent);width:16px;height:16px;cursor:pointer;margin:0;"><label for="chkAutoRef" style="font-size:13px;color:var(--cc-text);cursor:pointer;">Auto-Refresh</label><select id="selAutoSec" onchange="updateAutoRef();" style="background:#161b22;color:var(--cc-text);border:1px solid #444d56;border-radius:999px;padding:3px 10px;font-size:13px;outline:none;"><option value="10">10s</option><option value="15">15s</option><option value="30" selected>30s</option><option value="60">60s</option></select></span>
-        </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:14px;gap:12px;flex-wrap:wrap;">
+      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap;">
+        <button type="button" id="btnRefresh" class="cc-btn refresh" style="border-radius:999px;padding:6px 16px;font-weight:600;" onclick="triggerRefresh();">Refresh Now</button><span id="arPill" style="display:inline-flex;align-items:center;gap:8px;"><input type="checkbox" id="chkAutoRef" onchange="updateAutoRef();" style="color-scheme:dark;accent-color:var(--cc-accent);width:16px;height:16px;cursor:pointer;margin:0;"><label for="chkAutoRef" style="font-size:13px;color:var(--cc-text);cursor:pointer;">Auto-Refresh</label><select id="selAutoSec" onchange="updateAutoRef();" style="background:#2d333b !important;color:#f0f6fc !important;border:1px solid #566368 !important;color-scheme:dark;cursor:pointer;border-radius:999px;padding:3px 10px;font-size:13px;outline:none;"><option value="10">10s</option><option value="15">15s</option><option value="30" selected>30s</option><option value="60">60s</option></select></span>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;margin-left:auto;">
+    <span style="position:absolute;right:0;top:44%;transform:translateY(-50%);font-size:11px;color:var(--cc-subtext);opacity:0.9;white-space:nowrap;z-index:2;">by: <strong style="color:var(--cc-text);font-weight:600;">WARPXI</strong> &bull; <em>Fully Developed with AI</em></span>
+      <div style="display:flex;gap:8px;align-items:center;margin-left:auto;">
+                <!--DEVONLY_START--><button type="button" id="mainTabDevTools" class="cc-nav-tab" style="height:28px;line-height:1;padding:0 14px;font-size:12.5px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;" onclick="switchMainTab('DEV');">Dev</button><!--DEVONLY_END-->
+                <button type="button" id="mainTabSet" class="cc-nav-tab" style="height:28px;line-height:1;padding:0 14px;font-size:12.5px;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;" onclick="switchMainTab('SETTINGS');">Settings</button>
+      </div>
+      </div>
+    </div>
+  </div>
+    </div>
   </div>
     <div id="ccColorModal" style="display:none;background:var(--cc-card);border:1px solid var(--cc-accent);border-radius:8px;padding:12px;margin-bottom:12px;">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
@@ -1963,38 +2961,129 @@ function saveScriptNow() {
             <label style="display:flex;align-items:center;gap:6px;"><input type="color" id="cp_text" value="#e6edf3" oninput="updateCcColor('--cc-text',this.value)"> Primary Text</label>
         </div>
     </div>
-    <div class="cc-nav-bar" style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
-        <button type="button" id="mainTabDev" class="cc-nav-tab active" onclick="switchMainTab('DEVICES');">Wi-Fi &amp; LAN Devices</button>
-        <button type="button" id="mainTabHlt" class="cc-nav-tab" onclick="switchMainTab('HEALTH');">Scripts &amp; Health</button>
-    <button type="button" id="mainTabWol" class="cc-nav-tab" onclick="switchMainTab('WOL')">VPN Wake on LAN</button>
-<button type="button" id="mainTabSet" class="cc-nav-tab" onclick="switchMainTab('SETTINGS');">Settings</button>
-<!--DEVONLY_START--><button type="button" id="mainTabDevTools" class="cc-nav-tab" onclick="switchMainTab('DEV');">Dev</button><!--DEVONLY_END-->
+    <div class="cc-nav-bar" style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;">
+        <button type="button" id="mainTabHlt" class="cc-nav-tab active" style="padding:8px 14px !important;" onclick="switchMainTab('HEALTH');">Health</button>
+        <button type="button" id="mainTabDev" style="padding:8px 14px !important;" class="cc-nav-tab" onclick="switchMainTab('DEVICES');">Wi-Fi &amp; LAN Devices</button>
+    <button type="button" id="mainTabWol" style="padding:8px 14px !important;" class="cc-nav-tab" onclick="switchMainTab('WOL')">VPN Wake on LAN</button>
+      <button type="button" id="mainTabSched" style="padding:8px 14px !important;" class="cc-nav-tab" onclick="switchMainTab('SCHED');">Time Scheduling</button>
+        <button type="button" id="mainTabScr" class="cc-nav-tab" style="padding:8px 14px !important;" onclick="switchMainTab('SCRIPTS');">Scripts &amp; Configs</button>
     </div>
+<div id="tabSched" style="display:none;padding-top:4px;">
+  <div class="wol-card">
+    <div class="wol-hdr" style="border-left-color:#38bdf8;padding:14px 16px;margin-bottom:14px;display:block;">
+      <div>
+        <strong style="color:var(--cc-text);font-size:15px;">Dynamic Time Scheduling &amp; Active Session Flusher</strong>
+        <div style="color:var(--cc-subtext);font-size:14px;margin-top:5px;line-height:1.5;">Stock Parental Controls only blocks <em>new</em> connections &mdash; meaning active games, video streams, and voice calls stay connected right through a block window. This flusher immediately severs existing IPv4/IPv6 conntrack &amp; hardware-accelerated sessions the moment a block begins.</div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
+        <a href="/ParentalControl.asp" class="cc-btn" style="text-decoration:none;padding:7px 14px;font-size:13px;border-color:#38bdf8;color:#38bdf8;">Parental Controls &rarr;</a>
+        <button type="button" id="btnTsToggle" class="cc-btn" style="padding:7px 14px;font-size:13px;" onclick="toggleTimeSched()">Flusher: Loading...</button>
+        <button type="button" id="btnTsTimeFmt" class="cc-btn" style="padding:7px 14px;font-size:13px;" onclick="toggleTsTimeFmt()">Time: 12-Hr (AM/PM)</button>
+        <button type="button" id="btnTsSync" class="cc-btn refresh" style="padding:7px 14px;font-size:13px;" onclick="syncTimeSched()">Sync &amp; Check Now</button>
+      </div>
+    </div>
+
+    <div style="background:rgba(56,189,248,0.06);border:1px solid rgba(56,189,248,0.24);border-radius:8px;padding:12px 15px;margin-bottom:12px;font-size:14px;color:var(--cc-subtext);line-height:1.55;">
+      <strong style="color:#38bdf8;">Setup Note:</strong> Add devices, edit blocked hours, or toggle rules On/Off in Asuswrt-Merlin's native <strong>Parental Controls &rarr; Time Scheduling</strong> page. <strong>ccMerlin</strong> syncs your list automatically and stops kicking any device turned Off.
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px;">
+      <div style="background:rgba(255,255,255,0.03);border:1px solid #30363d;border-top:2px solid #3fb950;border-radius:8px;padding:11px 13px;font-size:13.5px;color:var(--cc-subtext);line-height:1.5;">
+        <div style="color:#3fb950;font-weight:700;font-size:14px;margin-bottom:4px;">Flusher Toggle</div>
+        <div style="font-size:14px;line-height:1.55;"><strong>Enabled:</strong> Immediately severs open IPv4/IPv6 sessions (games, streams, calls) when a block starts.<br><strong>Disabled:</strong> Stock Time Scheduling stays active (blocking <em>new</em> connections), without dropping already-open sessions.</div>
+      </div>
+      <div style="background:rgba(255,255,255,0.03);border:1px solid #30363d;border-top:2px solid #38bdf8;border-radius:8px;padding:11px 13px;font-size:13.5px;color:var(--cc-subtext);line-height:1.5;">
+        <div style="color:#38bdf8;font-weight:700;font-size:14px;margin-bottom:4px;">Sync &amp; Check Now</div>
+        <div style="font-size:14px;line-height:1.55;">Refreshes live status on this page &mdash; immediately re-reading Parental Controls NVRAM rules, re-evaluating active block windows, and updating the device table &amp; log.</div>
+      </div>
+      <div style="background:rgba(255,255,255,0.03);border:1px solid #30363d;border-top:2px solid #d29922;border-radius:8px;padding:11px 13px;font-size:13.5px;color:var(--cc-subtext);line-height:1.5;">
+        <div style="color:#e3b341;font-weight:700;font-size:14px;margin-bottom:4px;">Kick Now (Per-Device)</div>
+        <div style="font-size:14px;line-height:1.55;">Manually drops all currently established IPv4/IPv6 conntrack &amp; hardware-offloaded sessions for that specific device on demand, then refreshes the log.</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px;">
+      <div style="background:linear-gradient(180deg,rgba(56,189,248,0.05),rgba(0,0,0,0.25));border:1px solid #30363d;border-left:3px solid #38bdf8;border-radius:8px;padding:10px 14px;">
+        <div style="color:#38bdf8;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;padding-bottom:5px;border-bottom:1px solid rgba(56,189,248,0.18);">Parental Controls Config</div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
+          <div>
+            <div style="color:var(--cc-subtext);font-size:11.5px;font-weight:600;text-transform:uppercase;">Master Switch</div>
+            <div id="tsKpiMaster" style="font-size:17px;font-weight:bold;margin-top:3px;color:var(--cc-text);">--</div>
+          </div>
+          <div>
+            <div style="color:var(--cc-subtext);font-size:11.5px;font-weight:600;text-transform:uppercase;">Scheduled Devices</div>
+            <div id="tsKpiTotal" style="font-size:18px;font-weight:bold;margin-top:3px;color:var(--cc-accent);">0</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="background:linear-gradient(180deg,rgba(255,255,255,0.03),rgba(0,0,0,0.25));border:1px solid #30363d;border-left:3px solid #3fb950;border-radius:8px;padding:10px 14px;">
+        <div style="color:#e6edf3;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px;padding-bottom:5px;border-bottom:1px solid rgba(255,255,255,0.1);">Live Enforcement Status</div>
+        <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;">
+          <div>
+            <div style="color:var(--cc-subtext);font-size:11.5px;font-weight:600;text-transform:uppercase;">Currently Blocked</div>
+            <div id="tsKpiBlocked" style="font-size:18px;font-weight:bold;margin-top:3px;color:#f85149;">0</div>
+          </div>
+          <div>
+            <div style="color:var(--cc-subtext);font-size:11.5px;font-weight:600;text-transform:uppercase;">Allowed / Open</div>
+            <div id="tsKpiAllowed" style="font-size:18px;font-weight:bold;margin-top:3px;color:#3fb950;">0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="background:rgba(0,0,0,0.28);border:1px solid #30363d;border-left:3px solid #58a6ff;border-radius:6px 6px 0 0;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;">
+      <strong style="color:var(--cc-text);font-size:13.5px;letter-spacing:0.2px;">Monitored Parental Controls Devices</strong>
+      <span style="color:var(--cc-subtext);font-size:12px;">Synced from Parental Controls - &quot;Time Scheduling&quot;</span>
+    </div>
+    <div style="overflow-x:auto;border:1px solid #30363d;border-top:none;border-radius:0 0 8px 8px;background:rgba(0,0,0,0.12);">
+<table style="width:100%;border-collapse:collapse;font-size:12.5px;">
+<thead><tr style="background:rgba(255,255,255,0.05);border-bottom:1px solid #3d444d;color:#e6edf3;text-align:left;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.4px;">
+<th style="padding:8px 8px;">Device</th><th style="padding:8px 8px;">IP / MAC</th><th style="padding:8px 8px;">Blocked Schedule Window</th><th style="padding:8px 8px;">Rule</th><th style="padding:8px 8px;">Live State</th><th style="padding:8px 8px;text-align:right;">Action</th>
+</tr></thead>
+        <tbody id="tsDevTbody">
+          <tr><td colspan="7" style="padding:16px;text-align:center;color:var(--cc-subtext);font-size:14px;">Loading Time Scheduling devices...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="wol-card">
+    <div class="wol-hdr" style="border-left-color:#e3b341;padding:10px 14px;margin-bottom:12px;">
+      <div>
+        <strong style="color:var(--cc-text);font-size:14.5px;">Kick &amp; Schedule Enforcement Log</strong>
+        <span id="tsUpdatedLbl" style="color:var(--cc-subtext);font-size:12.5px;margin-left:10px;"></span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;"><button type="button" class="cc-btn" style="padding:5px 13px;font-size:12.5px;border-color:#388bfd;color:#79c0ff;" onclick="dlTimeSchedLog()">Download Log</button><button type="button" class="cc-btn" style="padding:5px 13px;font-size:12.5px;background:rgba(248,81,73,0.18);color:#ff7b72;border:1px solid rgba(248,81,73,0.4);" onclick="clearTimeSchedLog()">Clear Log</button></div>
+    </div>
+    <pre id="tsLogBox" style="background:#0d1117;border:1px solid #30363d;border-radius:6px;padding:12px 14px;font-family:Consolas,monospace;font-size:13px;line-height:1.55;color:#c9d1d9;max-height:240px;overflow-y:auto;margin:0;white-space:pre-wrap;">No kick or block transitions logged yet.</pre>
+  </div>
+</div>
 <div id="tabWol" style="display:none;padding-top:4px;">
   <style>
-    #tabWol .wol-card{background:var(--cc-card);border:1px solid #30363d;border-radius:10px;padding:16px;margin-bottom:16px;}
-    #tabWol .wol-hdr{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;padding:8px 14px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-left:3px solid #94a3b8;}
-    #tabWol .wol-title{font-size:15px;font-weight:700;color:#ffffff !important;letter-spacing:0.2px;}
+    #tabWol .wol-card,#tabSched .wol-card{background:var(--cc-card);border:1px solid #30363d;border-radius:10px;padding:16px;margin-bottom:16px;}
+    #tabWol .wol-hdr,#tabSched .wol-hdr{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;padding:8px 14px;border-radius:8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-left:3px solid #94a3b8;}
+    #tabWol .wol-title,#tabSched .wol-title{font-size:15px;font-weight:700;color:#ffffff !important;letter-spacing:0.2px;}
     #tabWol .wol-field{background:#2d333b !important;color:#f0f6fc !important;border:1px solid #484f58 !important;border-radius:6px;padding:7px 10px;font-size:12px;outline:none;}
     #tabWol .wol-field:focus{border-color:var(--cc-accent);}
-    #tabWol table.cc-table th,#tabWol table.cc-table td{padding:9px 10px;vertical-align:middle;}#wolSavedRows tr.wol-main td{border-top:none!important;border-bottom:none!important;}#wolSavedRows tr.wol-sub td{border-top:none!important;border-bottom:1px solid #30363d!important;}
+    #tabWol table.cc-table th,#tabWol table.cc-table td{padding:9px 10px;vertical-align:middle;}#wolSavedRows tr.wol-main td{border-top:none!important;border-bottom:none!important;padding-top:12px!important;}#wolSavedRows tr.wol-sub td{border-top:none!important;border-bottom:2px solid #5c6970!important;padding-bottom:12px!important;}#wolSavedRows tr.wol-sub:last-child td{border-bottom:none!important;}
   </style>
   <div class="wol-card">
-    <div class="wol-hdr">
-      <div>
+    <div class="wol-hdr" data-cc-sec="wol_wd" data-mb="10px" style="cursor:pointer;user-select:none;" onclick="toggleCcSec('wol_wd',event)">
+      <div style="display:flex;align-items:center;flex-wrap:wrap;gap:10px;">
         <span class="wol-title">VPN Wake on LAN (socat) &amp; Watchdog</span>
-        <span id="wolUpdated" style="font-size:13px;color:var(--cc-text);margin-left:10px;">Loading...</span>
+        <span id="wolUpdated" style="font-size:13px;color:var(--cc-text);">Loading...</span>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <span class="cc-sec-hint" style="font-size:11.5px;color:var(--cc-subtext);white-space:nowrap;flex-shrink:0;">&#9660; Collapse</span>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
       <button type="button" class="cc-btn" onclick="wolAction('start_cc_w_watchdog','Starting UDP:9 listeners...')">Restart Watchdog</button>
       <button type="button" class="cc-btn" style="background:rgba(248,81,73,0.18);border-color:rgba(248,81,73,0.45);color:#ff7b72;" onclick="wolAction('start_cc_w_stop','Stopping UDP:9 listeners...')">Stop Watchdog</button>
-      </div>
     </div>
     <div id="wolListeners" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12px;"></div>
   <div id="wolWatchdogGuide" style="margin-top:10px;padding:10px 12px;border-radius:8px;background:rgba(56,139,253,0.08);border:1px solid rgba(56,139,253,0.3);font-size:13px;color:var(--cc-text);line-height:1.55;">
-    <div style="font-weight:700;color:#ffffff;font-size:14.5px;display:inline-block;padding-bottom:3px;border-bottom:1px solid rgba(255,255,255,0.45);margin-bottom:4px;">Why socat Listeners &amp; the Watchdog Are Needed</div>
-    <div style="color:var(--cc-text);margin-bottom:6px;"><b>Why socat Listeners Are Required Over VPN:</b> Standard Wake-on-LAN relies on Layer-2 MAC broadcasts (<code>255.255.255.255</code>), which Layer-3 VPN tunnels (WireGuard, OpenVPN, IPsec) block by design. Binding <code>socat</code> ("Socket CAT", a lightweight network relay daemon) listeners to <code>UDP:9</code> on your router LAN and VPN tunnel interfaces catches your routed magic packet and re-injects it directly onto your local network.</div>
-    <div style="color:var(--cc-text);"><b>Why the Watchdog Is Needed:</b> While <code>socat</code> listeners stay up on their own after a clean boot, router network events&mdash;such as restarting VPN servers, WAN/firewall reloads, or cold-boot VPN interface timing races&mdash;can drop or orphan a bound socket. The lightweight background watchdog verifies all listeners in RAM and automatically restarts any missing socket.</div>
+    <div style="font-weight:700;color:#ffffff;font-size:14.5px;display:inline-block;padding-bottom:3px;border-bottom:1px solid rgba(255,255,255,0.45);margin-bottom:4px;">Overview</div>
+    <div style="color:var(--cc-text);margin-bottom:6px;"><b>Layer-3 VPN Relay:</b> Standard Wake-on-LAN relies on Layer-2 MAC broadcasts (<code>255.255.255.255</code>), which Layer-3 VPN tunnels (WireGuard, OpenVPN, IPsec) block by design. Binding <code>socat</code> ("Socket CAT", a lightweight network relay daemon) listeners to <code>UDP:9</code> on your router LAN and VPN tunnel interfaces catches your routed magic packet and re-injects it directly onto your local network.</div>
+    <div style="color:var(--cc-text);"><b>Background Watchdog:</b> While <code>socat</code> listeners stay up on their own after a clean boot, router network events&mdash;such as restarting VPN servers, WAN/firewall reloads, or cold-boot VPN interface timing races&mdash;can drop or orphan a bound socket. The lightweight background watchdog verifies all listeners in RAM and automatically restarts any missing socket.</div>
     <div style="margin-top:9px;padding-top:9px;border-top:1px solid rgba(56,139,253,0.25);display:flex;flex-wrap:wrap;align-items:center;gap:10px;">
       <label for="wolWdInterval" style="font-weight:700;color:#ffffff;">Watchdog Check Interval:</label>
       <select id="wolWdInterval" class="wol-field" style="padding:5px 10px;border-radius:6px;color:#ffffff;border:1px solid #30363d;font-size:12.5px;" onchange="wolSetInterval(this.value)">
@@ -2011,30 +3100,30 @@ function saveScriptNow() {
       <div style="font-weight:700;color:#ffffff;font-size:14.5px;display:inline-block;padding-bottom:3px;border-bottom:1px solid rgba(255,255,255,0.45);margin-bottom:4px;">VPN Wake-on-LAN App Setup (WireGuard, OpenVPN &amp; IPsec)</div>
       <div>VPN tunnels do not forward standard <code style="background:#0d1117;padding:1px 5px;border-radius:4px;">255.255.255.255</code> broadcasts. In your phone/PC Wake-on-LAN app (e.g. HTTP Shortcuts, WolOn, Wake Me Up), configure:</div>
       <ul style="margin:5px 0 0 18px;padding:0;color:var(--cc-subtext);">
-        <li><b style="color:var(--cc-text);">Destination / Broadcast IP:</b> Set to your router LAN IP (<code id="wolGuideRouterIp" style="color:#56d364;background:#0d1117;padding:1px 5px;border-radius:4px;">192.168.50.1</code>) &mdash; <code style="background:#0d1117;padding:1px 5px;border-radius:4px;">ccMerlin</code> intercepts the packet and rebroadcasts it to <code id="wolGuideBcast" style="color:#56d364;background:#0d1117;padding:1px 5px;border-radius:4px;">192.168.50.255</code>.</li>
+        <li><b style="color:var(--cc-text);">Destination / Broadcast IP:</b> Set to your router LAN IP (<code id="wolGuideRouterIp" style="color:#56d364;background:#0d1117;padding:1px 5px;border-radius:4px;">Router LAN IP</code>) &mdash; <code style="background:#0d1117;padding:1px 5px;border-radius:4px;">ccMerlin</code> intercepts the packet and rebroadcasts it to <code id="wolGuideBcast" style="color:#56d364;background:#0d1117;padding:1px 5px;border-radius:4px;">Subnet Broadcast</code>.</li>
         <li><b style="color:var(--cc-text);">UDP Port:</b> <code style="background:#0d1117;padding:1px 5px;border-radius:4px;">9</code> &nbsp;|&nbsp; <b style="color:var(--cc-text);">Target MAC:</b> Your PC&apos;s physical NIC MAC address below.</li>
       </ul>
       <div style="margin-top:10px;padding-top:9px;border-top:1px solid rgba(56,139,253,0.25);font-size:13px;color:var(--cc-subtext);line-height:1.6;">
-        <div style="color:var(--cc-text);font-weight:700;margin-bottom:4px;">How It Works (Full VPN-to-LAN Pipeline):</div>
+        <div style="color:var(--cc-text);font-weight:700;margin-bottom:4px;">VPN-to-LAN Relay Pipeline:</div>
         <ol style="margin:0 0 0 18px;padding:0;">
           <li><b style="color:var(--cc-text);">socat UDP:9 Listeners:</b> Because VPN tunnels drop layer-2 broadcasts, <code>socat</code> daemons bind to UDP port 9 across your LAN bridge (<code>br0</code>) and VPN tunnel interfaces (<code>wgs+</code>, <code>tun2+</code>), supervised by the <code>ccMerlin</code> watchdog.</li>
-          <li><b style="color:var(--cc-text);">Packet Capture &amp; MAC Extraction:</b> When any remote VPN device (such as a phone, laptop, or handheld) sends a Wake-on-LAN magic packet to <code>192.168.50.1:9</code>, <code>socat</code> captures the 102-byte payload and passes it to <code>cc-vpn_wol.sh</code> to parse the target 6-byte MAC address.</li>
-          <li><b style="color:var(--cc-text);">Layer-2 &amp; Subnet Broadcast Relay:</b> <code>cc-vpn_wol.sh</code> immediately fires a raw layer-2 magic frame via <code>ether-wake -i br0</code> and relays a directed UDP:9 packet to your subnet broadcast (<code>192.168.50.255:9</code>), waking the target PC even after its ARP entry has expired.</li>
+          <li><b style="color:var(--cc-text);">Packet Capture &amp; MAC Extraction:</b> When any remote VPN device (such as a phone, laptop, or handheld) sends a Wake-on-LAN magic packet to <code>Router-LAN-IP:9</code>, <code>socat</code> captures the 102-byte payload and passes it to <code>cc-vpn_wol.sh</code> to parse the target 6-byte MAC address.</li>
+          <li><b style="color:var(--cc-text);">Layer-2 &amp; Subnet Broadcast Relay:</b> <code>cc-vpn_wol.sh</code> immediately fires a raw layer-2 magic frame via <code>ether-wake -i br0</code> and relays a directed UDP:9 packet to your subnet broadcast (<code>Subnet-Broadcast:9</code>), waking the target PC even after its ARP entry has expired.</li>
         </ol>
       </div>
     </div>
   </div>
   <div class="wol-card">
-      <div class="wol-hdr" style="margin-bottom:8px;">
+      <div class="wol-hdr" data-cc-sec="wol_dev" data-mb="8px" style="margin-bottom:8px;cursor:pointer;user-select:none;" onclick="toggleCcSec('wol_dev',event)">
       <span class="wol-title">Whitelisted socat Wake-on-LAN Devices</span>
-      <button type="button" class="cc-btn" id="btnWolWakeAll" style="background:#238636;padding:4px 12px;font-size:12px;" onclick="wolWakeAll(this)">Wake All</button>
+      <span style="display:inline-flex;align-items:center;gap:8px;flex-shrink:0;"><button type="button" class="cc-btn" id="btnWolWakeAll" style="background:#238636;min-width:86px;text-align:center;" onclick="wolWakeAll(this)">Wake All</button><span class="cc-sec-hint" style="font-size:11.5px;color:var(--cc-subtext);white-space:nowrap;">&#9660; Collapse</span></span>
     </div>
       <div style="font-size:12.5px;color:var(--cc-subtext);background:rgba(210,153,34,0.10);border-left:3px solid #d29922;padding:8px 12px;border-radius:6px;margin:0 0 12px 0;line-height:1.45;"><strong style="color:#e3b341;">NOTE:</strong> Only devices saved below are allowed to wake via the router&#39;s <strong style="color:var(--cc-text);">socat</strong> relay (VPN or LAN unicast to the router). Wakes sent from ASUS Network Tools or via local <code style="color:var(--cc-text);">255.255.255.255</code> broadcasts bypass the relay and cannot be blocked here.</div>
       <div style="margin:0 0 12px 0;padding:9px 12px;border-radius:8px;background:rgba(56,139,253,0.08);border:1px solid rgba(56,139,253,0.28);font-size:12.5px;color:var(--cc-text);line-height:1.5;"><div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;"><label for="wolPollInterval" style="font-weight:700;color:#ffffff;">Device Status Polling Rate:</label><select id="wolPollInterval" class="wol-field" style="padding:5px 10px;border-radius:6px;background:#2d333b !important;color:#f0f6fc !important;border:1px solid #484f58 !important;font-size:12.5px;color-scheme:dark;cursor:pointer;" onchange="wolSetPollRate(this.value)"><option value="3">Every 3 seconds (Fastest)</option><option value="5">Every 5 seconds (Fast)</option><option value="10" selected>Every 10 seconds (Default)</option><option value="15">Every 15 seconds (Balanced)</option><option value="30">Every 30 seconds (Light)</option><option value="0">On Tab Open Only (Manual)</option></select><span id="wolPollDemand" style="font-size:12.5px;color:var(--cc-accent);font-weight:600;">~0.02% CPU while this tab is open (0% in background)</span></div><div style="margin-top:5px;color:var(--cc-subtext);font-size:12px;">Controls how often your router pings saved devices below to update their <b>CONNECTED / OFFLINE</b> badge. Runs <b>only while this tab is open</b> (zero background load when viewing other tabs or closed).</div></div>
       <div style="margin:0 0 12px 0;padding:10px 12px;border-radius:8px;background:rgba(255,255,255,0.04);border:1px solid #30363d;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;"><span style="font-size:12.5px;font-weight:700;color:#ffffff;">Add Device to Whitelist:</span><label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--cc-subtext);cursor:pointer;user-select:none;" title="Wake-on-LAN rarely works reliably over Wi-Fi. Uncheck to include known wireless PCs/laptops in the dropdown."><input type="checkbox" id="wolHideWifi" checked style="accent-color:var(--cc-accent);color-scheme:dark;cursor:pointer;margin:0;" onchange="try{localStorage.setItem('cc_wol_hide_wifi',this.checked?'1':'0');}catch(e){}populateWolPcSelect();">Hide Known Wi-Fi Devices</label></div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
-          <div id="wolPcDdWrap" style="position:relative;width:235px;"><input type="hidden" id="wolPcSelect" value=""><button type="button" id="wolPcDdBtn" class="wol-field" style="width:100%;display:flex;justify-content:space-between;align-items:center;background:#2d333b !important;border:1px solid #484f58 !important;color:#f0f6fc !important;cursor:pointer;text-align:left;padding:7px 10px;" onclick="var m=document.getElementById('wolPcDdMenu');if(m)m.style.display=(m.style.display==='block'?'none':'block');"><span id="wolPcDdLbl" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Pick PC / Laptop...</span><span style="font-size:10px;color:#94a3b8;margin-left:6px;">&#9662;</span></button><div id="wolPcDdMenu" style="display:none;position:absolute;top:calc(100% + 4px);left:0;min-width:270px;max-height:255px;overflow-y:auto;background:#1c2128;border:1px solid #484f58;border-radius:8px;box-shadow:0 8px 22px rgba(0,0,0,0.65);z-index:99;"></div></div>
+          <div id="wolPcDdWrap" style="position:relative;width:235px;"><input type="hidden" id="wolPcSelect" value=""><button type="button" id="wolPcDdBtn" class="wol-field" style="width:100%;display:flex;justify-content:space-between;align-items:center;background:#2d333b !important;border:1px solid #484f58 !important;color:#f0f6fc !important;cursor:pointer;text-align:left;padding:7px 10px;" onclick="var m=document.getElementById('wolPcDdMenu');if(m)m.style.display=(m.style.display==='block'?'none':'block');"><span id="wolPcDdLbl" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Pick PC / Laptop...</span><span style="font-size:11px;color:#94a3b8;margin-left:6px;"></span></button><div id="wolPcDdMenu" style="display:none;position:absolute;top:calc(100% + 4px);left:0;min-width:270px;max-height:255px;overflow-y:auto;background:#1c2128;border:1px solid #484f58;border-radius:8px;box-shadow:0 8px 22px rgba(0,0,0,0.65);z-index:99;"></div></div>
           <input type="text" id="wolInMac" class="wol-field" placeholder="Manual MAC (AA:BB:CC:DD:EE:FF)" style="width:170px;" oninput="wolLookupMacName()" onkeydown="if(event.key==='Enter')wolSaveTarget()">
           <input type="text" id="wolInName" class="wol-field" placeholder="Device Name (auto-fills from MAC)" style="width:195px;opacity:0.55;cursor:not-allowed;" disabled oninput="this.dataset.autofilled=''" onkeydown="if(event.key==='Enter')wolSaveTarget()">
           <button type="button" id="wolBtnSave" class="cc-btn" style="background:#238636;padding:6px 14px;min-width:82px;display:inline-flex;align-items:center;justify-content:center;text-align:center;" onclick="wolSaveTarget()">Save</button>
@@ -2048,9 +3137,9 @@ function saveScriptNow() {
     </div>
   </div>
   <div class="wol-card">
-    <div class="wol-hdr">
+    <div class="wol-hdr" data-cc-sec="wol_hist" data-mb="10px" style="cursor:pointer;user-select:none;" onclick="toggleCcSec('wol_hist',event)">
       <span class="wol-title">VPN &amp; WebUI Wake History Log</span>
-      <div style="display:flex;align-items:center;gap:8px;"><span id="wolClearPill" style="display:none;align-items:center;padding:5px 13px;border-radius:999px;background:rgba(210,153,34,0.18);border:1px solid rgba(210,153,34,0.45);color:#e3b341;font-size:12.5px;font-weight:600;letter-spacing:0.2px;white-space:nowrap;">Clearing log...</span><button type="button" id="btnWolClearLog" class="cc-btn" style="background:rgba(248,81,73,0.2);color:#ff7b72;border:1px solid rgba(248,81,73,0.4);" onclick="wolClearHistory()">Clear Log</button></div>
+        <div style="display:flex;align-items:center;gap:8px;" onclick="event.stopPropagation();"><span id="wolClearPill" style="display:none;align-items:center;padding:5px 13px;border-radius:999px;background:rgba(210,153,34,0.18);border:1px solid rgba(210,153,34,0.45);color:#e3b341;font-size:12.5px;font-weight:600;letter-spacing:0.2px;white-space:nowrap;">Clearing log...</span><button type="button" id="btnWolDlLog" class="cc-btn" style="border-color:#388bfd;color:#79c0ff;" onclick="dlWolHistoryLog()">Download Log</button><button type="button" id="btnWolClearLog" class="cc-btn" style="background:rgba(248,81,73,0.2);color:#ff7b72;border:1px solid rgba(248,81,73,0.4);min-width:86px;text-align:center;" onclick="wolClearHistory()">Clear Log</button><span class="cc-sec-hint" style="font-size:11.5px;color:var(--cc-subtext);margin-left:8px;white-space:nowrap;" onclick="toggleCcSec('wol_hist',event)">&#9660; Collapse</span></div>
     </div>
     <div style="max-height:680px;overflow-y:auto;overflow-x:hidden;resize:vertical;border:1px solid rgba(255,255,255,0.08);border-radius:6px;">
       <table class="cc-table">
@@ -2069,13 +3158,29 @@ function wolHexStr(s) {
   return o;
 }
 function wolBadge(st) {
-  if (!window._wolVerified && (st === 'CONNECTED' || st === 'OFFLINE')) {
+  if (arguments[1] && !window._wolVerified && (st === 'CONNECTED' || st === 'OFFLINE')) {
     return '<span style="padding:3px 9px;border-radius:999px;background:rgba(148,163,184,0.18);color:#94a3b8;border:1px solid rgba(148,163,184,0.35);font-weight:700;font-size:11px;">CHECKING...</span>';
   }
   var ok = (st === 'ONLINE' || st === 'CONNECTED' || st === 'SUCCESS' || st === 'SENT' || st.indexOf('ACTIVE:') === 0);
   var c = (st === 'BYPASSED') ? 'rgba(210,153,34,0.18);color:#e3b341;border:1px solid rgba(210,153,34,0.45)' : (st === 'LOCAL') ? 'rgba(56,189,248,0.16);color:#7dd3fc;border:1px solid rgba(56,189,248,0.38)' : (ok ? 'rgba(63,185,80,0.18);color:#56d364;border:1px solid rgba(63,185,80,0.35)' : 'rgba(248,81,73,0.18);color:#ff7b72;border:1px solid rgba(248,81,73,0.35)');
   return '<span style="padding:4px 10px;border-radius:999px;background:' + c + ';font-weight:700;font-size:12px;">' + st + '</span>';
 }
+window._wolLiveStatusMap = {};
+window._wolMissCount = {};
+document.addEventListener('visibilitychange', function() {
+  if (!document.hidden && activeMainTab === 'WOL') {
+    window._wolVerified = false;
+    renderWolUI();
+    wolStartPoll();
+  }
+});
+window.addEventListener('pageshow', function() {
+  if (activeMainTab === 'WOL') {
+    window._wolVerified = false;
+    renderWolUI();
+    wolStartPoll();
+  }
+});
 window.wolPollTimer = null;
 function wolPollSaved() {
   if (activeMainTab !== 'WOL' || document.hidden) return;
@@ -2094,8 +3199,16 @@ function wolPollSaved() {
         var changed = !window._wolVerified;
         window._wolVerified = true;
         res.statuses.forEach(function(item){
+          var umac = (item.mac || "").toUpperCase();
+          var effSt = item.status;
+          if (effSt === "CONNECTED") { window._wolMissCount[umac] = 0; }
+          else if (window._wolLiveStatusMap[umac] === "CONNECTED" && (window._wolMissCount[umac] || 0) < 1) {
+            window._wolMissCount[umac] = (window._wolMissCount[umac] || 0) + 1;
+            effSt = "CONNECTED";
+          }
+          window._wolLiveStatusMap[umac] = effSt;
           (window.lastWolData.saved || []).forEach(function(s){
-            if (s.mac === item.mac && s.status !== item.status) { s.status = item.status; changed = true; }
+            if ((s.mac || "").toUpperCase() === umac && s.status !== effSt) { s.status = effSt; changed = true; }
           });
         });
         if (res.listeners && res.listeners.length > 0 && window.lastWolData.starting) { window.lastWolData.starting = false; changed = true; }
@@ -2162,7 +3275,8 @@ function wolSetPollRate(val) {
 }
 function wolStartPoll() {
   wolStopPoll(); wolPollSaved();
-  setTimeout(function(){ if(!window._wolVerified){ window._wolVerified=true; renderWolUI(); } }, 4000);
+  clearTimeout(window._wolVerifyGuard);
+  window._wolVerifyGuard = setTimeout(function(){ if(!window._wolVerified){ window._wolVerified=true; renderWolUI(); } }, 8500);
   var sec = wolGetPollSec();
   if (sec > 0) window.wolPollTimer = setInterval(wolPollSaved, sec * 1000);
 }
@@ -2192,11 +3306,12 @@ function wolUpdateDemandText(val) {
   el.textContent = map[String(val)] || map['15'];
 }
 function wolSetInterval(val) {
-  var _sel = document.getElementById('selWolInterval'); if (_sel) { _sel.disabled = true; setTimeout(function(){ _sel.disabled = false; }, 1500); }
-  window.wolIntervalLock = { val: String(val || '15'), exp: Date.now() + 5000 };
   var v = String(val || '15');
-  if (window.wolIntervalLock && window.wolIntervalLock.exp > Date.now()) { var _sl = document.getElementById('selWolInterval'); if (_sl) _sl.value = window.wolIntervalLock.val; } else {   window.wolSelectedInterval = v; }
+  window.wolSelectedInterval = v;
+  window.wolIntervalLock = { val: v, exp: Date.now() + 5000 };
+  var sl = document.getElementById('wolWdInterval'); if (sl) sl.value = v;
   wolUpdateDemandText(v);
+  window.wolSelectedInterval = String(v);
   if (window.lastWolData) window.lastWolData.wd_interval = Number(v);
   if (typeof pokeRouter === 'function') pokeRouter('start_cc_w_interval_' + v);
   wolSetToast('Watchdog interval set to ' + v + 's');
@@ -2222,10 +3337,12 @@ function wolClearHistory() {
         if (b) b.disabled = false;
         setTimeout(function() { if (p) p.style.display = 'none'; }, 2200);
       }
-    }).catch(function(){});
+      }).catch(function(){});
   }, 750);
 }
 function wolAction(cmd, msg) {
+  if (typeof window.ccLockScope === 'function') window.ccLockScope('#tabWol', true, document.activeElement);
+  setTimeout(function(){ if (typeof window.ccLockScope === 'function') window.ccLockScope('#tabWol', false); }, 2500);
   if (window.lastWolData) { if (cmd === 'start_cc_w_stop') { window.wolManualMode = 'stop'; renderWolUI(); } else if (cmd === 'start_cc_w_watchdog') { window.wolManualMode = 'start'; renderWolUI(); } }
   wolSetToast(msg || 'Working...');
   if (typeof pokeRouter === 'function') {
@@ -2293,6 +3410,8 @@ function wolWakeAll(btn) {
     if (btn) { var orig = btn.innerText; btn.innerText = sv.length ? 'All Online' : 'No Devices'; setTimeout(function(){ btn.innerText = orig; }, 1800); }
     return;
   }
+  var names = targets.map(function(s){ return s.name || s.mac; }).join(', ');
+  if (!confirm('Send Wake-on-LAN packet to ' + targets.length + ' offline device(s) now?\n\n' + names)) return;
   if (btn) { btn.disabled = true; btn.style.background = '#b58900'; }
   targets.forEach(function(s, idx) {
     setTimeout(function() {
@@ -2357,7 +3476,7 @@ function loadHistData() {
     window.lastHistKnown = j.known;
     if (window.lastWolData) window.lastWolData.known = j.known;
     renderWolUI();
-  }).catch(function(){});
+      }).catch(function(){});
 }
 function wolToggleHide(mac, hideOn) {
   var cm = wolCleanMac(mac);
@@ -2408,20 +3527,24 @@ function loadDevRules() {
         WOL_PC_DETECT_CONFIG.includeBrands = sp(j.wol_br);
         WOL_PC_DETECT_CONFIG.excludeKeywords = sp(j.wol_ex);
       }
-      var ids = {drIotKw:j.iot_kw, drIotSub:j.iot_sub, drIotSsid:j.iot_ssid, drWolKw:j.wol_kw, drWolBr:j.wol_br, drWolEx:j.wol_ex, drWolWait:j.wol_wait, drWolBlk:j.wol_blk, drNodeTo:j.node_to, drHltWarn:j.hlt_warn, drWolPollOpts:(j.wol_poll_opts||'3,5,10,15,30,0')};
+      var ids = {drIotKw:j.iot_kw, drIotSub:j.iot_sub, drIotSsid:j.iot_ssid, drWolKw:j.wol_kw, drWolBr:j.wol_br, drWolEx:j.wol_ex, drWolWait:j.wol_wait, drWolBlk:j.wol_blk, drWolAlr:(j.wol_alr!=null?j.wol_alr:5), drNodeTo:j.node_to, drHltWarn:j.hlt_warn, drWolPollOpts:(j.wol_poll_opts||'3,5,10,15,30,0'), drEmChkOpts:(j.em_chk_opts||'15,30,60,360'), drEmDefTemp:j.em_def_temp||85, drEmDefDisk:j.em_def_disk||85, drEmDefCd:j.em_def_cd||60,drStabRedMin:j.stab_red_min||10}; window.DEV_STAB_RED_MIN=Number(j.stab_red_min||10); window.EM_CHK_OPTS=String(j.em_chk_opts||'15,30,60,360').split(',').map(Number).filter(Boolean);
     if (j.wol_poll_opts) {
       var po = String(j.wol_poll_opts).split(',').map(function(x){return Number(x.trim());}).filter(function(x){return !isNaN(x)&&x>=0;});
       if (po.length) { window.WOL_POLL_OPTS = po; if (typeof wolBuildPollOptions==='function') wolBuildPollOptions(); }
     }
       for (var k in ids) { var el = document.getElementById(k); if (el && ids[k] !== undefined) el.value = ids[k]; }
       if (typeof populateWolPcSelect === 'function') populateWolPcSelect();
-    }).catch(function(){});
+      }).catch(function(){});
 }
 function saveDevRules(resetDef) {
   var g = function(id){ var el = document.getElementById(id); return el ? el.value.replace(/[|\r\n]/g, '').trim() : ''; };
-  var vals = [g('drIotKw'),g('drIotSub'),g('drIotSsid'),g('drWolKw'),g('drWolBr'),g('drWolEx'),g('drWolWait')||'45',g('drWolBlk')||'15',g('drNodeTo')||'5',g('drHltWarn')||'85',g('drWolPollOpts')||'3,5,10,15,30,0'];
+  var vals = [g('drIotKw'),g('drIotSub'),g('drIotSsid'),g('drWolKw'),g('drWolBr'),g('drWolEx'),g('drWolWait')||'45',g('drWolBlk')||'15',g('drNodeTo')||'5',g('drHltWarn')||'85',g('drWolPollOpts')||'3,5,10,15,30,0',g('drEmChkOpts')||'15,30,60,360',g('drEmDefTemp')||'85',g('drEmDefDisk')||'85',g('drEmDefCd')||'60','10',g('drWolAlr')||'5'];
   if (resetDef) {
-    vals = ['ring,camera,nest,roku,plug,lutron,smoke,bulb,cync,kasa,vizio,tcl,hub,bridge,echo,alexa,wemo,hue,sonos,wyze,arlo,blink,eufy,myq,honeywell,ecobee,roomba','192.168.52.*','','pc,laptop,desktop,macbook,imac,macmini,macstudio,nuc,workstation,rig,tower,book,mini,studio,gaming,gamer,htpc,linux,ubuntu,debian,windows,win10,win11','asus,rog,msi,gigabyte,aorus,asrock,evga,dell,alienware,xps,hp,omen,pavilion,envy,lenovo,thinkpad,ideapad,legion,acer,predator,nitro,apple,microsoft,surface,razer,corsair,nzxt,ibuypower,cyberpowerpc,origin,framework,system76,intel,amd,ryzen,minisforum,beelink','chromebook,rog ally,ally,steam deck,nas,synology,qnap,mybook,wdmycloud,mycloud,truenas,unraid,diskstation,tv,roku,appletv,shield,xbox,playstation,ps4,ps5,nintendo,printer,camera,ring,nest,echo,alexa,hub,bridge,lutron,hue,sonos,receiver,avr,iphone,ipad,galaxy,pixel,android,phone,tablet,watch,plug,bulb,thermostat,garage,doorbell,vacuum,roomba','45','15','5','85','3,5,10,15,30,0'];
+    vals = ['ring,camera,nest,roku,plug,lutron,smoke,bulb,cync,kasa,vizio,tcl,hub,bridge,echo,alexa,wemo,hue,sonos,wyze,arlo,blink,eufy,myq,honeywell,ecobee,roomba','192.168.52.*','',
+      'pc,laptop,desktop,macbook,imac,macmini,macstudio,nuc,workstation,rig,tower,book,mini,studio,gaming,gamer,htpc,linux,ubuntu,debian,windows,win10,win11',
+      'asus,rog,msi,gigabyte,aorus,asrock,evga,dell,alienware,xps,hp,omen,pavilion,envy,lenovo,thinkpad,ideapad,legion,acer,predator,nitro,apple,microsoft,surface,razer,corsair,nzxt,ibuypower,cyberpowerpc,origin,framework,system76,intel,amd,ryzen,minisforum,beelink',
+      'chromebook,rog ally,ally,steam deck,nas,synology,qnap,mybook,wdmycloud,mycloud,truenas,unraid,diskstation,tv,roku,appletv,shield,xbox,playstation,ps4,ps5,nintendo,printer,camera,ring,nest,echo,alexa,hub,bridge,lutron,hue,sonos,receiver,avr,iphone,ipad,galaxy,pixel,android,phone,tablet,watch,plug,bulb,thermostat,garage,doorbell,vacuum,roomba',
+      '45','15','5','85','3,5,10,15,30,0','15,30,60,360','85','85','60'];
   }
   var st = document.getElementById('drSaveMsg');
   if (st) { st.style.color = '#e3b341'; st.innerText = 'Saving...'; }
@@ -2439,8 +3562,9 @@ function loadWolData() {
       window._wolHoldUntil = 0;
       var now = Date.now(), pMap = window.wolPendingSaves || {}, have = {};
       (j.saved || []).forEach(function(s){ have[(s.mac||"").toUpperCase()] = true; delete pMap[(s.mac||"").toUpperCase()]; });
+      (j.saved || []).forEach(function(s){ var lm = window._wolLiveStatusMap && window._wolLiveStatusMap[(s.mac||"").toUpperCase()]; if (lm && s.status !== "WAKING...") s.status = lm; });
       Object.keys(pMap).forEach(function(k){ if (pMap[k].exp > now && !have[k]) { j.saved = j.saved || []; j.saved.push(pMap[k]); } else { delete pMap[k]; } });
-      var _firstLoad = !window.lastWolData; window._lastWolRaw = t; window.lastWolData = j; renderWolUI(); if (_firstLoad && activeMainTab === 'WOL') wolStartPoll();
+      var _firstLoad = !window.lastWolData; window._lastWolRaw = t; window.lastWolData = j; if (!window._devRulesLoaded) { window._devRulesLoaded = true; loadDevRules(); } renderWolUI(); if (_firstLoad && activeMainTab === 'WOL') wolStartPoll();
     })
     .catch(function() {});
   if (!window._wolJsonPoll) { window._wolJsonPoll = setInterval(function() { var el = document.getElementById('tabWol'); if (el && el.offsetParent !== null) loadWolData(); }, 800); }
@@ -2550,14 +3674,14 @@ function renderWolUI() {
     sTb.innerHTML = sv.length ? sv.map(function(s, idx) {
       var cm = wolCleanMac(s.mac), sn = (s.name || '').replace(/'/g, '');
       var sep = (idx < sv.length - 1) ? 'border-bottom:1px solid #30363d;' : '';
-        return '<tr class="wol-main" data-mac="' + cm + '" draggable="true" ondragenter="event.preventDefault()" ondragstart="wolDragStart(event,\x27' + cm + '\x27)" ondragover="wolDragOver(event,this)" ondragleave="wolDragLeave(this)" ondrop="wolDrop(event,\x27' + cm + '\x27)" style="cursor:grab;"><td style="padding-top:11px;padding-bottom:3px;font-size:13px !important;"><span title="Drag to reorder" style="color:var(--cc-subtext);margin-right:7px;cursor:grab;user-select:none;font-size:13px;">⋮⋮</span><b style="font-size:13px !important;">' + escHtml(s.name) + '</b></td>' +
+        return '<tr class="wol-main" data-mac="' + cm + '" draggable="true" ondragenter="event.preventDefault()" ondragstart="wolDragStart(event,\'' + cm + '\')" ondragover="wolDragOver(event,this)" ondragleave="wolDragLeave(this)" ondrop="wolDrop(event,\'' + cm + '\')" style="cursor:grab;"><td style="padding-top:11px;padding-bottom:3px;font-size:13px !important;"><span title="Drag to reorder" style="color:var(--cc-subtext);margin-right:7px;cursor:grab;user-select:none;font-size:13px;">⋮⋮</span><b style="font-size:13px !important;">' + escHtml(s.name) + '</b></td>' +
           '<td style="padding-bottom:3px;font-size:12.5px !important;line-height:1.35;">' + (s.ip || 'Auto on wake') + '<br><span style="font-family:monospace;font-size:12.5px !important;color:var(--cc-subtext);">' + s.mac + '</span></td>' +
-        '<td style="padding-bottom:3px;font-size:12.5px !important;">' + wolBadge(s.status) + '</td>' +
+        '<td style="padding-bottom:3px;font-size:12.5px !important;">' + wolBadge(s.status, true) + '</td>' +
           '<td style="text-align:right;white-space:nowrap;padding-bottom:3px;padding-right:28px !important;">' +
-        '<button type="button" class="cc-btn" style="background:#238636;margin-right:5px;min-width:96px;display:inline-flex;align-items:center;justify-content:center;text-align:center;" onclick="var b=this;b.disabled=true;b.style.background=\x27#b58900\x27;b.innerText=\x27Waking...\x27;if(typeof pokeRouter===\x27function\x27){pokeRouter(\x27start_cc_w_wake_' + cm + '\x27);}setTimeout(function(){b.style.background=\x27#2ea043\x27;b.innerText=\x27Sent!\x27;},600);setTimeout(function(){b.disabled=false;b.style.background=\x27#238636\x27;b.innerText=\x27Wake Now\x27;},2200);setTimeout(loadWolData,4000);">Wake Now</button>' +
+        '<button type="button" class="cc-btn" style="background:#238636;margin-right:5px;min-width:96px;display:inline-flex;align-items:center;justify-content:center;text-align:center;" onclick="var b=this;b.disabled=true;b.style.background=\'#b58900\';b.innerText=\'Waking...\';if(typeof pokeRouter===\'function\'){pokeRouter(\'start_cc_w_wake_' + cm + '\');}setTimeout(function(){b.style.background=\'#2ea043\';b.innerText=\'Sent!\';},600);setTimeout(function(){b.disabled=false;b.style.background=\'#238636\';b.innerText=\'Wake Now\';},2200);setTimeout(loadWolData,4000);">Wake Now</button>' +
         '<button type="button" class="cc-btn" style="margin-right:5px;" onclick="wolEditTarget(\'' + s.mac + '\',\'' + (s.ip || '') + '\',\'' + sn + '\')">Edit</button>' +
-        '<button type="button" class="cc-btn" style="background:rgba(248,81,73,0.2);color:#ff7b72;min-width:88px;display:inline-flex;align-items:center;justify-content:center;text-align:center;" onclick="var b=this;if(confirm(\x27Remove ' + sn + ' from saved targets?\x27)){b.disabled=true;b.style.background=\x27#b58900\x27;b.style.color=\x27#fff\x27;b.innerText=\x27Removing...\x27;setTimeout(function(){wolOptimisticDel(\x27' + s.mac + '\x27);},550);if(typeof pokeRouter===\x27function\x27){pokeRouter(\x27start_cc_w_del_' + cm + '\x27);setTimeout(loadWolData,4500);}}">Remove</button></td></tr>' +
-        '<tr class="wol-sub" ondragenter="event.preventDefault()" ondragover="wolDragOver(event,this)" ondragleave="wolDragLeave(this)" ondrop="wolDrop(event,\x27' + cm + '\x27)"><td colspan="4" style="padding-top:2px;padding-bottom:10px;font-size:12.5px !important;color:var(--cc-subtext);"><span style="display:inline-block;padding-left:18px;">Status: </span>' + (function(){ var h=(d.history||[]).find(function(x){ return (x.mac && s.mac && x.mac.toUpperCase()===s.mac.toUpperCase()) || (x.ip && s.ip && x.ip===s.ip) || (x.name && s.name && x.name===s.name); }); if (s.last_wake && s.last_wake !== 'Never') return s.last_wake; if(!h) return 'Never'; if((h.status||h.result)==='SENT') return 'Packet Sent via ' + h.source + ' (' + h.time + ') (SENT)'; if((h.status||h.result)==='SUCCESS') return 'Woke ' + h.time + ' (' + (h.elapsed || '').replace(/^Packet Sent\b/, 'Packet<br>Sent').replace(/^No IP \/ No Response/, 'No IP<br>No Response').replace(' (', '<br><span style="font-size:11.5px;color:var(--cc-subtext);">(').replace(/\)$/, ')</span>') + ') (SUCCESS)'; return (h.status||h.result) + ' (' + h.time + ')'; })() + '</td></tr>';
+        '<button type="button" class="cc-btn" style="background:rgba(248,81,73,0.2);color:#ff7b72;min-width:88px;display:inline-flex;align-items:center;justify-content:center;text-align:center;" onclick="var b=this;if(confirm(\'Remove ' + sn + ' from saved targets?\')){b.disabled=true;b.style.background=\'#b58900\';b.style.color=\'#fff\';b.innerText=\'Removing...\';setTimeout(function(){wolOptimisticDel(\'' + s.mac + '\');},550);if(typeof pokeRouter===\'function\'){pokeRouter(\'start_cc_w_del_' + cm + '\');setTimeout(loadWolData,4500);}}">Remove</button></td></tr>' +
+        '<tr class="wol-sub" ondragenter="event.preventDefault()" ondragover="wolDragOver(event,this)" ondragleave="wolDragLeave(this)" ondrop="wolDrop(event,\'' + cm + '\')"><td colspan="4" style="padding-top:2px;padding-bottom:10px;font-size:12.5px !important;color:var(--cc-subtext);"><strong style="display:inline-block;padding-left:18px;font-size:13.5px;color:#e6edf3;">Status:</strong> ' + (function(){ var h=(d.history||[]).find(function(x){ return (x.mac && s.mac && x.mac.toUpperCase()===s.mac.toUpperCase()) || (x.ip && s.ip && x.ip===s.ip) || (x.name && s.name && x.name===s.name); }); if (s.last_wake && s.last_wake !== 'Never') return s.last_wake; if(!h) return 'Never'; if((h.status||h.result)==='SENT') return 'Packet Sent via ' + h.source + ' (' + h.time + ') (SENT)'; if((h.status||h.result)==='SUCCESS') return 'Woke ' + h.time + ' (' + (h.elapsed || '').replace(/^Packet Sent\b/, 'Packet<br>Sent').replace(/^No IP \/ No Response/, 'No IP<br>No Response').replace(' (', '<br><span style="font-size:11.5px;color:var(--cc-subtext);">(').replace(/\)$/, ')</span>') + ') (SUCCESS)'; return (h.status||h.result) + ' (' + h.time + ')'; })()  + '  <div style="padding-left:18px;margin-top:7px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">' + (typeof window.buildWolPoSelect==='function' ? (window.buildWolPoSelect(s.mac, s.po_wol, 'wol') + window.buildWolPoSelect(s.mac, s.po_mon, 'mon')) : '') + '</div></td></tr>';
     }).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--cc-subtext);">No saved devices yet. Use Quick-Pick above to add a PC.</td></tr>';
   }
   window.wolSelectedMacs = window.wolSelectedMacs || {};
@@ -2591,47 +3715,96 @@ function renderWolUI() {
       var tags = (k.dup ? '<span style="font-size:11px;padding:1px 6px;border-radius:999px;background:rgba(210,153,34,0.18);color:#e3b341;border:1px solid rgba(210,153,34,0.4);white-space:normal;line-height:1.25;display:inline-block;width:fit-content;max-width:86%;box-sizing:border-box;">Duplicate: ' + (k.dup_why||'Same Name') + '</span>' : '') + (k.rand ? '<span style="font-size:11px;padding:1px 6px;border-radius:999px;background:rgba(163,113,247,0.18);color:#bc8cff;border:1px solid rgba(163,113,247,0.4);">Random MAC</span>' : '') + (isHid ? '<span style="font-size:11px;padding:1px 6px;border-radius:999px;background:rgba(148,163,184,0.16);color:#94a3b8;border:1px solid rgba(148,163,184,0.35);">Hidden</span>' : '');
       var hideB = isHid ? '<button type="button" class="cc-btn" style="margin-right:5px;" onclick="wolToggleHide(\'' + k.mac + '\',false)">Unhide</button>' : '<button type="button" class="cc-btn" style="margin-right:5px;" onclick="wolToggleHide(\'' + k.mac + '\',true)">Hide</button>';
       var delB = isOff ? (hideB + '<button type="button" class="cc-btn" style="background:rgba(248,81,73,0.2);color:#ff7b72;border:1px solid rgba(248,81,73,0.4);" onclick="wolPurgeMacs([\'' + k.mac + '\'],\'' + sn + '\')">Remove</button>') : '<span style="font-size:11px;color:var(--cc-subtext);">Active</span>';
-      return '<tr><td style="padding:8px;">' + chk + '</td>' +
+      return '<tr><td style="padding:8px 5px;">' + chk + '</td>' +
         '<td style="padding:6px 2px;font-weight:600;">' + '<div style="white-space:normal;word-break:break-word;overflow-wrap:anywhere;max-width:100%;font-size:14px !important;font-weight:700;color:var(--cc-text);">' + escHtml(k.name) + '</div>' + (tags ? '<div style="display:flex;justify-content:flex-start;flex-wrap:wrap;gap:4px;margin-top:4px;">' + tags + '</div>' : '') + '</td>' +
-        '<td style="padding:8px;font-size:11px;font-family:monospace;">' + (k.ip || 'No IP') + '<br><span style="color:var(--cc-subtext);">' + k.mac + '</span></td>' +
-        '<td style="padding:8px;">' + wolBadge(k.status) + '</td>' +
-        '<td style="padding:8px;font-size:11px;color:var(--cc-subtext);white-space:normal;line-height:1.25;text-align:left;">' + (k.last_seen || 'Historical Cache').replace(' (', '<br>(').replace(/^([A-Za-z]+ [0-9]+, [0-9]{4}) /, '$1<br>') + '</td>' +
-        '<td style="padding:8px;text-align:right;white-space:nowrap;">' + delB + '</td></tr>';
+        '<td style="padding:8px 5px;font-size:11px;font-family:monospace;">' + (k.ip || 'No IP') + '<br><span style="color:var(--cc-subtext);">' + k.mac + '</span></td>' +
+        '<td style="padding:8px 5px;">' + wolBadge(k.status) + '</td>' +
+        '<td style="padding:8px 5px;font-size:11px;color:var(--cc-subtext);white-space:normal;line-height:1.25;text-align:left;">' + (k.last_seen || 'Historical Cache').replace(' (', '<br>(').replace(/^([A-Za-z]+ [0-9]+, [0-9]{4}) /, '$1<br>') + '</td>' +
+        '<td style="padding:8px 5px;text-align:right;white-space:nowrap;">' + delB + '</td></tr>';
     }).join('') : '<tr><td colspan="6" style="padding:12px;text-align:center;color:var(--cc-subtext);">No matching devices found.</td></tr>';
   }
   var hTb = document.getElementById('wolHistRows');
   if (hTb) {
     var hs = d.history || [];
     hTb.innerHTML = hs.length ? hs.map(function(h) {
-        return '<tr class="wol-main"><td style="font-size:12.5px !important;">' + (h.time || '').replace(/^([A-Za-z]+ [0-9]+, [0-9]{4}) /, '$1<br><span style="font-size:12.5px !important;color:var(--cc-subtext);">') + ((h.time || '').match(/^[A-Za-z]+ [0-9]+, [0-9]{4} /) ? '</span>' : '') + '</td><td style="font-size:13px !important;"><b style="font-size:13px !important;">' + escHtml(h.name) + '</b><br><span style="font-size:12.5px !important;line-height:1.45;font-weight:normal;font-family:inherit;color:var(--cc-subtext);">' + h.ip + '<br>' + h.mac + '</span></td>' +
-        '<td style="font-size:12.5px !important;white-space:normal;line-height:1.45;">' + (h.source || '').replace(' (255.255.255.255 - ', ' (').replace(' (255.255.255.255)', '').replace(' (', '<br><span style="font-size:12.5px !important;color:var(--cc-subtext);">(').replace(/\)$/, ')</span>') + (h.peer && h.peer !== '-' ? '<br><span style="font-family:monospace;font-size:12.5px !important;color:var(--cc-subtext);">' + h.peer + '</span>' : '') + '</td><td style="font-size:12.5px !important;color:var(--cc-subtext);white-space:normal;line-height:1.4;">' + (function(){ var st=(h.status||h.result||""), src=(h.source||""), el=(h.elapsed||""); var pm = (el.indexOf("Broadcast") > -1 || st === "LOCAL" || src.indexOf("255.255.255.255") > -1) ? "(Broadcast)" : ((src === "WebUI") ? "" : "(Unicast)"); var base = (st === "LOCAL" || src.indexOf("255.255.255.255") > -1) ? "Direct LAN" : (src === "WebUI" ? "WebUI Direct" : "socat Relay"); return base + (pm ? "<br><span style=\"font-size:12px !important;color:var(--cc-subtext);\">" + pm + "</span>" : ""); })() + '</td><td style="font-size:12.5px !important;">' + (h.elapsed || '').replace(/^Packet Sent\b/, 'Packet<br>Sent').replace(/^No IP \/ No Response/, 'No IP<br>No Response').replace(' (', '<br><span style="font-size:12px !important;line-height:1.45;color:var(--cc-subtext);">(').replace(/\)$/, ')</span>') + '</td>' +
-        '<td>' + wolBadge(h.status) + '</td></tr>';
+        return window.renderWolHistRow ? window.renderWolHistRow(h) : '';
     }).join('') : '<tr><td colspan="6" style="text-align:center;color:var(--cc-subtext);">No Wake-on-LAN events logged yet.</td></tr>';
   }
 }
 </script>
-    <div id="tabHealth" style="display:none;">
-        <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
-            <div id="hltAxeBox" style="flex:1;min-width:240px;display:flex;flex-direction:column;background:#363f43;border:1px solid #566368;border-radius:8px;padding:10px;">Loading primary router...</div>
+    <div id="tabHealth">
+        <div style="background:var(--cc-card);border:1px solid #48545a;border-top:3px solid var(--cc-pri);border-radius:10px;padding:12px 14px;margin-bottom:12px;box-shadow:0 4px 12px rgba(0,0,0,0.25);"><div data-cc-sec="hlt_nodes" data-mb="10px" onclick="toggleCcSec('hlt_nodes',event)" style="cursor:pointer;user-select:none;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><strong style="color:#ffffff;font-size:14.5px;">Router &amp; Managed Node Hardware Health</strong><span class="cc-sec-hint" style="font-size:11.5px;color:var(--cc-subtext);">&#9660; Collapse</span></div><div style="display:flex;flex-wrap:wrap;gap:10px;">
+            <div id="hltAxeBox" style="flex:1;min-width:280px;display:flex;flex-direction:column;background:var(--cc-card);border:1px solid #48545a;border-top:3px solid var(--cc-pri);border-radius:10px;padding:14px;box-shadow:0 4px 12px rgba(0,0,0,0.28);">Loading primary router...</div>
             <div id="hltEt8Box" style="flex:1;min-width:240px;display:flex;flex-direction:column;background:#363f43;border:1px solid #566368;border-radius:8px;padding:10px;">Loading secondary node...</div>
         </div>
-        <div style="background:#363f43;border:1px solid #566368;border-radius:8px;padding:10px;margin-bottom:12px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-                <strong style="color:#ffffff;font-size:14px;">Installed Services &amp; Utilities</strong>
+        </div>
+        <div style="background:var(--cc-card);border:1px solid #48545a;border-top:3px solid #2dd4bf;border-radius:10px;padding:14px;margin-bottom:12px;box-shadow:0 4px 12px rgba(0,0,0,0.25);">
+            <div data-cc-sec="hlt_svcs" data-mb="8px" onclick="toggleCcSec('hlt_svcs',event)" style="cursor:pointer;user-select:none;display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                <strong style="color:#ffffff;font-size:14.5px;">Installed Services &amp; Utilities</strong><span class="cc-sec-hint" style="font-size:11.5px;color:var(--cc-subtext);">&#9660; Collapse</span>
             </div>
 <style>#hltStatusMsg:empty{display:none;}#hltStatusMsg{display:inline-flex;align-items:center;padding:5px 13px;border-radius:999px;background:rgba(56,189,248,0.14);border:1px solid rgba(56,189,248,0.38);color:#7dd3fc;font-size:12px;font-weight:600;letter-spacing:0.2px;transition:opacity 0.25s ease;}</style>
             <div id="hltAddons" style="display:flex;flex-wrap:wrap;gap:6px;"></div>
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid #4c585c;">
-            </div><div class="cc-svc-bar">
+<div class="cc-svc-bar">
                 <span style="color:#ffffff;font-size:12.5px;font-weight:700;margin-right:2px;">Quick Services:</span>
-                <button type="button" class="cc-svc-pill" onclick="runSvcRestart('dnsmasq','dnsmasq');"><svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8a5.5 5.5 0 0 1 9.4-3.9L13.5 5.5"/><path d="M13.5 2v3.5H10"/><path d="M13.5 8a5.5 5.5 0 0 1-9.4 3.9L2.5 10.5"/><path d="M2.5 14v-3.5H6"/></svg><span>dnsmasq</span></button>
-                <button type="button" class="cc-svc-pill" onclick="runSvcRestart('unbound','Unbound');"><svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8a5.5 5.5 0 0 1 9.4-3.9L13.5 5.5"/><path d="M13.5 2v3.5H10"/><path d="M13.5 8a5.5 5.5 0 0 1-9.4 3.9L2.5 10.5"/><path d="M2.5 14v-3.5H6"/></svg><span>Unbound</span></button>
-                <button type="button" class="cc-svc-pill" onclick="runSvcRestart('syslog','Syslog-ng');"><svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8a5.5 5.5 0 0 1 9.4-3.9L13.5 5.5"/><path d="M13.5 2v3.5H10"/><path d="M13.5 8a5.5 5.5 0 0 1-9.4 3.9L2.5 10.5"/><path d="M2.5 14v-3.5H6"/></svg><span>Syslog-ng</span></button>
-                <button type="button" class="cc-svc-pill" onclick="runSvcRestart('cron','Cron');"><svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8a5.5 5.5 0 0 1 9.4-3.9L13.5 5.5"/><path d="M13.5 2v3.5H10"/><path d="M13.5 8a5.5 5.5 0 0 1-9.4 3.9L2.5 10.5"/><path d="M2.5 14v-3.5H6"/></svg><span>Cron</span></button>
+                <button type="button" class="cc-svc-pill" data-qsvc="dnsmasq" onclick="openQuickSvcDiag('dnsmasq','dnsmasq');"><svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8a5.5 5.5 0 0 1 9.4-3.9L13.5 5.5"/><path d="M13.5 2v3.5H10"/><path d="M13.5 8a5.5 5.5 0 0 1-9.4 3.9L2.5 10.5"/><path d="M2.5 14v-3.5H6"/></svg><span>dnsmasq</span></button>
+                <button type="button" class="cc-svc-pill" data-qsvc="unbound" onclick="openQuickSvcDiag('unbound','Unbound');"><svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8a5.5 5.5 0 0 1 9.4-3.9L13.5 5.5"/><path d="M13.5 2v3.5H10"/><path d="M13.5 8a5.5 5.5 0 0 1-9.4 3.9L2.5 10.5"/><path d="M2.5 14v-3.5H6"/></svg><span>Unbound</span></button>
+                <button type="button" class="cc-svc-pill" data-qsvc="syslog" onclick="openQuickSvcDiag('syslog','Syslog-ng');"><svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8a5.5 5.5 0 0 1 9.4-3.9L13.5 5.5"/><path d="M13.5 2v3.5H10"/><path d="M13.5 8a5.5 5.5 0 0 1-9.4 3.9L2.5 10.5"/><path d="M2.5 14v-3.5H6"/></svg><span>Syslog-ng</span></button>
+                <button type="button" class="cc-svc-pill" data-qsvc="cron" onclick="openQuickSvcDiag('cron','Cron');"><svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 8a5.5 5.5 0 0 1 9.4-3.9L13.5 5.5"/><path d="M13.5 2v3.5H10"/><path d="M13.5 8a5.5 5.5 0 0 1-9.4 3.9L2.5 10.5"/><path d="M2.5 14v-3.5H6"/></svg><span>Cron</span></button>
                 <button type="button" class="cc-cron-pill" onclick="toggleCronDrawer();">&#9201; Cron Jobs (<span id="hltCronCnt">0</span>)</button>
             </div>
             <div id="hltCronBox" style="display:none;margin-top:8px;background:#262d31;border:1px solid #566368;border-radius:6px;padding:8px;">
-                <pre id="hltCronList" style="margin:0;color:#c9d1d9;font-size:10px;white-space:pre-wrap;word-break:break-all;"></pre>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="font-size:11.5px;font-weight:700;color:#c9d1d9;">Active Router Crontab</span><button type="button" class="cc-btn" style="padding:2px 10px;font-size:11px;border-color:#388bfd;color:#79c0ff;" onclick="dlCronList()">Download Log</button></div>
+                <pre id="hltCronList" style="margin:0;color:#c9d1d9;font-size:11px;white-space:pre-wrap;word-break:break-all;"></pre>
+            </div>
+        </div>
+        <div id="hltNtpCard" style="background:var(--cc-card);border:1px solid #48545a;border-top:3px solid #38bdf8;border-radius:10px;padding:14px;margin-bottom:12px;box-shadow:0 4px 12px rgba(0,0,0,0.25);">
+            <div data-cc-sec="hlt_ntp" data-mb="8px" onclick="toggleCcSec('hlt_ntp',event)" style="cursor:pointer;user-select:none;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;">
+                    <strong style="color:#ffffff;font-size:14.5px;white-space:nowrap;">Guest / IoT Dual-Stack NTP Relay (UDP:123)</strong>
+                    <span id="ntpStatusPill" style="display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:700;white-space:nowrap;background:rgba(63,185,80,0.16);color:#56d364;border:1px solid rgba(63,185,80,0.4);">Checking...</span>
+                    <span id="ntpUpdatedLbl" style="font-size:11.5px;color:var(--cc-subtext);white-space:nowrap;"></span>
+                </div>
+                <span class="cc-sec-hint" style="font-size:11.5px;color:var(--cc-subtext);white-space:nowrap;flex-shrink:0;">&#9660; Collapse</span>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+                <button type="button" id="btnNtpSync" class="cc-btn" style="padding:5px 12px;font-size:12px;" onclick="syncNtpRelay(this);">Sync Relays</button>
+                <button type="button" id="btnNtpWd" class="cc-btn" style="padding:5px 12px;font-size:12px;" onclick="ntpCmd('start_cc_ntp_watchdog',this,'Restarting...');">Restart Watchdog</button>
+                <button type="button" id="btnNtpPause" class="cc-btn" style="padding:5px 12px;font-size:12px;background:rgba(210,153,34,0.16);border-color:#d29922;color:#e3b341;" onclick="ntpCmd('start_cc_ntp_pause',this,'Pausing...');">Pause Watchdog</button>
+                <button type="button" id="btnNtpDiag" class="cc-btn" style="padding:5px 12px;font-size:12px;border-color:#38bdf8;color:#79c0ff;" onclick="toggleNtpDiag();">Live NTP Diagnostics</button>
+            </div>
+            <div style="display:grid;grid-template-columns:minmax(0,1fr) 36px minmax(0,1.15fr) 36px minmax(0,1fr);align-items:stretch;gap:6px;background:rgba(0,0,0,0.24);border:1px solid #30363d;border-radius:8px;padding:11px 12px;margin-bottom:10px;">
+                <div style="text-align:center;background:rgba(255,255,255,0.03);border:1px solid #3d444d;border-radius:7px;padding:7px 8px;display:flex;flex-direction:column;justify-content:center;">
+                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#94a3b8;">Isolated Subnets</div>
+                    <div style="font-size:13.5px;font-weight:700;color:#e6edf3;margin-top:2px;">Guest / IoT / VPN</div>
+                    <div style="font-size:11.5px;color:#7dd3fc;font-family:Consolas,monospace;margin-top:1px;">br1+ &bull; tun2+ :123</div>
+                </div>
+                <div style="font-size:24px;line-height:1;font-weight:700;color:#38bdf8;display:flex;align-items:center;justify-content:center;">&rarr;</div>
+                <div style="text-align:center;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.35);border-radius:7px;padding:7px 10px;display:flex;flex-direction:column;justify-content:center;">
+                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#38bdf8;">socat Dual-Stack Relay</div>
+                    <div id="ntpRelayCounts" style="font-size:13.5px;font-weight:700;color:#ffffff;margin-top:2px;">IPv4: 0 &bull; IPv6: 0</div>
+                    <div style="font-size:11px;color:#56d364;margin-top:1px;">Zero WAN NTP Leak</div>
+                </div>
+                <div style="font-size:24px;line-height:1;font-weight:700;color:#3fb950;display:flex;align-items:center;justify-content:center;">&rarr;</div>
+                <div style="text-align:center;background:rgba(255,255,255,0.03);border:1px solid #3d444d;border-radius:7px;padding:7px 8px;display:flex;flex-direction:column;justify-content:center;">
+                    <div style="font-size:11px;font-weight:700;text-transform:uppercase;color:#94a3b8;">Local Router Clock</div>
+                    <div id="ntpTargetIp" style="font-size:13.5px;font-weight:700;color:#e6edf3;margin-top:2px;">Router LAN:123</div>
+                    <div id="ntpDaemonState" style="font-size:11.5px;color:#3fb950;margin-top:1px;">Local ntpd Active</div>
+                </div>
+            </div>
+            <div id="ntpListenerBadges" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
+            <div id="ntpDiagDrawer" class="cc-inspect-drawer" style="margin-bottom:10px;"></div>
+            <div style="padding:10px 12px;border-radius:8px;background:rgba(56,189,248,0.07);border:1px solid rgba(56,189,248,0.26);font-size:13px;color:var(--cc-text);line-height:1.55;">
+                <div style="color:var(--cc-subtext);">Isolated Guest Network Pro / YazFi IoT VLANs and secondary VPN subnets are blocked from reaching your primary LAN IP directly. When this module is enabled in <strong style="color:var(--cc-text);">Settings</strong> (which displays this card here on <strong style="color:var(--cc-text);">Network</strong>), <code style="color:#79c0ff;">ccMerlin</code> binds lightweight IPv4 &amp; IPv6 <code style="color:#79c0ff;">socat</code> UDP:123 listeners on each active Guest/IoT bridge and forwards time sync requests directly to your router&#39;s local <code style="color:#79c0ff;">ntpd</code> server&mdash;keeping smart cameras, plugs, and thermostats accurate even without internet access.</div>
+            </div>
+        </div>
+    </div>
+    <div id="tabScripts" style="display:none;">
+        <div style="background:var(--cc-card);border:1px solid #48545a;border-top:3px solid #58a6ff;border-radius:10px;padding:14px;margin-bottom:14px;box-shadow:0 4px 12px rgba(0,0,0,0.25);">
+            <div><strong style="color:#ffffff;font-size:15px;">Scripts, Configs &amp; Logs Tools</strong><div style="color:var(--cc-subtext);font-size:14px;margin-top:4px;line-height:1.45;">Inspect, edit, back up, or download custom router scripts, addon configurations, and diagnostic logs across your primary router and managed nodes.</div></div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">
+                <button type="button" id="btnRescanScripts" class="cc-btn refresh" onclick="rescanScriptsNow(this);">Rescan Scripts</button>
+                <button type="button" id="btnDlAllScripts" class="filter-btn" onclick="dlAllScriptsBundle();">Download All (.txt)</button>
+                <button type="button" class="filter-btn" onclick="promptNewScript();">+ New Script</button>
             </div>
         </div>
         <div id="scriptEditorBox" style="display:none;background:#363f43;border:1px solid #58a6ff;border-radius:8px;padding:10px;margin-bottom:12px;">
@@ -2639,54 +3812,91 @@ function renderWolUI() {
                 <strong id="scriptEditorTitle" style="color:var(--cc-accent);font-size:12px;">Script Viewer</strong>
                 <button type="button" class="filter-btn" onclick="closeScriptEditor();">Close</button>
             </div>
-            <div id="hookCautionBox" style="display:none;background:#3b2e14;border:1px solid #d29922;color:#f2cc60;border-radius:6px;padding:7px 10px;font-size:11px;margin-bottom:8px;"><strong>Caution:</strong> Shared system hook used by multiple router/amtm scripts. An invalid edit can affect boot, firewall, or mount behavior. Auto-backup &amp; <code>sh -n</code> syntax validation are enforced on save.</div>
-            <textarea id="scriptEditorArea" rows="14" style="width:100%;box-sizing:border-box;background:#444f53;color:#c9d1d9;border:1px solid #566368;border-radius:6px;padding:8px;font-family:monospace;font-size:11px;"></textarea>
-            <div style="display:flex;align-items:center;gap:10px;margin-top:8px;">
+            <div id="hookCautionBox" style="white-space:normal;word-break:break-word;line-height:1.45;display:none;background:#3b2e14;border:1px solid #d29922;color:#f2cc60;border-radius:6px;padding:7px 10px;font-size:11px;margin-bottom:8px;"><strong>Caution:</strong> Shared system hook used by multiple router/amtm scripts. An invalid edit can affect boot, firewall, or mount behavior. Auto-backup &amp; <code>sh -n</code> syntax validation are enforced on save.</div>
+            <textarea id="scriptEditorArea" wrap="off" rows="14" style="width:100%;box-sizing:border-box;background:#444f53;color:#c9d1d9;border:1px solid #566368;border-radius:6px;padding:8px;font-family:monospace;font-size:11px;"></textarea>
+            <div style="display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap;">
                 <button type="button" id="btnSaveScript" class="cc-btn refresh" onclick="saveScriptNow();">Backup &amp; Save Script</button>
                 <button type="button" id="btnUnlockHook" style="display:none;background:rgba(210,153,34,0.18);color:#f2cc60;border:1px solid #d29922;border-radius:999px;padding:5px 14px;font-size:11px;font-weight:600;cursor:pointer;" onclick="unlockHookEdit();">Unlock Hook for Editing</button>
                 <select id="selBackupRestore" style="display:none;background:#262d31;color:#c9d1d9;border:1px solid #566368;border-radius:999px;padding:4px 10px;font-size:11px;"></select>
-                <button type="button" id="btnRestoreBak" class="filter-btn" style="display:none;" onclick="restoreSelectedBackup();">Restore Backup</button><button type="button" id="btnDeleteBak" class="filter-btn" style="display:none;background:rgba(248,81,73,0.18) !important;color:#ff7b72 !important;border:1px solid rgba(248,81,73,0.45) !important;" onclick="deleteSelectedBackup();">Delete Backup</button><button type="button" class="filter-btn" onclick="dlSingleScript();">Download</button>
+                <button type="button" id="btnRestoreBak" class="filter-btn" style="display:none;" onclick="restoreSelectedBackup();">Restore Backup</button>
+                <button type="button" id="btnDeleteBak" class="filter-btn" style="display:none;background:rgba(248,81,73,0.18) !important;color:#ff7b72 !important;border:1px solid rgba(248,81,73,0.45) !important;" onclick="deleteSelectedBackup();">Delete Backup</button>
+                <button type="button" class="filter-btn" onclick="dlSingleScript();">Download</button>
                 <span id="scriptSaveMsg" style="font-size:11px;"></span>
             </div>
         </div>
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-                <strong style="color:var(--cc-text);font-size:14px;">Scripts &amp; Hooks</strong>
-                <div style="display:flex;gap:8px;align-items:center;"><button type="button" id="btnDlAllScripts" class="filter-btn" onclick="dlAllScriptsBundle();">Download All (.txt)</button><button type="button" class="filter-btn" onclick="promptNewScript();">+ New Script</button></div>
+        <div style="background:var(--cc-card);border:1px solid #48545a;border-top:3px solid #2dd4bf;border-radius:10px;padding:14px;margin-bottom:14px;box-shadow:0 4px 12px rgba(0,0,0,0.25);">
+            <div onclick="toggleSclSec('uscr')" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none;">
+                <div><strong style="color:#ffffff;font-size:15px;">Custom User Scripts <span id="hltUserScrCnt" style="color:var(--cc-subtext);font-weight:normal;">(0)</span></strong><div style="color:var(--cc-subtext);font-size:14px;margin-top:4px;line-height:1.45;">Detected standalone custom scripts across <code>/jffs/scripts/</code> and subfolders on primary and managed nodes, with automatic backups and <code>sh -n</code> syntax validation.</div></div>
+                <span id="sclArr_uscr" style="font-size:11.5px;color:var(--cc-subtext);font-weight:normal;padding-left:12px;white-space:nowrap;flex-shrink:0;">&#9654; Expand</span>
             </div>
-        <table class="cc-table">
-<thead><tr>
-<th><div class="cc-th-box"><span id="hltTh1" class="cc-th-wrap cc-th-active"><select class="cc-sort-sel" onfocus="setHltSort(1,this.value,0)" onchange="setHltSort(1,this.value,0)"><option value="name" selected>Name</option><option value="path">Path</option><option value="info">Info</option></select><button type="button" id="hltDir1" class="cc-sort-dir" onclick="setHltSort(1,0,1)">↑</button></span><span class="cc-th-lbl">Script / Hook</span></div></th>
-<th><div class="cc-th-box"><span id="hltTh2" class="cc-th-wrap"><select class="cc-sort-sel" onfocus="setHltSort(2,this.value,0)" onchange="setHltSort(2,this.value,0)"><option value="node">Node</option><option value="type">Type</option><option value="syn">Syntax</option></select><button type="button" id="hltDir2" class="cc-sort-dir" onclick="setHltSort(2,0,1)">↑</button></span><span class="cc-th-lbl">Status &amp; Syntax</span></div></th>
-<th style="text-align:right;"><div class="cc-th-box cc-th-box-r"><span id="hltTh3" class="cc-th-wrap"><select class="cc-sort-sel" onfocus="setHltSort(3,this.value,0)" onchange="setHltSort(3,this.value,0)"><option value="type">Type</option></select><button type="button" id="hltDir3" class="cc-sort-dir" onclick="setHltSort(3,0,1)">↑</button></span><span class="cc-th-lbl">Action</span></div></th>
-</tr></thead>
-            <tbody id="hltScriptRows"></tbody>
-        </table>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0 6px 0;">
-            <strong style="color:var(--cc-text);font-size:14px;">Config Files</strong>
+            <div id="sclBody_uscr" style="display:none;margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.08);">
+                <table class="cc-table">
+                    <thead><tr><th>User Script</th><th>Node &amp; Syntax</th><th style="text-align:right;">Action</th></tr></thead>
+                    <tbody id="hltUserScriptRows"></tbody>
+                </table>
+            </div>
         </div>
-        <table class="cc-table">
-            <thead><tr><th>Config File</th><th>Node &amp; Type</th><th style="text-align:right;">Action</th></tr></thead>
-            <tbody id="hltConfigRows"></tbody>
-        </table>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin:16px 0 6px 0;">
-</div>
-</div>
-<div id="tabSettings" style="display:none;"><div style="background:var(--cc-card);border:1px solid #566368;border-radius:8px;padding:12px;margin-bottom:12px;"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div><strong style="color:var(--cc-text);font-size:17px;">Debug Report - No personal identifying information will be collected!</strong><div style="font-size:13.5px;color:var(--cc-subtext);margin-top:10px;line-height:1.45;">All personal identifying information such as IPs, MACs, SSIDs, usernames, and/or device names (except for router models) will be removed from the debug report. Debug compiles script health, temps, storage, node status, and scrubbed logs.</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="cc-btn" onclick="genDebugReport()">Generate Report</button><button type="button" id="btnCopyDbg" class="cc-btn" style="display:none;" onclick="copyDebugReport()">Copy Report</button><button type="button" id="btnDlDbg" class="cc-btn" style="display:none;" onclick="dlDebugReport()">Download .txt</button></div></div><textarea id="ccDebugBox" readonly style="display:none;width:100%;height:280px;margin-top:10px;background:#0d1117;color:#c9d1d9;border:1px solid #30363d;border-radius:6px;padding:10px;font-family:monospace;font-size:13px;line-height:1.45;box-sizing:border-box;resize:vertical;"></textarea></div><div style="background:var(--cc-card);border:1px solid #566368;border-radius:8px;padding:12px;margin-bottom:12px;"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><strong style="color:var(--cc-text);font-size:17px;">Managed Nodes &amp; Access Points</strong></div><div id="settingsNodesList" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;"></div><div style="margin-top:10px;padding:10px 12px;background:rgba(88,166,255,0.07);border:1px solid rgba(88,166,255,0.28);border-radius:6px;font-size:13.5px;color:#e6edf3;line-height:1.65;"><strong style="color:var(--cc-text);font-size:17px;">Managing Nodes &amp; Standalone APs (CLI):</strong><br>&bull; To <strong>add or remove</strong> AiMesh nodes or Standalone APs (with automatic LAN detection &amp; one-time SSH key setup), run <code style="color:#79c0ff;">ccmerlin</code> (or <code style="color:#79c0ff;">rcc</code>) or <code style="color:#79c0ff;">/jffs/addons/command-center/node-manager.sh</code> in an SSH terminal on your primary router.<br>&bull; <strong>Standalone APs / Media Bridges:</strong> Enable <strong>SSH = LAN only</strong> on the node first so auto-detection and key setup can reach it.<br>&bull; <strong>Refresh this page</strong> after adding or removing a node in the terminal to update the node list above.</div></div><div style="background:var(--cc-card);border:1px solid #566368;border-radius:8px;padding:12px;margin-bottom:12px;"><strong style="color:var(--cc-text);font-size:17px;">Saved Custom Device Labels</strong><div id="settingsCustomTagList" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;max-height:140px;overflow-y:auto;padding-right:4px;"></div></div><div style="background:var(--cc-card);border:1px solid #566368;border-radius:8px;padding:12px;"><strong style="color:var(--cc-text);font-size:17px;">Theme &amp; Color Settings</strong><div id="settingsColorGrid" style="margin-top:10px;"></div></div><div style="background:var(--cc-card);border:1px solid #566368;border-radius:8px;padding:12px;margin-bottom:12px;">  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">    <div>      <strong style="color:var(--cc-text);font-size:17px;">Offline &amp; Historical Device Cleanup</strong>      <div style="font-size:13.5px;color:var(--cc-subtext);margin-top:6px;line-height:1.5;background:rgba(0,0,0,0.2);border-left:3px solid var(--cc-accent);padding:8px 10px;border-radius:5px;"><strong style="color:var(--cc-text);">How Cleanup, Auto-Hide &amp; Pills Work:</strong><ul style="margin:4px 0 0 16px;padding:0;"><li><strong style="color:var(--cc-text);">Row Buttons (Hide / Unhide vs. Remove):</strong> <strong>Hide</strong> tucks a device out of the main list without deleting its ASUS nickname (marked with a <span style="padding:0 5px;border-radius:999px;background:rgba(148,163,184,0.16);color:#94a3b8;border:1px solid rgba(148,163,184,0.35);font-size:11.5px;">Hidden</span> pill; switch to <em>View: Hidden Only</em> to unhide anytime). <strong>Remove</strong> permanently deletes that MAC from ASUS NVRAM nicknames, Network Map cache, and <code>ccMerlin</code> history.</li><li><strong style="color:var(--cc-text);">Bulk Buttons:</strong> Check multiple boxes and click <strong>Remove Selected (N)</strong> to delete specific entries at once, or click <strong>Clear All Offline</strong> to purge every currently visible offline entry in one pass.</li><li><strong style="color:var(--cc-text);">Duplicate Pill &amp; View Filter:</strong> If you replaced a device and reused its old name, the older offline MAC gets a <span style="padding:0 5px;border-radius:999px;background:rgba(210,153,34,0.18);color:#e3b341;border:1px solid rgba(210,153,34,0.4);font-size:11.5px;">Duplicate</span> pill showing whether it matches an active online device or another cached MAC. Use the <strong>View</strong> dropdown to switch between <em>Standard (Auto-Hide Ghosts)</em>, <em>Duplicates &amp; Replaced Only</em>, <em>All Offline (Grouped)</em>, or <em>Hidden Only</em>.</li><li><strong style="color:var(--cc-text);">Auto-Hide Ghosts &amp; Random MACs:</strong> Phones and laptops often invent temporary randomized MAC addresses (2nd character <code>2/6/A/E</code>) or leave unnamed old-cache entries behind. <em>Standard View</em> auto-hides these so you can focus on real hardware.</li><li><strong style="color:var(--cc-text);">Wake-on-LAN Protection &amp; Reconnects:</strong> Devices saved in <strong>VPN Wake on LAN</strong> are excluded here so you never purge a PC you want to wake. If a removed device ever reconnects to your network later, it automatically reappears as active.</li></ul></div>    </div>    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><button type="button" id="wolBtnDelSel" class="cc-btn" style="background:rgba(248,81,73,0.2);color:#ff7b72;border:1px solid rgba(248,81,73,0.4);" onclick="wolPurgeSelected()">Remove Selected (0)</button><button type="button" class="cc-btn" style="background:rgba(248,81,73,0.25);color:#ff7b72;border:1px solid rgba(248,81,73,0.5);" onclick="wolPurgeAllOffline()">Clear All Offline</button><input type="text" id="wolHistSearch" placeholder="Search name, MAC, IP..." style="background:#2d333b !important;color:#f0f6fc !important;border:1px solid #484f58 !important;border-radius:6px;padding:5px 10px;font-size:12px;height:28px;width:190px;outline:none;color-scheme:dark;" oninput="renderWolUI()"><select id="wolHistView" class="cc-sel" style="background:#2d333b !important;color:#f0f6fc !important;border:1px solid #484f58 !important;border-radius:6px;padding:5px 10px;font-size:12px;height:28px;color-scheme:dark;" onchange="renderWolUI()"><option value="STD">View: Standard (Auto-Hide Ghosts)</option><option value="DUP">View: Duplicates &amp; Replaced Only</option><option value="ALL">View: All Offline (Grouped)</option><option value="RND">View: Randomized MACs Only</option><option value="HID">View: Hidden Only</option></select><select id="wolSortBy" class="cc-sel" style="background:#2d333b !important;color:#f0f6fc !important;border:1px solid #484f58 !important;border-radius:6px;padding:5px 10px;font-size:12px;height:28px;color-scheme:dark;" onchange="renderWolUI()"><option value="LAST_SEEN">Sort: Last Seen</option><option value="NAME_ASC">Sort: Name (A-Z)</option><option value="NAME_DESC">Sort: Name (Z-A)</option><option value="IP">Sort: IP Address</option><option value="MAC">Sort: MAC Address</option></select></div>  </div>  <style id="ccHistTblFix">#ccHistScroll th:last-child,#ccHistScroll td:last-child{padding-right:16px !important;text-align:right !important;}#ccHistScroll th:nth-child(3),#ccHistScroll td:nth-child(3){width:17% !important;padding-left:6px !important;padding-right:4px !important;}#ccHistScroll td:nth-child(3),#ccHistScroll td:nth-child(3) *{font-size:13px !important;line-height:1.35 !important;}#ccHistScroll th:nth-child(4),#ccHistScroll td:nth-child(4){width:12% !important;padding-left:18px !important;padding-right:2px !important;text-align:center !important;}#ccHistScroll th:nth-child(5),#ccHistScroll td:nth-child(5){width:17% !important;padding-left:26px !important;padding-right:4px !important;text-align:left !important;}</style><div id="ccHistScroll" style="overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;max-height:360px;border:1px solid #30363d;border-radius:6px;">    <table class="cc-table" style="width:100%;table-layout:fixed;">      <thead><tr><th style="width:24px;padding:6px 4px;position:sticky;top:0;z-index:2;background:#161b22;"><input type="checkbox" id="wolChkAll" style="accent-color:var(--cc-accent);color-scheme:dark;cursor:pointer;" onchange="wolToggleAllChk(this.checked)" title="Select All Offline"></th><th style="width:29%;padding:6px 4px;position:sticky;top:0;z-index:2;background:#161b22;">Device Name</th><th style="width:19%;padding:6px 2px;position:sticky;top:0;z-index:2;background:#161b22;">IP / MAC</th><th style="width:10%;padding:6px 4px;position:sticky;top:0;z-index:2;background:#161b22;">Status</th><th style="width:22%;padding:6px 4px;position:sticky;top:0;z-index:2;background:#161b22;">Last Seen</th><th style="width:22%;padding:6px 6px;text-align:right;padding-right:16px;position:sticky;top:0;z-index:2;background:#161b22;">Action</th></tr></thead>      <tbody id="wolKnownRows"></tbody>    </table>  </div></div><div style="background:var(--cc-card);border:1px solid rgba(248,81,73,0.45);border-radius:8px;padding:12px;margin-top:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div><strong style="color:#ff7b72;font-size:13.5px;">Uninstall ccMerlin</strong><div style="font-size:13.5px;color:var(--cc-subtext);margin-top:2px;">Cleanly removes WebUI tab, cron jobs, hooks, firewall chains, ccMerlin SSH keys, and addon files.</div></div><button type="button" class="cc-btn" style="padding:5px 14px;font-size:13.5px;background:rgba(248,81,73,0.18);border-color:#f85149;color:#ff7b72;" onclick="uninstallCcMerlin();">Uninstall ccMerlin</button></div></div>
-<!--DEVONLY_START-->
+        <div style="background:var(--cc-card);border:1px solid #48545a;border-top:3px solid var(--cc-pri);border-radius:10px;padding:14px;margin-bottom:14px;box-shadow:0 4px 12px rgba(0,0,0,0.25);">
+            <div onclick="toggleSclSec('scr')" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none;">
+                <div><strong style="color:#ffffff;font-size:15px;">Addon Scripts &amp; System Hooks <span id="hltScrCnt" style="color:var(--cc-subtext);font-weight:normal;">(0)</span></strong><div style="color:var(--cc-subtext);font-size:14px;margin-top:4px;line-height:1.45;">Inspect Asuswrt-Merlin event hooks and edit custom scripts across your primary router and managed nodes with automatic timestamped backups and <code>sh -n</code> syntax validation.</div></div>
+            <span id="sclArr_scr" style="font-size:11.5px;color:var(--cc-subtext);font-weight:normal;padding-left:12px;white-space:nowrap;flex-shrink:0;">&#9654; Expand</span>
+            </div>
+            <div id="sclBody_scr" style="display:none;margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.08);">
+                <table class="cc-table">
+                    <thead><tr>
+                        <th><div class="cc-th-box"><span id="hltTh1" class="cc-th-wrap cc-th-active"><select class="cc-sort-sel" onfocus="setHltSort(1,this.value,0)" onchange="setHltSort(1,this.value,0)"><option value="name" selected>Name</option><option value="path">Path</option><option value="info">Info</option></select><button type="button" id="hltDir1" class="cc-sort-dir" onclick="setHltSort(1,0,1)">&#8593;</button></span><span class="cc-th-lbl">Script / Hook</span></div></th>
+                        <th><div class="cc-th-box"><span id="hltTh2" class="cc-th-wrap"><select class="cc-sort-sel" onfocus="setHltSort(2,this.value,0)" onchange="setHltSort(2,this.value,0)"><option value="node">Node</option><option value="type">Type</option><option value="syn">Syntax</option></select><button type="button" id="hltDir2" class="cc-sort-dir" onclick="setHltSort(2,0,1)">&#8593;</button></span><span class="cc-th-lbl">Status &amp; Syntax</span></div></th>
+                        <th style="text-align:right;"><div class="cc-th-box cc-th-box-r"><span id="hltTh3" class="cc-th-wrap"><select class="cc-sort-sel" onfocus="setHltSort(3,this.value,0)" onchange="setHltSort(3,this.value,0)"><option value="type">Type</option></select><button type="button" id="hltDir3" class="cc-sort-dir" onclick="setHltSort(3,0,1)">&#8593;</button></span><span class="cc-th-lbl">Action</span></div></th>
+                    </tr></thead>
+                    <tbody id="hltScriptRows"></tbody>
+                </table>
+            </div>
+        </div>
+        <div style="background:var(--cc-card);border:1px solid #48545a;border-top:3px solid #2ea043;border-radius:10px;padding:14px;margin-bottom:14px;box-shadow:0 4px 12px rgba(0,0,0,0.25);">
+            <div onclick="toggleSclSec('cfg')" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none;">
+                <div><strong style="color:#ffffff;font-size:15px;">Config Files <span id="hltCfgCnt" style="color:var(--cc-subtext);font-weight:normal;">(0)</span></strong><div style="color:var(--cc-subtext);font-size:14px;margin-top:4px;line-height:1.45;">View and edit custom router and Entware addon configuration files in <code>/jffs/configs/</code>, Unbound, Diversion, and installed addons with automatic backup protection.</div></div>
+            <span id="sclArr_cfg" style="font-size:11.5px;color:var(--cc-subtext);font-weight:normal;padding-left:12px;white-space:nowrap;flex-shrink:0;">&#9654; Expand</span>
+            </div>
+            <div id="sclBody_cfg" style="display:none;margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.08);">
+                <table class="cc-table">
+                    <thead><tr><th>Config File</th><th>Node &amp; Type</th><th style="text-align:right;">Action</th></tr></thead>
+                    <tbody id="hltConfigRows"></tbody>
+                </table>
+            </div>
+        </div>
+        <div style="background:var(--cc-card);border:1px solid #48545a;border-top:3px solid #d29922;border-radius:10px;padding:14px;margin-bottom:12px;box-shadow:0 4px 12px rgba(0,0,0,0.25);">
+            <div onclick="toggleSclSec('log')" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none;">
+                <div><strong style="color:#ffffff;font-size:15px;">Log Files <span id="hltLogCnt" style="color:var(--cc-subtext);font-weight:normal;">(0)</span></strong><div style="color:var(--cc-subtext);font-size:14px;margin-top:4px;line-height:1.45;">Inspect and download diagnostic logs from <code>/jffs/addons/</code> and custom script directories.</div></div>
+            <span id="sclArr_log" style="font-size:11.5px;color:var(--cc-subtext);font-weight:normal;padding-left:12px;white-space:nowrap;flex-shrink:0;">&#9654; Expand</span>
+            </div>
+            <div id="sclBody_log" style="display:none;margin-top:10px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.08);">
+                <table class="cc-table">
+                    <thead><tr><th>Log File</th><th>Node &amp; Info</th><th style="text-align:right;">Action</th></tr></thead>
+                    <tbody id="hltLogRows"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+<div id="tabSettings" style="display:none;"><div style="background:var(--cc-card);border:1px solid rgba(56,189,248,0.45);border-radius:8px;padding:12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div style="flex:1 1 260px;"><strong style="color:#58a6ff;font-size:13.5px;">Check for Updates</strong><div id="ccUpdSub" style="font-size:13.5px;color:var(--cc-subtext);margin-top:2px;">Check GitHub for available ccMerlin updates.</div></div><button type="button" id="btnChkUpd" class="cc-btn" style="margin-left:auto;padding:5px 14px;font-size:13.5px;border-color:#38bdf8;color:#79c0ff;" onclick="checkCcUpdate(this);">Check for Update</button></div><div style="background:var(--cc-card);border:1px solid #566368;border-radius:8px;padding:12px;margin-bottom:12px;"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div><strong style="color:var(--cc-text);font-size:17px;">Debug Report</strong><div style="font-size:13.5px;color:var(--cc-subtext);margin-top:10px;line-height:1.45;">All personal identifying information such as IPs, MACs, SSIDs, usernames, and/or device names (except for router models) will be removed from the debug report. Debug compiles script health, temps, storage, node status, and scrubbed logs.</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;"><button type="button" class="cc-btn" onclick="genDebugReport()">Generate Report</button><button type="button" id="btnCopyDbg" class="cc-btn" style="display:none;" onclick="copyDebugReport()">Copy Report</button><button type="button" id="btnDlDbg" class="cc-btn" style="display:none;" onclick="dlDebugReport()">Download .txt</button></div></div><textarea id="ccDebugBox" readonly style="display:none;width:100%;height:280px;margin-top:10px;background:#0d1117;color:#c9d1d9;border:1px solid #30363d;border-radius:6px;padding:10px;font-family:monospace;font-size:13px;line-height:1.45;box-sizing:border-box;resize:vertical;"></textarea></div><div style="background:var(--cc-card);border:1px solid #566368;border-radius:8px;padding:12px;margin-bottom:12px;"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><strong style="color:var(--cc-text);font-size:17px;">Managed Nodes &amp; Access Points</strong></div><div id="settingsNodesList" style="display:flex;flex-direction:column;gap:8px;margin-top:10px;"></div><div style="margin-top:10px;padding:10px 12px;background:rgba(88,166,255,0.07);border:1px solid rgba(88,166,255,0.28);border-radius:6px;font-size:13.5px;color:#e6edf3;line-height:1.65;"><strong style="color:var(--cc-text);font-size:17px;">Managing Nodes &amp; Standalone APs (CLI):</strong><br>&bull; To <strong>add or remove</strong> AiMesh nodes or Standalone APs (with automatic LAN detection &amp; one-time SSH key setup), run <code style="color:#79c0ff;">ccmerlin</code> (or <code style="color:#79c0ff;">rcc</code>) or <code style="color:#79c0ff;">/jffs/addons/command-center/node-manager.sh</code> in an SSH terminal on your primary router.<br>&bull; <strong>Standalone APs / Media Bridges:</strong> Enable <strong>SSH = LAN only</strong> on the node first so auto-detection and key setup can reach it.<br>&bull; <strong>Refresh this page</strong> after adding or removing a node in the terminal to update the node list above.</div></div><div style="background:var(--cc-card);border:1px solid #566368;border-radius:8px;padding:12px;margin-bottom:12px;"><strong style="color:var(--cc-text);font-size:17px;">Saved Custom Device Labels</strong><div id="settingsCustomTagList" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;max-height:140px;overflow-y:auto;padding-right:4px;"></div></div><div style="background:var(--cc-card);border:1px solid #566368;border-radius:8px;padding:12px;margin-bottom:12px;"><strong style="color:var(--cc-text);font-size:17px;">Themes</strong><div id="settingsColorGrid" style="margin-top:10px;"></div></div><div style="background:var(--cc-card);border:1px solid #566368;border-radius:8px;padding:12px;margin-bottom:12px;">  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">    <div>      <strong style="color:var(--cc-text);font-size:17px;">Offline &amp; Historical Device Cleanup</strong>      <div style="font-size:13.5px;color:var(--cc-subtext);margin-top:6px;line-height:1.5;background:rgba(0,0,0,0.2);border-left:3px solid var(--cc-accent);padding:8px 10px;border-radius:5px;"><strong style="color:var(--cc-text);">Overview:</strong><ul style="margin:4px 0 0 16px;padding:0;"><li><strong style="color:var(--cc-text);">Row Buttons (Hide / Unhide vs. Remove):</strong> <strong>Hide</strong> tucks a device out of the main list without deleting its ASUS nickname (marked with a <span style="padding:0 5px;border-radius:999px;background:rgba(148,163,184,0.16);color:#94a3b8;border:1px solid rgba(148,163,184,0.35);font-size:11.5px;">Hidden</span> pill; switch to <em>View: Hidden Only</em> to unhide anytime). <strong>Remove</strong> permanently deletes that MAC from ASUS NVRAM nicknames, Network Map cache, and <code>ccMerlin</code> history.</li><li><strong style="color:var(--cc-text);">Bulk Buttons:</strong> Check multiple boxes and click <strong>Remove Selected (N)</strong> to delete specific entries at once, or click <strong>Clear All Offline</strong> to purge every currently visible offline entry in one pass.</li><li><strong style="color:var(--cc-text);">Duplicate Pill &amp; View Filter:</strong> If you replaced a device and reused its old name, the older offline MAC gets a <span style="padding:0 5px;border-radius:999px;background:rgba(210,153,34,0.18);color:#e3b341;border:1px solid rgba(210,153,34,0.4);font-size:11.5px;">Duplicate</span> pill showing whether it matches an active online device or another cached MAC. Use the <strong>View</strong> dropdown to switch between <em>Standard (Auto-Hide Ghosts)</em>, <em>Duplicates &amp; Replaced Only</em>, <em>All Offline (Grouped)</em>, or <em>Hidden Only</em>.</li><li><strong style="color:var(--cc-text);">Auto-Hide Ghosts &amp; Random MACs:</strong> Phones and laptops often invent temporary randomized MAC addresses (2nd character <code>2/6/A/E</code>) or leave unnamed old-cache entries behind. <em>Standard View</em> auto-hides these so you can focus on real hardware.</li><li><strong style="color:var(--cc-text);">Wake-on-LAN Protection &amp; Reconnects:</strong> Devices saved in <strong>VPN Wake on LAN</strong> are excluded here so you never purge a PC you want to wake. If a removed device ever reconnects to your network later, it automatically reappears as active.</li></ul></div>    </div>    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;"><button type="button" id="wolBtnDelSel" class="cc-btn" style="background:rgba(248,81,73,0.2);color:#ff7b72;border:1px solid rgba(248,81,73,0.4);" onclick="wolPurgeSelected()">Remove Selected (0)</button><button type="button" class="cc-btn" style="background:rgba(248,81,73,0.25);color:#ff7b72;border:1px solid rgba(248,81,73,0.5);" onclick="wolPurgeAllOffline()">Clear All Offline</button><input type="text" id="wolHistSearch" placeholder="Search name, MAC, IP..." style="background:#2d333b !important;color:#f0f6fc !important;border:1px solid #484f58 !important;border-radius:6px;padding:5px 10px;font-size:12px;height:28px;width:190px;outline:none;color-scheme:dark;" oninput="renderWolUI()"><select id="wolHistView" class="cc-sel" style="background:#2d333b !important;color:#f0f6fc !important;border:1px solid #484f58 !important;border-radius:6px;padding:5px 10px;font-size:12px;height:28px;color-scheme:dark;" onchange="renderWolUI()"><option value="STD">View: Standard (Auto-Hide Ghosts)</option><option value="DUP">View: Duplicates &amp; Replaced Only</option><option value="ALL">View: All Offline (Grouped)</option><option value="RND">View: Randomized MACs Only</option><option value="HID">View: Hidden Only</option></select><select id="wolSortBy" class="cc-sel" style="background:#2d333b !important;color:#f0f6fc !important;border:1px solid #484f58 !important;border-radius:6px;padding:5px 10px;font-size:12px;height:28px;color-scheme:dark;" onchange="renderWolUI()"><option value="LAST_SEEN">Sort: Last Seen</option><option value="NAME_ASC">Sort: Name (A-Z)</option><option value="NAME_DESC">Sort: Name (Z-A)</option><option value="IP">Sort: IP Address</option><option value="MAC">Sort: MAC Address</option></select></div>  </div>  <style id="ccHistTblFix">#ccHistScroll th:last-child,#ccHistScroll td:last-child{padding-right:16px !important;text-align:right !important;}#ccHistScroll th:nth-child(3),#ccHistScroll td:nth-child(3){width:17% !important;padding-left:6px !important;padding-right:4px !important;}#ccHistScroll td:nth-child(3),#ccHistScroll td:nth-child(3) *{font-size:13px !important;line-height:1.35 !important;}#ccHistScroll th:nth-child(4),#ccHistScroll td:nth-child(4){width:12% !important;padding-left:18px !important;padding-right:2px !important;text-align:center !important;}#ccHistScroll th:nth-child(5),#ccHistScroll td:nth-child(5){width:17% !important;padding-left:26px !important;padding-right:4px !important;text-align:left !important;}</style><div id="ccHistScroll" style="overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;max-height:360px;border:1px solid #30363d;border-radius:6px;">    <table class="cc-table" style="width:100%;table-layout:fixed;">      <thead><tr><th style="width:24px;padding:6px 4px;position:sticky;top:0;z-index:2;background:#161b22;"><input type="checkbox" id="wolChkAll" style="accent-color:var(--cc-accent);color-scheme:dark;cursor:pointer;" onchange="wolToggleAllChk(this.checked)" title="Select All Offline"></th><th style="width:29%;padding:6px 4px;position:sticky;top:0;z-index:2;background:#161b22;">Device Name</th><th style="width:19%;padding:6px 2px;position:sticky;top:0;z-index:2;background:#161b22;">IP / MAC</th><th style="width:10%;padding:6px 4px;position:sticky;top:0;z-index:2;background:#161b22;">Status</th><th style="width:22%;padding:6px 4px;position:sticky;top:0;z-index:2;background:#161b22;">Last Seen</th><th style="width:22%;padding:6px 6px;text-align:right;padding-right:16px;position:sticky;top:0;z-index:2;background:#161b22;">Action</th></tr></thead>      <tbody id="wolKnownRows"></tbody>    </table>  </div></div><div style="background:var(--cc-card);border:1px solid #566368;border-radius:8px;padding:12px;margin-top:12px;"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;"><div style="flex:1;min-width:240px;"><strong style="color:var(--cc-text);font-size:17px;">Optional Modules</strong><div style="font-size:14px;color:var(--cc-subtext);margin-top:6px;line-height:1.5;"><strong style="color:#ffffff;">Guest / IoT Dual-Stack NTP Relay (UDP:123):</strong> Runs lightweight IPv4 &amp; IPv6 <code>socat</code> relays on isolated Guest/IoT/VPN bridges so smart devices sync time locally without WAN NTP leaks. Enabling displays the live relay card on the <strong>Health</strong> tab.</div></div><div style="display:flex;align-items:center;gap:8px;"><button type="button" id="btnSetNtpMod" class="cc-btn" style="padding:6px 14px;font-size:13px;" onclick="toggleNtpModule(this);">NTP Relay: Loading...</button></div></div></div><div style="background:var(--cc-card);border:1px solid rgba(248,81,73,0.45);border-radius:8px;padding:12px;margin-top:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;"><div style="flex:1 1 260px;"><strong style="color:#ff7b72;font-size:13.5px;">Uninstall ccMerlin</strong><div style="font-size:13.5px;color:var(--cc-subtext);margin-top:2px;">Cleanly removes WebUI tab, cron jobs, hooks, firewall chains, ccMerlin SSH keys, and addon files.</div></div><button type="button" class="cc-btn" style="margin-left:auto;padding:5px 14px;font-size:13.5px;background:rgba(248,81,73,0.18);border-color:#f85149;color:#ff7b72;" onclick="uninstallCcMerlin();">Uninstall ccMerlin</button></div></div>
+      <div style="display:flex;gap:8px;align-items:center;margin-left:auto;">
+        <!--DEVONLY_START-->
 <div id="tabDev" style="display:none;padding-top:4px;">
-<div style="background:var(--cc-card);border:1px solid #566368;border-radius:8px;padding:12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-  <div><strong style="color:var(--cc-text);font-size:14px;">Developer Full Code Export (Local Only)</strong>
+<div style="background:var(--cc-card);border:1px solid #566368;border-top:3px solid #58a6ff;border-radius:8px;padding:12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+  <div><strong style="color:var(--cc-text);font-size:14px;"><span style="display:none"></span>Developer Full Code Export (Local Only)</strong>
   <div style="font-size:12.5px;color:var(--cc-subtext);margin-top:4px;">Packs all live ccMerlin scripts, ASP WebUI, and router hooks into one .txt file.</div>
-  <button type="button" id="btnDevBundle" class="cc-btn" style="background:#238636;margin-top:6px;" onclick="dlDevBundle()">Download Full Code Bundle (.txt)</button> <button type="button" id="btnDevTar" class="cc-btn" style="margin-top:6px;margin-left:6px;" onclick="dlDevTar()">Download GitHub Archive (.tar.gz)</button>
+  <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px;"><button type="button" id="btnDevBundle" class="cc-btn" style="background:#238636;margin:0;" onclick="dlDevBundle()">Download Full Code Bundle (.txt)</button><button type="button" id="btnDevTar" class="cc-btn" style="margin:0;" onclick="dlDevTar()">Download GitHub Archive (.tar.gz)</button><button type="button" id="btnDevUsTar" class="cc-btn" style="margin:0;border-color:#38bdf8;color:#7dd3fc;" onclick="dlUserScriptsTar()">Download User Scripts (.tar.gz)</button></div>
+  </div>
 </div>
-<div style="background:var(--cc-card);border:1px solid #566368;border-radius:8px;padding:12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+<div style="background:var(--cc-card);border:1px solid #566368;border-top:3px solid #e3b341;border-radius:8px;padding:12px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
   <div><strong style="color:var(--cc-text);font-size:14px;">Developer Quick Actions</strong><div style="font-size:12px;color:var(--cc-subtext);margin-top:2px;">Trigger an immediate full telemetry/health scan or re-bind the WebUI tab in menuTree.js.</div></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;">
     <button type="button" class="cc-btn" onclick="if(typeof pokeRouter==='function')pokeRouter('start_command_center_refresh');setTimeout(function(){if(typeof loadData==='function')loadData();},1500);">Force Telemetry Refresh</button>
     <button type="button" class="cc-btn" onclick="if(typeof pokeRouter==='function')pokeRouter('start_command_center_mount');">Re-Bind WebUI Tab</button>
+    <button type="button" class="cc-btn" onclick="if(typeof pokeRouter==='function')pokeRouter('start_cc_d_emcheck');">Run Alert Threshold Check</button>
+    <button type="button" class="cc-btn" onclick="if(typeof pokeRouter==='function')pokeRouter('start_cc_d_v6sync');">Run IPv6 DNS Sync</button>
   </div>
 </div>
-<div style="background:var(--cc-card);border:1px solid #566368;border-radius:8px;padding:14px;margin-bottom:12px;">
+<div style="background:var(--cc-card);border:1px solid #566368;border-top:3px solid #a371f7;border-radius:8px;padding:14px;margin-bottom:12px;">
   <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
     <div><strong style="color:var(--cc-text);font-size:14.5px;">Auto-Detection &amp; Core Tuning Rules</strong>
     <div style="font-size:12px;color:var(--cc-subtext);margin-top:2px;">Persists in <code>dev_rules.conf</code> across updates.</div></div>
@@ -2707,16 +3917,21 @@ function renderWolUI() {
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:12px;align-items:end;">
       <div><label style="display:block;font-weight:700;margin-bottom:4px;">WoL Wait (s)<div style="font-weight:400;font-size:11.5px;color:var(--cc-subtext);margin-top:2px;">How many seconds <code>cc-vpn_wol.sh</code> pings a target PC after relaying a magic packet before marking the log entry <strong>SUCCESS</strong> or <strong>FAILED</strong>.</div></label><input type="number" id="drWolWait" class="wol-field" style="width:100%;box-sizing:border-box;background:#2d333b !important;color:#f0f6fc !important;border:1px solid #484f58 !important;padding:9px 12px;border-radius:6px;margin-top:4px;"></div>
       <div><label style="display:block;font-weight:700;margin-bottom:4px;">Block Check (s)<div style="font-weight:400;font-size:11.5px;color:var(--cc-subtext);margin-top:2px;">How many seconds <code>cc-vpn_wol.sh</code> quietly watches a <strong>BLOCKED</strong> MAC address to log a <strong>BYPASSED</strong> warning if it wakes via local broadcast.</div></label><input type="number" id="drWolBlk" class="wol-field" style="width:100%;box-sizing:border-box;background:#2d333b !important;color:#f0f6fc !important;border:1px solid #484f58 !important;padding:9px 12px;border-radius:6px;margin-top:4px;"></div>
+      <div><label style="display:block;font-weight:700;margin-bottom:4px;">Already-On Threshold (s)<div style="font-weight:400;font-size:11.5px;color:var(--cc-subtext);margin-top:2px;">If a WoL target replies within this many seconds (default <strong>5s</strong>; <code>0</code> disables), Pushover &amp; logs note the PC was <strong>Likely Already On</strong>.</div></label><input type="number" id="drWolAlr" class="wol-field" style="width:100%;box-sizing:border-box;background:#2d333b !important;color:#f0f6fc !important;border:1px solid #484f58 !important;padding:9px 12px;border-radius:6px;margin-top:4px;"></div>
       <div><label style="display:block;font-weight:700;margin-bottom:4px;">Node SSH (s)<div style="font-weight:400;font-size:11.5px;color:var(--cc-subtext);margin-top:2px;">Maximum seconds <code>node-manager.sh</code> waits for an SSH response when polling your managed AiMesh/AP node before marking it unreachable.</div></label><input type="number" id="drNodeTo" class="wol-field" style="width:100%;box-sizing:border-box;background:#2d333b !important;color:#f0f6fc !important;border:1px solid #484f58 !important;padding:9px 12px;border-radius:6px;margin-top:4px;"></div>
       <div><label style="display:block;font-weight:700;margin-bottom:4px;">Health Alert (%)<div style="font-weight:400;font-size:11.5px;color:var(--cc-subtext);margin-top:2px;">Usage percentage threshold used by <code>cc-health.sh</code> to flag RAM, <code>/jffs</code>, or USB storage warnings on the <strong>Scripts &amp; Health</strong> tab.</div></label><input type="number" id="drHltWarn" class="wol-field" style="width:100%;box-sizing:border-box;background:#2d333b !important;color:#f0f6fc !important;border:1px solid #484f58 !important;padding:9px 12px;border-radius:6px;margin-top:4px;"></div>
           <div><label style="display:block;font-weight:700;margin-bottom:4px;">WoL Poll Options (s)<div style="font-weight:400;font-size:11.5px;color:var(--cc-subtext);margin-top:2px;">Comma-separated polling choices (e.g. <code>3,5,10,15,30,0</code> or <code>2.5,4.5</code>; <code>0</code> = On Tab Open Only).</div></label><input type="text" id="drWolPollOpts" class="wol-field" placeholder="3,5,10,15,30,0" style="width:100%;box-sizing:border-box;background:#2d333b !important;color:#f0f6fc !important;border:1px solid #484f58 !important;padding:9px 12px;border-radius:6px;margin-top:4px;"></div>
+      <div><label style="display:block;font-weight:700;margin-bottom:4px;">Alert Check Options (min)<div style="font-weight:400;font-size:11.5px;color:var(--cc-subtext);margin-top:2px;">Comma-separated alert check intervals in minutes (e.g. <code>15,30,60,360</code>).</div></label><input type="text" id="drEmChkOpts" class="wol-field" placeholder="15,30,60,360" style="width:100%;box-sizing:border-box;background:#2d333b !important;color:#f0f6fc !important;border:1px solid #484f58 !important;padding:9px 12px;border-radius:6px;margin-top:4px;"></div>
+      <div><label style="display:block;font-weight:700;margin-bottom:4px;">Default Max Temp (&deg;C)<div style="font-weight:400;font-size:11.5px;color:var(--cc-subtext);margin-top:2px;">Default CPU thermal alert threshold used by <code>cc-email.sh</code>.</div></label><input type="number" id="drEmDefTemp" class="wol-field" style="width:100%;box-sizing:border-box;background:#2d333b !important;color:#f0f6fc !important;border:1px solid #484f58 !important;padding:9px 12px;border-radius:6px;margin-top:4px;"></div>
+      <div><label style="display:block;font-weight:700;margin-bottom:4px;">Default Max RAM/Disk (%)<div style="font-weight:400;font-size:11.5px;color:var(--cc-subtext);margin-top:2px;">Default memory &amp; storage alert threshold used by <code>cc-email.sh</code>.</div></label><input type="number" id="drEmDefDisk" class="wol-field" style="width:100%;box-sizing:border-box;background:#2d333b !important;color:#f0f6fc !important;border:1px solid #484f58 !important;padding:9px 12px;border-radius:6px;margin-top:4px;"></div>
+      <div><label style="display:block;font-weight:700;margin-bottom:4px;">Default Cooldown (min)<div style="font-weight:400;font-size:11.5px;color:var(--cc-subtext);margin-top:2px;">Default cooldown minutes between repeated critical alerts.</div></label><input type="number" id="drEmDefCd" class="wol-field" style="width:100%;box-sizing:border-box;background:#2d333b !important;color:#f0f6fc !important;border:1px solid #484f58 !important;padding:9px 12px;border-radius:6px;margin-top:4px;"></div>
     </div>
   </div>
 </div>
 </div>
 </div>
 <!--DEVONLY_END-->
-    <div id="tabDevices">
+    <div id="tabDevices" style="display:none;">
   <div class="cc-controls">
     <button type="button" class="cc-btn filter-btn active" onclick="setFilter('ALL', this);">All (<span id="cntAll">0</span>)</button>
     <button type="button" class="cc-btn filter-btn" onclick="setFilter('IOT', this);">IoT (<span id="cntIoT">0</span>)</button>
@@ -2819,6 +4034,20 @@ function renderWolUI() {
 </tr>
 </table>
 </form>
+<div id="ccNtpConfirmModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.68);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#1c2430;border:1px solid #38bdf8;border-radius:10px;max-width:460px;width:100%;padding:18px 20px;box-shadow:0 12px 32px rgba(0,0,0,0.65);color:#e6edf3;">
+    <div style="margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,0.1);">
+      <strong id="ccNtpModalTitle" style="font-size:16px;color:#ffffff;">Confirm NTP Relay Action</strong>
+    </div>
+    <div id="ccNtpModalBody" style="font-size:14px;line-height:1.55;color:#c9d1d9;margin-bottom:16px;"></div>
+    <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <button type="button" class="filter-btn" onclick="closeNtpModal();">Cancel</button>
+      <button type="button" id="ccNtpModalConfirmBtn" class="cc-btn" style="padding:6px 16px;font-size:13px;" onclick="confirmNtpToggle();">Confirm</button>
+    </div>
+  </div>
+</div>
 <div id="footer"></div>
+<script id="ccUiPluginsIsolated" src="/user/cc-ui_plugins.js?v=148"></script>
+<script id="ccModulesIsolated" src="/user/cc-modules.js?v=148"></script>
 </body>
 </html>

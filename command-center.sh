@@ -1,27 +1,109 @@
 #!/bin/sh
-# ============================================================================
-# ccMerlin - Router Command Center for Asuswrt-Merlin (v1.1.0)
+# ========================================================================================
+# ccMerlin - Router Command Center for Asuswrt-Merlin (v1.2.0)
 # DISCLAIMER: Provided "AS IS" without warranty of any kind. Use at your own
 # risk. Always maintain a current JFFS & NVRAM backup (e.g., via BACKUPMON or
 # Router WebUI -> Administration -> Restore/Save/Upload Setting) before use.
 # Not affiliated with or endorsed by ASUS or Eric Sauvageau (RMerl).
-# ============================================================================
+# ========================================================================================
 [ -f /jffs/addons/command-center/dev_rules.conf ] && . /jffs/addons/command-center/dev_rules.conf
+CC_TAGLINE="Single/Multi-Node Command Center — Telemetry, Health, Security & Scripts"
+CC_FILES="command-center.sh cc-lib.sh cc-notify.sh cc-portal.sh cc-portal-render.sh cc-portal-render-sub.sh cc-portal-ui.js command-center.asp cc-health.sh cc-vpn_wol.sh cc-historic_devices.sh node-manager.sh save_tag.sh run_node_cmd.sh cc-timesched.sh cc-ntp.sh cc-admin_lock.sh cc-modules.js cc-tab_mods.sh cc-ipv6_dns.sh cc-email.sh cc-cli_mods.sh cc-stability.sh cc-ui_plugins.js"
 export_tar() {
   [ -f /jffs/addons/command-center/.devmode ] || return 0
   GH_R="/jffs/addons/command-center/.gh_root"
-  if [ ! -s "$GH_R/install.sh" ] || [ ! -s "$GH_R/README.md" ]; then
-    mkdir -p "$GH_R"
-    curl -fsSL "${GITHUB_RAW}/install.sh" -o "$GH_R/install.sh" 2>/dev/null
-    curl -fsSL "${GITHUB_RAW}/README.md" -o "$GH_R/README.md" 2>/dev/null
+  mkdir -p "$GH_R"
+  _GHU="https://""raw.githubusercontent.com/WARPXI/ccMerlin/v1.2.0-test"
+  [ -s "$GH_R/install.sh" ] || curl -fsSL "$_GHU/install.sh" -o "$GH_R/install.sh" 2>/dev/null
+  [ -s "$GH_R/README.md" ] || curl -fsSL "$_GHU/README.md" -o "$GH_R/README.md" 2>/dev/null
+  SAFE_TL=$(printf '%s' "$CC_TAGLINE" | sed 's/[&|]/\\&/g')
+  if [ -s "$GH_R/install.sh" ]; then
+    [ -n "$VERSION" ] && sed -i "s|^VERSION=\"[^\"]*\"|VERSION=\"${VERSION}\"|" "$GH_R/install.sh"
+    sed -i "s|^for f in .*|for f in ${CC_FILES}; do|" "$GH_R/install.sh"
+    awk -v tl="$CC_TAGLINE" -v q="'" '/ccMerlin v.*33\[0m/{
+      printf "    printf %s  \\033[1;37mccMerlin v%%s — %s\\033[0m\\n%s \"$VERSION\"\n",q,tl,q
+      next}{print}' "$GH_R/install.sh" > /tmp/cc_gi.$$ && mv -f /tmp/cc_gi.$$ "$GH_R/install.sh"
   fi
-  [ -f /jffs/addons/command-center/.devmode ] || return 0
-  OUT="/www/user/cc_dev_tar.js"
-  TMP_T="/tmp/cc_gh_$$.tar.gz"
-  TMP_D="/tmp/cc_gh_dir_$$"
+  if [ -s "$GH_R/README.md" ]; then
+    [ -n "$VERSION" ] && sed -i "1s|^# ccMerlin .*|# ccMerlin — ${SAFE_TL} (\`v${VERSION}\`)|" "$GH_R/README.md"
+  fi
+  OUT="/www/user/cc_dev_tar.js"; TMP_T="/tmp/cc_gh_$$.tar.gz"; TMP_D="/tmp/cc_gh_dir_$$"
   mkdir -p "$TMP_D"
-  cp -f /jffs/addons/command-center/command-center.sh /jffs/addons/command-center/command-center.asp /jffs/addons/command-center/cc-health.sh /jffs/addons/command-center/cc-vpn_wol.sh /jffs/addons/command-center/cc-historic_devices.sh /jffs/addons/command-center/node-manager.sh /jffs/addons/command-center/save_tag.sh /jffs/addons/command-center/run_node_cmd.sh "$TMP_D/"
-  cp -f /jffs/addons/command-center/.gh_root/install.sh /jffs/addons/command-center/.gh_root/README.md "$TMP_D/" 2>/dev/null
+  for f in $CC_FILES; do
+    [ -f "/jffs/addons/command-center/$f" ] && cp -f "/jffs/addons/command-center/$f" "$TMP_D/"
+  done
+  cp -f "$GH_R/install.sh" "$GH_R/README.md" "$TMP_D/" 2>/dev/null
+  (cd "$TMP_D" && sha256sum $CC_FILES > SHA256SUMS 2>/dev/null)
+  tar -czf "$TMP_T" -C "$TMP_D" . 2>/dev/null; rm -rf "$TMP_D"
+  if [ -s "$TMP_T" ]; then
+    B64_CMD="base64"; which base64 >/dev/null 2>&1 || B64_CMD="openssl enc -base64"
+    $B64_CMD < "$TMP_T" | tr -d "\r\n " > "${OUT}.tmp.$$" && mv -f "${OUT}.tmp.$$" "$OUT" && chmod 644 "$OUT"
+  fi
+  rm -f "$TMP_T"
+}
+export_userscripts() {
+  [ -f /jffs/addons/command-center/.devmode ] || return 0
+  OUT="/www/user/cc_dev_ustar.js"
+  TMP_T="/tmp/cc_us_$$.tar.gz"
+  TMP_D="/tmp/cc_us_dir_$$"
+  mkdir -p "$TMP_D/jffs/scripts/user_custom_scripts" "$TMP_D/jffs/configs" "$TMP_D/reference_hooks"
+  for SF in /jffs/scripts/user_custom_scripts/*; do
+    [ -f "$SF" ] || continue
+    case "$SF" in *.bak*|*.golden|*.tmp*) continue ;; esac
+    cp -pf "$SF" "$TMP_D/jffs/scripts/user_custom_scripts/"
+  done
+  for CF in /jffs/configs/*.add /jffs/configs/*.conf*; do
+    [ -f "$CF" ] || continue
+    case "$CF" in *.bak*|*.golden) continue ;; esac
+    cp -pf "$CF" "$TMP_D/jffs/configs/"
+  done
+  for HF in /jffs/scripts/services-start /jffs/scripts/service-event /jffs/scripts/nat-start /jffs/scripts/firewall-start /jffs/scripts/firewall-start /jffs/scripts/post-mount; do
+    [ -f "$HF" ] && cp -pf "$HF" "$TMP_D/reference_hooks/"
+  done
+  cru l 2>/dev/null > "$TMP_D/reference_hooks/crontab_snapshot.txt"
+  {
+    echo "====================================================================================="
+    echo "  CUSTOM USER SCRIPTS & CONFIGS ARCHIVE - INVENTORY & RESTORE GUIDE"
+    echo "  Generated: $(date '+%B %d, %Y %I:%M:%S %p') | Router: $(nvram get odmpid 2>/dev/null || nvram get productid 2>/dev/null)"
+    echo "====================================================================================="
+    echo "1. INCLUDED CUSTOM SCRIPTS (/jffs/scripts/user_custom_scripts/)"
+    echo "-------------------------------------------------------------------------------------"
+    SC_FOUND=0; for SF in "$TMP_D/jffs/scripts/user_custom_scripts"/*; do
+      [ -f "$SF" ] || continue
+      BN=$(basename "$SF")
+      DESC=$(awk 'NR>1 && NR<=6 && /^#/ {sub(/^#+[[:space:]]*/, ""); if ($0 != "" && $0 !~ /^=/) { print; exit }}' "$SF")
+      [ -z "$DESC" ] && DESC="Custom user automation script"
+      echo "  * $BN"
+      echo "    Purpose : $DESC"
+      CR_MATCH=$(grep -F "$BN" "$TMP_D/reference_hooks/crontab_snapshot.txt" 2>/dev/null)
+      [ -n "$CR_MATCH" ] && echo "    Cron    : $CR_MATCH"
+      HK_MATCH=$(grep -lF "$BN" "$TMP_D/reference_hooks"/* 2>/dev/null | grep -v crontab_snapshot | xargs -r basename -a 2>/dev/null | tr '\n' ' ')
+      SC_FOUND=1
+      [ -n "$HK_MATCH" ] && echo "    Hooks   : $HK_MATCH"
+    done
+    if [ "$SC_FOUND" -eq 0 ]; then echo "  (No custom scripts found in /jffs/scripts/user_custom_scripts/)"; fi
+    echo "2. INCLUDED CUSTOM CONFIGS (/jffs/configs/)"
+    echo "-------------------------------------------------------------------------------------"
+    for CF in "$TMP_D/jffs/configs"/*; do
+      [ -f "$CF" ] || continue
+      echo "  * /jffs/configs/$(basename "$CF")"
+    done
+    echo "3. HOW TO REINSTALL ON A FRESH / RESET ROUTER"
+    echo "-------------------------------------------------------------------------------------"
+    echo "  Step A - Upload this .tar.gz to /tmp on the router (via WinSCP/SCP), then run:"
+    echo "    mkdir -p /tmp/us_restore && tar -xzf /tmp/ccMerlin-user-scripts-*.tar.gz -C /tmp/us_restore"
+    echo "    mkdir -p /jffs/scripts/user_custom_scripts /jffs/configs"
+    echo "    cp -f /tmp/us_restore/jffs/scripts/user_custom_scripts/* /jffs/scripts/user_custom_scripts/"
+    echo "    chmod 0755 /jffs/scripts/user_custom_scripts/*"
+    echo "    cp -f /tmp/us_restore/jffs/configs/* /jffs/configs/ 2>/dev/null"
+    echo "  Step B - Re-register Cron Jobs & Hook Lines:"
+    echo "    Review /tmp/us_restore/reference_hooks/crontab_snapshot.txt and services-start / nat-start"
+    echo "    and append only the custom lines you need into /jffs/scripts/services-start and nat-start"
+    echo "    (never overwrite multi-function system hooks blindly)."
+    echo "  Step C - Clean up temp files:"
+    echo "    rm -rf /tmp/us_restore /tmp/ccMerlin-user-scripts-*.tar.gz"
+    echo "====================================================================================="
+  } > "$TMP_D/RESTORE_AND_INVENTORY.txt"
   tar -czf "$TMP_T" -C "$TMP_D" . 2>/dev/null
   rm -rf "$TMP_D"
   if [ -s "$TMP_T" ]; then
@@ -30,28 +112,45 @@ export_tar() {
   fi
   rm -f "$TMP_T"
 }
+export_cfg_bak() {
+  umask 077
+  OUT="/www/user/cc_cfg_bak.js"; TMP_T="/tmp/cc_cfg_$$.tar.gz"; TMP_D="/tmp/cc_cfg_dir_$$"
+  mkdir -p "$TMP_D/addon"
+  for _bf in "$ADDON_DIR"/*.conf "$ADDON_DIR"/*.db; do [ -f "$_bf" ] || continue; case "${_bf##*/}" in cc_flap.db|cc_wired_seen.db|device_seen.db|wifi_known.db|script_sync_hashes.db|cc_vpn_wol_lastwake.db) continue ;; esac; cp -pf "$_bf" "$TMP_D/addon/" 2>/dev/null; done
+  [ -f "$ADDON_DIR/.devmode" ] && cp -pf "$ADDON_DIR/.devmode" "$TMP_D/addon/"
+  printf 'BAK_VERSION="%s"\nBAK_SCHEMA="1"\n' "$VERSION" > "$TMP_D/backup_meta.conf"
+  tar -czf "$TMP_T" -C "$TMP_D" . 2>/dev/null; rm -rf "$TMP_D"
+  if [ -s "$TMP_T" ]; then B64=$(base64 < "$TMP_T" | tr -d "\r\n "); printf '%s' "$B64" > "${OUT}.tmp.$$" && mv -f "${OUT}.tmp.$$" "$OUT" && chmod 600 "$OUT"; (sleep 20; rm -f "$OUT") >/dev/null 2>&1 & fi
+  rm -f "$TMP_T"
+}
 export_code() {
   [ -f /jffs/addons/command-center/.devmode ] || return 0
   OUT="/www/user/cc_dev_bundle.js"
   {
-    echo "=== ccMerlin Full Source Bundle (Generated: $(date '+%Y-%m-%d %H:%M:%S')) ==="
-    for FP in /jffs/addons/command-center/*.sh /jffs/addons/command-center/*.asp; do
+    echo ""
+    echo "=== ccMerlin v${VERSION:-1.2.0} Full Source Bundle (Generated: $(date '+%Y-%m-%d %H:%M:%S')) ==="
+    for FP in /jffs/addons/command-center/*.sh /jffs/addons/command-center/*.js /jffs/addons/command-center/*.asp; do
       [ -f "$FP" ] && { echo ""; echo "==================== FILE: $FP ===================="; cat "$FP"; }
     done
-    for HF in /jffs/scripts/services-start /jffs/scripts/service-event /jffs/scripts/nat-start /jffs/scripts/user_custom_scripts/socat-watchdog.sh; do
+    for HF in /jffs/scripts/services-start /jffs/scripts/service-event /jffs/scripts/nat-start /jffs/scripts/firewall-start /jffs/scripts/user_custom_scripts/socat-watchdog.sh; do
       [ -f "$HF" ] && { echo ""; echo "==================== EXTERNAL HOOK: $HF ===================="; cat "$HF"; }
     done
-  } > "${OUT}.tmp.$$" && mv -f "${OUT}.tmp.$$" "$OUT" && chmod 644 "$OUT"
+    echo ""
+  echo ""; echo "=== END OF BUNDLE ==="; true; } > "${OUT}.tmp.$$"
+  B64_CMD="base64"; which base64 >/dev/null 2>&1 || B64_CMD="openssl enc -base64"
+  $B64_CMD < "${OUT}.tmp.$$" | tr -d "\r\n " > "${OUT}.b64.$$" && mv -f "${OUT}.b64.$$" "$OUT" && chmod 644 "$OUT"
+  rm -f "${OUT}.tmp.$$"
 }
 generate_debug() {
   OUT="/www/user/cc_debug_report.js"
   RMOD=$(nvram get productid 2>/dev/null)
   {
     echo "=== ccMerlin Debug Report ==="
-    echo "Generated: $(date '+%Y-%m-%d %H:%M:%S') | ccMerlin v${VERSION:-unknown}"
+    DMODE=""; [ -f "$ADDON_DIR/.devmode" ] && DMODE=" | Dev Mode: ENABLED"
+    echo "Generated: $(date '+%Y-%m-%d %H:%M:%S') | ccMerlin v${VERSION:-unknown}${DMODE}"
     echo ""
     echo "=== Main Router: ${RMOD:-Unknown} ==="
-    echo "Firmware: $(nvram get firmver 2>/dev/null).$(nvram get buildno 2>/dev/null)_$(nvram get extendno 2>/dev/null)"
+    echo "Firmware: $(nvram get firmver 2>/dev/null | tr -d ".").$(nvram get buildno 2>/dev/null)_$(nvram get extendno 2>/dev/null)"
     echo "Uptime / Load: $(uptime 2>/dev/null | sed 's/^ *//')"
     if [ -f /sys/class/thermal/thermal_zone0/temp ]; then
       CT=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null)
@@ -116,22 +215,26 @@ generate_debug() {
     AV=$(grep -m1 -E '^version=' /jffs/addons/amtm/amtm.sh /usr/sbin/amtm 2>/dev/null | head -n 1 | cut -d= -f2 | tr -d "\"' ")
     SWP=$(free 2>/dev/null | awk '/^Swap:/{if($2>0) print "ACTIVE"; else print "NONE"}')
     echo "amtm: ${AV:-built-in} | Swap File: ${SWP:-NONE}"
-    for PAIR in "Skynet:/jffs/scripts/firewall" "Diversion:/opt/bin/diversion" "Unbound:/jffs/addons/unbound/unbound_manager.sh" "spdMerlin:/jffs/scripts/spdmerlin" "connmon:/jffs/scripts/connmon" "scMerlin:/jffs/scripts/scmerlin" "BACKUPMON:/jffs/scripts/backupmon.sh" "uiDivStats:/jffs/scripts/uiDivStats" "uiScribe:/jffs/scripts/uiScribe" "scribe:/opt/bin/scribe" "ntpMerlin:/jffs/scripts/ntpmerlin" "YazFi:/jffs/scripts/YazFi" "YazDHCP:/jffs/scripts/YazDHCP" "FlexQoS:/jffs/addons/flexqos/flexqos.sh" "vnStat:/jffs/scripts/dn-vnstat" "VPNMON-R3:/jffs/scripts/vpnmon-r3.sh" "RTRMON:/jffs/scripts/rtrmon.sh" "TAILMON:/jffs/scripts/tailmon.sh" "MerlinAU:/jffs/scripts/MerlinAU.sh"; do
-      AN="${PAIR%%:*}"; AP="${PAIR#*:}"
-      if [ -f "$AP" ]; then
-        AVER=$(grep -m1 -iE '^(readonly )?([A-Z0-9_]*_)?(VERSION|VER)=' "$AP" 2>/dev/null | cut -d= -f2 | awk '{print $1}' | tr -d "\"';")
-        [ -z "$AVER" ] && AVER=$(head -n 25 "$AP" 2>/dev/null | grep -m1 -oE 'v[0-9]+\.[0-9]+(\.[0-9]+)?')
+    for PAIR in "Skynet:/jffs/scripts/firewall" "Diversion:/opt/share/diversion/file/diversion.info /opt/bin/diversion" "Unbound:/jffs/addons/unbound/unbound_manager.sh" "spdMerlin:/jffs/scripts/spdmerlin" "connmon:/jffs/scripts/connmon" "scMerlin:/jffs/scripts/scmerlin" "BACKUPMON:/jffs/scripts/backupmon.sh" "uiDivStats:/jffs/scripts/uiDivStats" "uiScribe:/jffs/scripts/uiScribe /opt/bin/scribe" "scribe:/opt/bin/scribe" "ntpMerlin:/jffs/scripts/ntpmerlin" "YazFi:/jffs/scripts/YazFi" "YazDHCP:/jffs/scripts/YazDHCP" "FlexQoS:/jffs/addons/flexqos/flexqos.sh /jffs/scripts/flexqos" "vnStat:/jffs/scripts/dn-vnstat" "VPNMON-R3:/jffs/scripts/vpnmon-r3.sh" "RTRMON:/jffs/scripts/rtrmon.sh" "TAILMON:/jffs/scripts/tailmon.sh" "MerlinAU:/jffs/scripts/MerlinAU.sh" "WiFiInsight:/jffs/addons/wifiinsight/wifiinsight.sh" "wicens:/jffs/scripts/wicens.sh"; do
+      AN="${PAIR%%:*}"; APS="${PAIR#*:}"; FOUND_A=0; AVER=""
+      for AP in $APS; do [ -f "$AP" ] && FOUND_A=1; done
+      if [ "$FOUND_A" -eq 1 ]; then
+        [ "$AN" = "Unbound" ] && AVER=$(unbound -V 2>/dev/null | awk 'NR==1{print $2}')
+        for AP in $APS; do
+          [ -z "$AVER" ] && [ -f "$AP" ] && AVER=$(grep -iE '^(readonly[[:space:]]+)?[A-Za-z0-9_]*(VERSION|VER)=' "$AP" 2>/dev/null | grep -v '\$(' | head -n 1 | cut -d= -f2 | awk '{print $1}' | tr -d "\"'; ")
+          [ -z "$AVER" ] && [ -f "$AP" ] && AVER=$(head -n 35 "$AP" 2>/dev/null | grep -m1 -oE 'v?[0-9]+\.[0-9]+(\.[0-9]+)?')
+        done
         echo "  - $AN: ${AVER:-installed}"
       fi
     done
     for ADIR in /jffs/addons/*; do
       [ -d "$ADIR" ] || continue
       BN=$(basename "$ADIR")
-      case "$BN" in amtm|command-center|*.d|shared*|skynet|diversion|unbound|spdmerlin|connmon|scmerlin|backupmon|uiDivStats|uiScribe|scribe|ntpmerlin|YazFi|YazDHCP|flexqos|dn-vnstat|vpnmon-r3|rtrmon|tailmon|MerlinAU) continue ;; esac
+      case "$BN" in amtm|command-center*|*.d|shared*|skynet|diversion|unbound|spdmerlin|connmon|scmerlin|backupmon|uiDivStats|uiScribe|scribe|ntpmerlin|YazFi|YazDHCP|flexqos|dn-vnstat|vpnmon-r3|rtrmon|tailmon|MerlinAU|wifiinsight|wicens) continue ;; esac
       ASH=$(ls "$ADIR"/*.sh 2>/dev/null | head -n 1)
       AVER=""
       if [ -f "$ASH" ]; then
-        AVER=$(grep -m1 -iE '^(readonly )?([A-Z0-9_]*_)?(VERSION|VER)=' "$ASH" 2>/dev/null | cut -d= -f2 | awk '{print $1}' | tr -d "\"';")
+        AVER=$(grep -E '^(readonly )?([A-Z0-9_]*_)?(SCRIPT_VERSION|VERSION|VER)=|(SCRIPT_VERSION|VERSION|VER)=' "$ASH" 2>/dev/null | grep -v '\$(' | head -n 1 | cut -d= -f2 | awk '{print $1}' | tr -d "\"';")
         [ -z "$AVER" ] && AVER=$(head -n 25 "$ASH" 2>/dev/null | grep -m1 -oE 'v[0-9]+\.[0-9]+(\.[0-9]+)?')
       fi
       echo "  - $BN: ${AVER:-installed}"
@@ -142,12 +245,22 @@ generate_debug() {
       SBN=$(basename "$SF")
       case "$SBN" in
         init-start|services-start|services-stop|wan-start|wan-event|firewall-start|nat-start|post-mount|pre-mount|unmount|service-event|service-event-end|dnsmasq.postconf|smb.postconf|openvpn-event|wgserver-start) HOOKS="$HOOKS $SBN" ;;
-        firewall|spdmerlin|connmon|scmerlin|backupmon.sh|uiDivStats|uiScribe|ntpmerlin|YazFi|YazDHCP|dn-vnstat|vpnmon-r3.sh|rtrmon.sh|tailmon.sh|MerlinAU.sh) ;;
+        firewall|spdmerlin|connmon|scmerlin|backupmon.sh|uiDivStats|uiScribe|ntpmerlin|YazFi|YazDHCP|dn-vnstat|vpnmon-r3.sh|rtrmon.sh|tailmon.sh|MerlinAU.sh|wicens.sh) ;;
         *) CS_CNT=$((CS_CNT+1)) ;;
       esac
     done
     echo "Active Merlin Hooks:${HOOKS:- none}"
     echo "Additional Custom Scripts (/jffs/scripts): $CS_CNT"
+    echo ""
+    echo "=== Pushover & Self-Service Portal ==="
+    ( MOD_PUSHOVER=0; PORTAL_ENABLED=0; PORTAL_PORT=8099; [ -f "$ADDON_DIR/cc.conf" ] && . "$ADDON_DIR/cc.conf"
+      PCNT=$(awk -F"|" "NF>=2{c++}END{print c+0}" "$ADDON_DIR/cc_pushover_profiles.db" 2>/dev/null)
+      LCNT=$(awk -F"|" "NF>=3{c++}END{print c+0}" "$ADDON_DIR/cc_portal_auth.db" 2>/dev/null)
+      PSOC="STOPPED"; ps w | grep -q "[s]ocat.*:${PORTAL_PORT}," && PSOC="LISTENING (TCP:${PORTAL_PORT})"
+      PFW="INACTIVE"; iptables -S CC_PORTAL 2>/dev/null | grep -q ACCEPT && PFW="ACTIVE ($(iptables -S CC_PORTAL 2>/dev/null | grep -c "^-A") rules)"
+      echo "Pushover Module: $([ "$MOD_PUSHOVER" = "1" ] && echo ENABLED || echo DISABLED) | Profiles: $PCNT (keys scrubbed)"
+      SCNT=$(find /tmp/cc_portal_sess -maxdepth 1 -type f ! -name "*.fl" 2>/dev/null | wc -l)
+      echo "User Portal: $([ "$PORTAL_ENABLED" = "1" ] && echo ENABLED || echo DISABLED) | socat: $PSOC | CC_PORTAL Firewall: $PFW | Configured Accounts: $LCNT | Active Sessions: $SCNT" )
     echo ""
     echo "=== Managed Nodes ==="
     (
@@ -159,9 +272,9 @@ generate_debug() {
           NI=$((NI+1))
           ping -c 1 -W 1 "$TIP" >/dev/null 2>&1 && PSTAT="OK" || PSTAT="UNREACHABLE"
           if [ "$PSTAT" = "OK" ] && [ -f "$SK" ]; then
-            NINFO=$(HOME=/tmp/home/root dbclient -y -i "$SK" -p "$SP" "${SU:+${SU}@}${TIP}" 'sh -s' 2>/dev/null << 'NODE_EOF'
+            NINFO=$(HOME=/tmp/home/root DROPBEAR_PASSWORD="" dbclient -y -i "$SK" -p "$SP" "${SU:+${SU}@}${TIP}" 'sh -s' 2>/dev/null << 'NODE_EOF'
 echo "MOD=$(nvram get odmpid 2>/dev/null || nvram get productid 2>/dev/null)"
-echo "Firmware: $(nvram get firmver 2>/dev/null).$(nvram get buildno 2>/dev/null)_$(nvram get extendno 2>/dev/null)"
+echo "Firmware: $(nvram get firmver 2>/dev/null | tr -d ".").$(nvram get buildno 2>/dev/null)_$(nvram get extendno 2>/dev/null)"
     SWM=$(nvram get sw_mode 2>/dev/null); case "$SWM" in 1) SWSTR="Router";; 2) SWSTR="Repeater";; 3) SWSTR="Access Point";; 4) SWSTR="Media Bridge";; *) SWSTR="$SWM";; esac
     echo "SW Mode: $SWSTR | IPv6: $(nvram get ipv6_service 2>/dev/null) | WG: $(nvram get wgs_enable 2>/dev/null) | OVPN1: $(nvram get vpn_server1_state 2>/dev/null) | IPSec: $(nvram get ipsec_server_enable 2>/dev/null)"
 echo "Uptime / Load: $(uptime 2>/dev/null | sed 's/^ *//')"
@@ -185,7 +298,8 @@ NODE_EOF
     echo ""
     echo "=== Scripts, WebUI & Databases ==="
     for B in socat ethtool opkg dbclient curl; do which "$B" >/dev/null 2>&1 && echo "$B: OK" || echo "$B: MISSING"; done
-    for F in command-center.sh cc-health.sh cc-vpn_wol.sh cc-historic_devices.sh save_tag.sh node-manager.sh run_node_cmd.sh; do
+    for F in $CC_FILES; do
+      case "$F" in *.sh) ;; *) continue ;; esac
       FP="/jffs/addons/command-center/$F"
       if [ -f "$FP" ]; then
         SZ=$(wc -c < "$FP"); sh -n "$FP" >/dev/null 2>&1 && ST="OK" || ST="SYNTAX_ERR"
@@ -196,7 +310,6 @@ NODE_EOF
     SLOT=$(basename "$(grep -l 'tabDevices' /www/user/user*.asp 2>/dev/null | head -n 1)" 2>/dev/null)
     grep -q "${SLOT:-user10.asp}" /tmp/menuTree.js 2>/dev/null && MT="OK" || MT="MISSING"
     echo "WebUI Slot: ${SLOT:-NOT_MOUNTED} | menuTree.js: $MT"
-    [ -f "${ADDON_DIR}/.devmode" ] && echo "Dev Mode: ENABLED"
     if [ -s /www/user/command_center_data.json ]; then
       JSZ=$(wc -c < /www/user/command_center_data.json)
       JCNT=$(grep -o '"mac":' /www/user/command_center_data.json 2>/dev/null | wc -l)
@@ -267,18 +380,19 @@ NODE_EOF
     STALL=$(ps w | grep -E 'command-center|save_tag|cc-vpn_wol|dbclient' | grep -vE 'grep|debug|while true' | wc -l)
     [ "$STALL" -le 12 ] && AST="OK" || AST="WARN_HIGH"
     echo "Active Script Procs: $STALL ($AST)"
-    LCKS=$(ls -d /tmp/cc_*.lock /www/user/command_center*.tmp* /jffs/addons/command-center/*.tmp* 2>/dev/null | wc -l)
+    LCKS=$(find /tmp /www/user /jffs/addons/command-center -maxdepth 1 -name "cc_*.lock" -o -name "command_center*.tmp*" -o -name "cc_*.tmp*" 2>/dev/null | grep -v "cc_debug_report" | xargs -r find -maxdepth 0 -mmin +2 2>/dev/null | wc -l)
     [ "$LCKS" -eq 0 ] && LST="OK" || LST="WARN_STALE"
     echo "Stale Locks / Temp Files: $LCKS ($LST)"
     echo ""
     echo "=== Syslog Tail (Last 15 ccMerlin/WoL lines) ==="
-    grep -iE 'ccMerlin|VPN_WOL' /tmp/syslog.log 2>/dev/null | tail -n 15 | sed -e 's/^\([A-Z][a-z][a-z] [ 0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9]\) [^ ]*/\1 [ROUTER]/' -e 's/[0-9]\{1,3\}\.[0-9]\{1,3\}\.[0-9]\{1,3\}\.[0-9]\{1,3\}/[IP]/g' -e 's/\([0-9a-fA-F]\{2\}:\)\{5\}[0-9a-fA-F]\{2\}/[MAC]/g' -e 's/\([0-9a-fA-F]\{1,4\}:\)\{3,7\}[0-9a-fA-F]\{1,4\}/[IPv6]/g' -e 's/\(OpenVPN\|WireGuard\|IPsec\|VPN\|LAN\|Local LAN\) ([^)]*)/\1 ([PEER])/g' -e 's/\(for \|- \)[^(]* (\(\[IP\|\[MAC\)/\1[DEVICE] (\2/g'
+    grep -iE 'ccMerlin|VPN_WOL' /tmp/syslog.log | grep -v '<div id=' 2>/dev/null | tail -n 15 | sed -e 's/^\([A-Z][a-z][a-z] [ 0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9]\) [^ ]*/\1 [ROUTER]/' -e 's/[0-9]\{1,3\}\.[0-9]\{1,3\}\.[0-9]\{1,3\}\.[0-9]\{1,3\}/[IP]/g' -e 's/\([0-9a-fA-F]\{2\}:\)\{5\}[0-9a-fA-F]\{2\}/[MAC]/g' -e 's/\([0-9a-fA-F]\{1,4\}:\)\{3,7\}[0-9a-fA-F]\{1,4\}/[IPv6]/g' -e 's/\(OpenVPN\|WireGuard\|IPsec\|VPN\|LAN\|Local LAN\) ([^)]*)/\1 ([PEER])/g' -e 's/\(for \|- \)[^(]* (\(\[IP\|\[MAC\)/\1[DEVICE] (\2/g'
   } > "${OUT}.tmp.$$" && mv -f "${OUT}.tmp.$$" "$OUT" && chmod 644 "$OUT"
 }
 
-VERSION="1.1.1"
+VERSION="1.2.0"
 GITHUB_RAW="https://raw.githubusercontent.com/WARPXI/ccMerlin/main"
 ADDON_DIR="/jffs/addons/command-center"
+. "$ADDON_DIR/cc-lib.sh"
 ASP_SRC="$ADDON_DIR/command-center.asp"
 DATA_OUT="/www/user/command_center_data.json"
 DIAG_OUT="/www/user/command_center_diag.json"
@@ -339,30 +453,68 @@ detect_dtype() {
 TAB_TITLE="ccMerlin"
 
 sync_dev_rules_json() {
-  CONF="/jffs/addons/command-center/dev_rules.conf"
-  JOUT="/www/user/cc_dev_rules.json"
+  CONF="/jffs/addons/command-center/dev_rules.conf"; JOUT="/www/user/cc_dev_rules.json"
   DEV_IOT_KEYWORDS="ring,camera,nest,roku,plug,lutron,smoke,bulb,cync,kasa,vizio,tcl,hub,bridge,echo,alexa,wemo,hue,sonos,wyze,arlo,blink,eufy,myq,honeywell,ecobee,roomba"
-  DEV_IOT_SUBNETS="192.168.52.*"
-  DEV_IOT_SSIDS=""
+  DEV_IOT_SUBNETS="192.168.52.*"; DEV_IOT_SSIDS=""
   DEV_WOL_INC_KW="pc,laptop,desktop,macbook,imac,macmini,macstudio,nuc,workstation,rig,tower,book,mini,studio,gaming,gamer,htpc,linux,ubuntu,debian,windows,win10,win11"
   DEV_WOL_INC_BR="asus,rog,msi,gigabyte,aorus,asrock,evga,dell,alienware,xps,hp,omen,pavilion,envy,lenovo,thinkpad,ideapad,legion,acer,predator,nitro,apple,microsoft,surface,razer,corsair,nzxt,ibuypower,cyberpowerpc,origin,framework,system76,intel,amd,ryzen,minisforum,beelink"
   DEV_WOL_EXC_KW="chromebook,rog ally,ally,steam deck,nas,synology,qnap,mybook,wdmycloud,mycloud,truenas,unraid,diskstation,tv,roku,appletv,shield,xbox,playstation,ps4,ps5,nintendo,printer,camera,ring,nest,echo,alexa,hub,bridge,lutron,hue,sonos,receiver,avr,iphone,ipad,galaxy,pixel,android,phone,tablet,watch,plug,bulb,thermostat,garage,doorbell,vacuum,roomba"
-  DEV_WOL_WAIT_SEC="45"
-  DEV_WOL_BLOCK_VERIFY_SEC="15"
-  DEV_NODE_SSH_TIMEOUT="5"
-  DEV_HEALTH_WARN_PCT="85"
-  DEV_WOL_POLL_OPTS="3,5,10,15,30,0"
+  DEV_WOL_WAIT_SEC="45"; DEV_WOL_BLOCK_VERIFY_SEC="15"; DEV_WOL_ALREADY_ON_SEC="5"; DEV_NODE_SSH_TIMEOUT="5"; DEV_HEALTH_WARN_PCT="85"
+  DEV_WOL_POLL_OPTS="3,5,10,15,30,0"; DEV_EM_CHK_OPTS="15,30,60,360"; DEV_EM_DEF_TEMP="85"; DEV_EM_DEF_DISK="85"; DEV_EM_DEF_CD="60"
+  DEV_STAB_WARN_MIN="1"; DEV_STAB_RED_MIN="10"; DEV_RSSI_WARN="-67"; DEV_RSSI_RED="-73"; DEV_SNR_WARN="24"; DEV_SNR_RED="15"
+  DEV_CPU_WARN="78"; DEV_CPU_RED="90"; DEV_RAD_WARN="65"; DEV_RAD_RED="78"; DEV_PCT_WARN="70"; DEV_PCT_RED="85"; DEV_NVR_WARN="92"; DEV_NVR_RED="96"
   [ -f "$CONF" ] && . "$CONF"
-  printf '{"ok":true,"iot_kw":"%s","iot_sub":"%s","iot_ssid":"%s","wol_kw":"%s","wol_br":"%s","wol_ex":"%s","wol_wait":%s,"wol_blk":%s,"node_to":%s,"hlt_warn":%s,"wol_poll_opts":"%s"}\n' \
-    "$DEV_IOT_KEYWORDS" "$DEV_IOT_SUBNETS" "$DEV_IOT_SSIDS" "$DEV_WOL_INC_KW" "$DEV_WOL_INC_BR" "$DEV_WOL_EXC_KW" "${DEV_WOL_WAIT_SEC:-45}" "${DEV_WOL_BLOCK_VERIFY_SEC:-15}" "${DEV_NODE_SSH_TIMEOUT:-5}" "${DEV_HEALTH_WARN_PCT:-85}" "${DEV_WOL_POLL_OPTS:-3,5,10,15,30,0}" > "${JOUT}.tmp" && mv -f "${JOUT}.tmp" "$JOUT"
+  {
+    printf '{"ok":true,"iot_kw":"%s","iot_sub":"%s","iot_ssid":"%s",' "$DEV_IOT_KEYWORDS" "$DEV_IOT_SUBNETS" "$DEV_IOT_SSIDS"
+    printf '"wol_kw":"%s","wol_br":"%s","wol_ex":"%s",' "$DEV_WOL_INC_KW" "$DEV_WOL_INC_BR" "$DEV_WOL_EXC_KW"
+    printf '"wol_wait":%s,"wol_blk":%s,"wol_alr":%s,"node_to":%s,"hlt_warn":%s,"wol_poll_opts":"%s",' "${DEV_WOL_WAIT_SEC:-45}" "${DEV_WOL_BLOCK_VERIFY_SEC:-15}" "${DEV_WOL_ALREADY_ON_SEC:-5}" "${DEV_NODE_SSH_TIMEOUT:-5}" "${DEV_HEALTH_WARN_PCT:-85}" "${DEV_WOL_POLL_OPTS:-3,5,10,15,30,0}"
+    printf '"em_chk_opts":"%s","em_def_temp":%s,"em_def_disk":%s,"em_def_cd":%s,' "${DEV_EM_CHK_OPTS:-15,30,60,360}" "${DEV_EM_DEF_TEMP:-85}" "${DEV_EM_DEF_DISK:-85}" "${DEV_EM_DEF_CD:-60}"
+    printf '"stab_warn_min":%s,"stab_red_min":%s,"rssi_warn":%s,"rssi_red":%s,"snr_warn":%s,"snr_red":%s,' "${DEV_STAB_WARN_MIN:-1}" "${DEV_STAB_RED_MIN:-10}" "${DEV_RSSI_WARN:--67}" "${DEV_RSSI_RED:--73}" "${DEV_SNR_WARN:-24}" "${DEV_SNR_RED:-15}"
+    printf '"cpu_warn":%s,"cpu_red":%s,"rad_warn":%s,"rad_red":%s,"pct_warn":%s,"pct_red":%s,"nvr_warn":%s,"nvr_red":%s}\n' "${DEV_CPU_WARN:-78}" "${DEV_CPU_RED:-90}" "${DEV_RAD_WARN:-65}" "${DEV_RAD_RED:-78}" "${DEV_PCT_WARN:-70}" "${DEV_PCT_RED:-85}" "${DEV_NVR_WARN:-92}" "${DEV_NVR_RED:-96}"
+  } > "${JOUT}.tmp" && mv -f "${JOUT}.tmp" "$JOUT"
+}
+mount_pctrl_link() {
+  [ ! -f /tmp/cc_Main_WOL_Content.asp ] && [ -f /www/Main_WOL_Content.asp ] && awk 'index($0,"document.form.submit();")>0{print "try{var _m=document.form.destIP.value.replace(/[^0-9A-Fa-f]/g,\x27\x27);if(_m.length===12){var _if=document.createElement(\x27iframe\x27);_if.name=\x27cc_wol_bcn\x27;_if.style.display=\x27none\x27;document.body.appendChild(_if);var _f=document.createElement(\x27form\x27);_f.method=\x27POST\x27;_f.action=\x27/start_apply.htm\x27;_f.target=\x27cc_wol_bcn\x27;_f.innerHTML=\x27<input type=hidden name=current_page value=Main_WOL_Content.asp><input type=hidden name=next_page value=Main_WOL_Content.asp><input type=hidden name=action_mode value=apply><input type=hidden name=action_script value=start_cc_w_stock_\x27+_m+\x27>\x27;document.body.appendChild(_f);_f.submit();}}catch(e){}"}{print}' /www/Main_WOL_Content.asp > /tmp/cc_Main_WOL_Content.asp
+  [ -f /tmp/cc_Main_WOL_Content.asp ] && ! mount | grep -q Main_WOL_Content.asp && mount --bind /tmp/cc_Main_WOL_Content.asp /www/Main_WOL_Content.asp
+  cru l 2>/dev/null | grep -q "#ccMerlin_telemetry#" || cru a ccMerlin_telemetry "*/2 * * * * /jffs/addons/command-center/command-center.sh refresh"
+  cru l 2>/dev/null | grep -q "#ccMerlin_health#" || cru a ccMerlin_health "*/5 * * * * /jffs/addons/command-center/cc-health.sh"
+  [ -x /jffs/addons/command-center/cc-timesched.sh ] && { cru l 2>/dev/null | grep -q "#ccMerlin_timesched#" || cru a ccMerlin_timesched "* * * * * /jffs/addons/command-center/cc-timesched.sh sync"; }
+  [ -x /jffs/addons/command-center/cc-ntp.sh ] && /jffs/addons/command-center/cc-ntp.sh watchdog >/dev/null 2>&1 & [ -x /jffs/addons/command-center/cc-portal.sh ] && /jffs/addons/command-center/cc-portal.sh watchdog >/dev/null 2>&1 &
+  [ -f /www/ParentalControl.asp ] || return 0
+  umount /www/ParentalControl.asp 2>/dev/null
+  [ "${TS_LINK_INJECT:-1}" != "1" ] && { rm -f /tmp/cc_ParentalControl.asp; return 0; }
+  awk -v pg="$WEBUI_PAGE" '
+  /id="content_title"/ {
+    print $0
+    print "<div style=\"margin:8px 0 6px 10px;padding:9px 14px;background:#1e293b;border:1px solid #38bdf8;border-radius:6px;display:flex;justify-content:space-between;align-items:center;gap:10px;width:calc(100% - 10px);max-width:725px;box-sizing:border-box;\"><span style=\"color:#e2e8f0;font-size:13.5px;\"><strong>ccMerlin Dynamic Time Scheduling:</strong> Monitor live conntrack session kicks &amp; active block status.</span><a href=\"/" pg "?tab=SCHED\" style=\"background:#0284c7;color:#fff;padding:6px 13px;border-radius:999px;text-decoration:none;font-weight:bold;font-size:13px;white-space:nowrap;\">Open Live Kick Log &rarr;</a></div>"
+    next
+  }
+  { print }' /www/ParentalControl.asp > /tmp/cc_ParentalControl.asp
+  [ -s /tmp/cc_ParentalControl.asp ] && mount -o bind /tmp/cc_ParentalControl.asp /www/ParentalControl.asp 2>/dev/null
 }
 mount_webui() {
   sync_dev_rules_json
     mkdir -p /www/user
     resolve_webui_page
-    sed "s/__CC_WEBUI_PAGE__/$WEBUI_PAGE/g" "$ASP_SRC" > "/www/user/$WEBUI_PAGE"
+    [ -n "$SAT_IPS" ] && _NM="Multi-Node" || _NM="Single-Node"; sed "s/__CC_WEBUI_PAGE__/$WEBUI_PAGE/g; s/Single-Node Command Center/${_NM} Command Center/g; s/<span id=\"ccVerBadge\"\([^>]*\)>v[^<]*<\/span>/<span id=\"ccVerBadge\"\1>v${VERSION}<\/span>/" "$ASP_SRC" > "/www/user/$WEBUI_PAGE"
     [ ! -f "$ADDON_DIR/.devmode" ] && sed -i '/<!--DEVONLY_START-->.*<!--DEVONLY_END-->/d; /<!--DEVONLY_START-->/,/<!--DEVONLY_END-->/d' "/www/user/$WEBUI_PAGE"
     echo "$TAB_TITLE" > "/www/user/${WEBUI_PAGE%.asp}.title"
+    BAD_D=$(awk '{ o=gsub(/<div/,"&"); c=gsub(/<\/div>/,"&"); d+=o-c; if($0 ~ /id="tab(Health|Devices|Wol|Sched|Scripts|Settings)"/ && d!=2) print $0 " (depth="d")" }' "/www/user/$WEBUI_PAGE")
+    [ -n "$BAD_D" ] && logger -t ccMerlin "WARN: WebUI container depth mismatch: $BAD_D"
+  [ -f "$ADDON_DIR/cc.conf" ] && . "$ADDON_DIR/cc.conf"
+  for _jf in cc-modules.js cc-ui_plugins.js cc-rich.js; do [ -f "$ADDON_DIR/$_jf" ] && cp -f "$ADDON_DIR/$_jf" "/www/user/$_jf" && chmod 644 "/www/user/$_jf"; done
+  [ -x "$ADDON_DIR/node-manager.sh" ] && "$ADDON_DIR/node-manager.sh" pub_key >/dev/null 2>&1 &
+  [ -x "$ADDON_DIR/cc-tab_mods.sh" ] && "$ADDON_DIR/cc-tab_mods.sh" >/dev/null 2>&1
+  mount_pctrl_link
+  cru l 2>/dev/null | grep -q "#ccMerlin_telemetry#" || cru a ccMerlin_telemetry "*/2 * * * * /jffs/addons/command-center/command-center.sh refresh"
+  cru l 2>/dev/null | grep -q "#ccMerlin_health#" || cru a ccMerlin_health "*/5 * * * * /jffs/addons/command-center/cc-health.sh"
+  [ -x /jffs/addons/command-center/cc-timesched.sh ] && { cru l 2>/dev/null | grep -q "#ccMerlin_timesched#" || cru a ccMerlin_timesched "* * * * * /jffs/addons/command-center/cc-timesched.sh sync"; }
+  [ -x /jffs/addons/command-center/cc-ntp.sh ] && /jffs/addons/command-center/cc-ntp.sh watchdog >/dev/null 2>&1 & [ -x /jffs/addons/command-center/cc-portal.sh ] && /jffs/addons/command-center/cc-portal.sh watchdog >/dev/null 2>&1 &
+  [ -x "$ADDON_DIR/cc-timesched.sh" ] && "$ADDON_DIR/cc-timesched.sh" sync >/dev/null 2>&1 &
+  [ -x "$ADDON_DIR/cc-admin_lock.sh" ] && "$ADDON_DIR/cc-admin_lock.sh" apply >/dev/null 2>&1 &
+  [ "${MOD_NTP:-1}" = "1" ] && [ -x "$ADDON_DIR/cc-ntp.sh" ] && "$ADDON_DIR/cc-ntp.sh" start >/dev/null 2>&1 &
+  [ -x "$ADDON_DIR/cc-ipv6_dns.sh" ] && "$ADDON_DIR/cc-ipv6_dns.sh" >/dev/null 2>&1 &
+  [ -x "$ADDON_DIR/cc-email.sh" ] && "$ADDON_DIR/cc-email.sh" >/dev/null 2>&1 &
     if [ ! -f /tmp/menuTree.js ] && [ -f /www/require/modules/menuTree.js ]; then cp -f /www/require/modules/menuTree.js /tmp/menuTree.js; fi
     if [ -f /tmp/menuTree.js ]; then
         umount /www/require/modules/menuTree.js 2>/dev/null
@@ -370,9 +522,6 @@ mount_webui() {
         awk -v pg="$WEBUI_PAGE" '/index: "menu_Addons"/{in_a=1} in_a && /Help & Support/{if(!done){print "\t\t{url: \"" pg "\", tabName: \"ccMerlin\"},"; done=1}; in_a=0} {print}' /tmp/menuTree.js > /tmp/menuTree.js.tmp && mv -f /tmp/menuTree.js.tmp /tmp/menuTree.js
         mount -o bind /tmp/menuTree.js /www/require/modules/menuTree.js 2>/dev/null
     fi
-    cru a ccMerlin_telemetry "*/2 * * * * /jffs/addons/command-center/command-center.sh refresh"
-    cru a ccMerlin_health "*/5 * * * * /jffs/addons/command-center/cc-health.sh"
-    grep -q "ccMerlin_boot_chk" /proc/$$/cmdline 2>/dev/null || (sleep 15; grep -q 'tabName: "ccMerlin"' /tmp/menuTree.js 2>/dev/null || /jffs/addons/command-center/command-center.sh mount) >/dev/null 2>&1 &
 }
 
 collect_local_wl() {
@@ -423,13 +572,15 @@ collect_all() {
     SAT_JSON=""
     SEC_NAME=""
     if [ -n "$SAT_IPS" ] && [ -f "$SAT_KEY" ]; then
+        SIDX=0
         for sat_ip in $SAT_IPS; do
-            SNAME=$(dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${sat_ip}" "nvram get odmpid; nvram get productid" 2>/dev/null | awk 'NF>0{print; exit}' | tr '_' '-')
-            [ -z "$SNAME" ] && SNAME="Satellite-${sat_ip##*.}"
+            SNAME=$(HOME=/tmp/home/root DROPBEAR_PASSWORD="" timeout ${DEV_NODE_SSH_TIMEOUT:-5} dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${sat_ip}" "nvram get odmpid; nvram get productid" 2>/dev/null | awk 'NF>0{print; exit}' | tr '_' '-')
+            SIDX=$(( ${SIDX:-0} + 1 ))
+            [ -z "$SNAME" ] && SNAME="Node-${SIDX}"
             [ -z "$SEC_NAME" ] && SEC_NAME="$SNAME"
             [ -n "$SAT_JSON" ] && SAT_JSON="${SAT_JSON},"
             SAT_JSON="${SAT_JSON}{\"name\":\"${SNAME}\",\"ip\":\"${sat_ip}\"}"
-            dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${sat_ip}" '
+            HOME=/tmp/home/root DROPBEAR_PASSWORD="" timeout ${DEV_NODE_SSH_TIMEOUT:-5} dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${sat_ip}" '
                 for p in /sys/class/net/eth* /sys/class/net/wl*; do
                     [ -e "$p" ] || continue
                     iface="${p##*/}"
@@ -520,12 +671,13 @@ collect_all() {
         WIFI_KNOWN="/jffs/addons/command-center/wifi_known.db"; touch "$WIFI_KNOWN"
         awk 'NF>0{print toupper($1)}' "$TMP_SEEN" "$WIFI_KNOWN" 2>/dev/null | sort -u > "${WIFI_KNOWN}.tmp" && mv -f "${WIFI_KNOWN}.tmp" "$WIFI_KNOWN"
         BR0_FDB=$(brctl showmacs br0 2>/dev/null | awk '$3=="no"{print toupper($2)}')
-        ip neigh show 2>/dev/null | awk '($3 ~ /^br/) && $5!="" && ($NF ~ /^(REACHABLE|STALE|DELAY)$/) {print toupper($5)"|"$1"|"$3}' | awk -F'|' '!seen[$1]++' | while IFS='|' read -r lmac lip lbr; do
+        { ip neigh show 2>/dev/null | awk '($3 ~ /^br/) && $5!="" && ($NF ~ /^(REACHABLE|STALE|DELAY|PROBE)$/) {print toupper($5)"|"$1"|"$3}'; brctl showmacs br0 2>/dev/null | awk '$3=="no" {print toupper($2)"||br0"}'; } | awk -F'|' '!seen[$1]++' | while IFS='|' read -r lmac lip lbr; do
+        [ -z "$lip" ] && lip=$(awk -F'|' -v m="$lmac" '$1==m && $3!=""{i=$3} END{print i}' "$TMP_NAMES")
+        [ -z "$lip" ] && continue
         if ! echo "$BR0_FDB" | grep -iq "^${lmac}$"; then ping -c 1 -W 1 "$lip" >/dev/null 2>&1 || ip neigh show "$lip" 2>/dev/null | grep -qE "REACHABLE|DELAY" || continue; fi
             [ -z "$lmac" ] && continue
         for _sip in $SAT_IPS; do [ "$lip" = "$_sip" ] && continue 2; done
             grep -iq "^${lmac}$" "$TMP_SEEN" && continue
-            grep -iq "^${lmac}$" "$WIFI_KNOWN" && continue
             grep -iq "^${lmac}|" "$BLOCK_DB" && continue
             SEEN_MACS="${SEEN_MACS}${lmac} "
 
@@ -590,7 +742,7 @@ block_mac_wl() {
     ALL_CMD='for i in $(nvram get wl_ifnames) $(nvram get wl0_vifnames) $(nvram get wl1_vifnames) $(nvram get wl2_vifnames); do [ -z "$i" ] && continue; wl -i "$i" macmode 1 2>/dev/null; CUR=$(wl -i "$i" mac 2>/dev/null | awk "{print \$2}" | tr "\n" " "); echo "$CUR" | grep -iq "'"$MAC"'" || wl -i "$i" mac $CUR "'"$MAC"'" 2>/dev/null; wl -i "$i" deauthenticate "'"$MAC"'" 2>/dev/null; done'
     if [ "$MODE" = "WIFI" ]; then
         sh -c "$ALL_CMD" 2>/dev/null
-        if [ -n "$SAT_IPS" ] && [ -f "$SAT_KEY" ]; then for _sip in $SAT_IPS; do dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${_sip}" "$ALL_CMD" >/dev/null 2>&1; done; fi
+        if [ -n "$SAT_IPS" ] && [ -f "$SAT_KEY" ]; then for _sip in $SAT_IPS; do HOME=/tmp/home/root DROPBEAR_PASSWORD="" timeout ${DEV_NODE_SSH_TIMEOUT:-5} dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${_sip}" "$ALL_CMD" >/dev/null 2>&1; done; fi
         echo "Blocked $MAC ($DIP) [Wi-Fi Only]: Kicked & denied across all all Primary AXE/ET8 Satellite radios."
         return 0
     fi
@@ -618,7 +770,7 @@ block_mac_wl() {
         ebtables -I FORWARD 1 -s "$MAC" -j DROP 2>/dev/null
         ebtables -I INPUT 1 -s "$MAC" -j DROP 2>/dev/null
         sh -c "$ALL_CMD" 2>/dev/null
-        if [ -n "$SAT_IPS" ] && [ -f "$SAT_KEY" ]; then for _sip in $SAT_IPS; do dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${_sip}" "$ALL_CMD" >/dev/null 2>&1; done; fi
+        if [ -n "$SAT_IPS" ] && [ -f "$SAT_KEY" ]; then for _sip in $SAT_IPS; do HOME=/tmp/home/root DROPBEAR_PASSWORD="" timeout ${DEV_NODE_SSH_TIMEOUT:-5} dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${_sip}" "$ALL_CMD" >/dev/null 2>&1; done; fi
         echo "Blocked $MAC ($DIP) [All Access]: Full LAN, WAN & Wi-Fi isolation enforced."
     else
         echo "Blocked $MAC ($DIP) [WAN Only]: Internet blocked & hardware flow cache flushed."
@@ -639,7 +791,7 @@ unblock_wl_radios() {
     MAC="$1"
     ALL_CMD='for i in $(nvram get wl_ifnames) $(nvram get wl0_vifnames) $(nvram get wl1_vifnames) $(nvram get wl2_vifnames); do [ -z "$i" ] && continue; wl -i "$i" mac del "'"$MAC"'" >/dev/null 2>&1; REM=$(wl -i "$i" mac 2>/dev/null | awk "{print \$2}"); [ -z "$REM" ] && wl -i "$i" macmode 0 >/dev/null 2>&1; done'
     sh -c "$ALL_CMD" >/dev/null 2>&1
-        if [ -n "$SAT_IPS" ] && [ -f "$SAT_KEY" ]; then for _sip in $SAT_IPS; do dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${_sip}" "$ALL_CMD" >/dev/null 2>&1; done; fi
+        if [ -n "$SAT_IPS" ] && [ -f "$SAT_KEY" ]; then for _sip in $SAT_IPS; do HOME=/tmp/home/root DROPBEAR_PASSWORD="" timeout ${DEV_NODE_SSH_TIMEOUT:-5} dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${_sip}" "$ALL_CMD" >/dev/null 2>&1; done; fi
 }
 lookup_dev_meta() {
     TARGET_MAC=$(echo "$1" | tr 'a-z' 'A-Z')
@@ -652,6 +804,12 @@ run_diag() {
     PRI_RTR=$(echo "${PRI_RTR:-Primary Router}" | tr '_' ' ')
 
     RAW="$1"
+  case "$RAW" in
+    devexport) export_code; return 0 ;;
+    devtar) export_tar; return 0 ;;
+    clearbnd) rm -f /www/user/cc_dev_bundle.js; return 0 ;;
+    cleartar) rm -f /www/user/cc_dev_tar.js; return 0 ;;
+  esac
     ACT=$(echo "$RAW" | cut -d'_' -f1)
     RTR=$(echo "$RAW" | cut -d'_' -f2)
     [ "$RTR" = "0" ] && RTR="$PRI_RTR"
@@ -669,16 +827,16 @@ run_diag() {
 
     {
         echo "[REQ:${REQID}] ${ACT} | ${RTR} ${IFC} | ${DIP} (${MAC}) @ $(date '+%I:%M:%S %p')"
-        echo "------------------------------------------------------------"
+        echo "------------------------------------------------------------------------"
         case "$ACT" in
             kick)
-                echo "WHAT THIS MEANS:"
+                echo "SUMMARY:"
                 echo "A soft Wi-Fi disconnect (deauthenticate) was sent to this device."
                 echo "It is NOT blocked—it should reconnect automatically within 5-15s."
-                echo "------------------------------------------------------------"
+                echo "------------------------------------------------------------------------"
         TARGET_SIP=$(echo "$SAT_IPS" | awk '{print $1}')
         if [ "$RTR" != "$PRI_RTR" ] && [ -n "$TARGET_SIP" ] && [ -f "$SAT_KEY" ]; then
-                    HOME=/tmp/home/root dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${TARGET_SIP}" "wl -i '$IFC' deauthenticate '$MAC'" >/dev/null 2>&1
+                    HOME=/tmp/home/root DROPBEAR_PASSWORD="" timeout ${DEV_NODE_SSH_TIMEOUT:-5} dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${TARGET_SIP}" "wl -i '$IFC' deauthenticate '$MAC'" >/dev/null 2>&1
                 else
                     wl -i "$IFC" deauthenticate "$MAC" 2>&1
                 fi
@@ -696,7 +854,7 @@ run_diag() {
                 REAL_BAND="Wired"
                 if [ "$IFC" != "br0" ] && [ "$IFC" != "br52" ]; then
                     REAL_SSID=$(wl -i "$IFC" ssid 2>/dev/null | sed -n 's/^Current SSID: "\(.*\)"$/\1/p')
-                    [ -z "$REAL_SSID" ] && [ "$RTR" != "$PRI_RTR" ] && REAL_SSID=$(dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}$(echo "$SAT_IPS" | awk '{print $1}')" "wl -i '$IFC' ssid 2>/dev/null" | sed -n 's/^Current SSID: "\(.*\)"$/\1/p')
+                    [ -z "$REAL_SSID" ] && [ "$RTR" != "$PRI_RTR" ] && REAL_SSID=$(HOME=/tmp/home/root DROPBEAR_PASSWORD="" timeout ${DEV_NODE_SSH_TIMEOUT:-5} dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}$(echo "$SAT_IPS" | awk '{print $1}')" "wl -i '$IFC' ssid 2>/dev/null" | sed -n 's/^Current SSID: "\(.*\)"$/\1/p')
                     [ -z "$REAL_SSID" ] && REAL_SSID="Wi-Fi"
                     REAL_BAND="Wi-Fi"
                     if [ "$RTR" != "$PRI_RTR" ]; then
@@ -713,10 +871,10 @@ run_diag() {
                 awk -F'|' -v m="$MAC" 'toupper($1)!=toupper(m) && NF>0' "$BLOCK_DB" > "${BLOCK_DB}.tmp"
                 echo "${MAC}|${REAL_NAME}|${DIP}|${RTR}|${IFC}|${REAL_SSID}|${REAL_BAND}|${BMODE}" >> "${BLOCK_DB}.tmp"
                 mv -f "${BLOCK_DB}.tmp" "$BLOCK_DB"
-                echo "WHAT THIS MEANS:"
+                echo "SUMMARY:"
                 echo "${REAL_NAME} (${MAC}) now has ${BMODE} access blocked."
                 echo "Select it under Blocked (N) and tap Restore to undo."
-                echo "------------------------------------------------------------"
+                echo "------------------------------------------------------------------------"
                 block_mac_wl "$RTR" "$IFC" "$MAC" "$DIP" "$BMODE"
                 ;;
             unblock)
@@ -727,9 +885,9 @@ run_diag() {
                 [ -z "$REAL_NAME" ] && REAL_NAME="Device"
                 awk -F'|' -v m="$MAC" 'toupper($1)!=toupper(m) && NF>0' "$BLOCK_DB" > "${BLOCK_DB}.tmp"
                 mv -f "${BLOCK_DB}.tmp" "$BLOCK_DB"
-                echo "WHAT THIS MEANS:"
+                echo "SUMMARY:"
                 echo "${REAL_NAME} (${MAC}) access has been restored."
-                echo "------------------------------------------------------------"
+                echo "------------------------------------------------------------------------"
                 unblock_mac_wl "$RTR" "$IFC" "$MAC" "$DIP"
                 ;;
         settag)
@@ -740,9 +898,9 @@ run_diag() {
           grep -vi "^${CMAC}|" "$LDB" > "${LDB}.tmp" || true
           [ "$SVAL" != "AUTO" ] && echo "${CMAC}|${SVAL}" >> "${LDB}.tmp"
           mv -f "${LDB}.tmp" "$LDB"
-          collect_all; exit 0 ;;
+          collect_all; [ -x "$ADDON_DIR/cc-stability.sh" ] && "$ADDON_DIR/cc-stability.sh" >/dev/null 2>&1 & exit 0 ;;
         esac
-if [ "$CMAC" = "DEL" ]; then touch "$CUSTOM_TAG_DB"; grep -Fxv "$NEW_TAG" "$CUSTOM_TAG_DB" > "${CUSTOM_TAG_DB}.tmp" || true; mv -f "${CUSTOM_TAG_DB}.tmp" "$CUSTOM_TAG_DB"; _NL=$(awk 'NF>0{if(c++)printf ",";printf "%c%s%c",34,$0,34}' "$CUSTOM_TAG_DB"); sed -i "s/\"custom_labels\":\[[^]]*\]/\"custom_labels\":\[$_NL\]/" "$DATA_OUT"; collect_all; break 2>/dev/null || exit 0; fi
+if [ "$CMAC" = "DEL" ]; then touch "$CUSTOM_TAG_DB"; grep -Fxv "$NEW_TAG" "$CUSTOM_TAG_DB" > "${CUSTOM_TAG_DB}.tmp" || true; mv -f "${CUSTOM_TAG_DB}.tmp" "$CUSTOM_TAG_DB"; _NL=$(awk 'NF>0{if(c++)printf ",";printf "%c%s%c",34,$0,34}' "$CUSTOM_TAG_DB"); sed -i "s/\"custom_labels\":\[[^]]*\]/\"custom_labels\":\[$_NL\]/" "$DATA_OUT"; collect_all; [ -x "$ADDON_DIR/cc-stability.sh" ] && "$ADDON_DIR/cc-stability.sh" >/dev/null 2>&1 & break 2>/dev/null || exit 0; fi
             touch "$TAG_DB"
             awk -F'|' -v m="$MAC" 'toupper($1)!=toupper(m) && NF>0' "$TAG_DB" > "${TAG_DB}.tmp"
             [ -n "$NEW_TAG" ] && [ "$NEW_TAG" != "AUTO" ] && echo "${MAC}|${NEW_TAG}" >> "${TAG_DB}.tmp"
@@ -763,7 +921,7 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
                 TMP_RF="/tmp/cc_rf_$$.txt"
         TARGET_SIP=$(echo "$SAT_IPS" | awk '{print $1}')
         if [ "$RTR" != "$PRI_RTR" ] && [ -n "$TARGET_SIP" ] && [ -f "$SAT_KEY" ]; then
-                    dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${TARGET_SIP}" "$RF_CMD" > "$TMP_RF" 2>&1
+                    HOME=/tmp/home/root DROPBEAR_PASSWORD="" timeout ${DEV_NODE_SSH_TIMEOUT:-5} dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${TARGET_SIP}" "$RF_CMD" > "$TMP_RF" 2>&1
                 else
                     sh -c "$RF_CMD" > "$TMP_RF" 2>&1
                 fi
@@ -784,7 +942,7 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
                 GLITCH_CNT=$(echo "$CH_LINE" | awk '{print $10+0}')
                 BUSY_PCT=$(echo "$CH_LINE" | awk '{print $16+0}')
                 NONWIFI_PCT=$((NOCAT_PCT + NOPKT_PCT))
-                echo "WHAT THIS MEANS:"
+                echo "SUMMARY:"
                 echo "1. Uplink Signal (Device -> ${RTR}): ${D_RSSI:-?} dBm | Noise: ${D_NOISE:-?} dBm | SNR: ${D_SNR} dB"
                 [ -n "$ANT_RSSI" ] && echo "   Per-Antenna Avg RSSI (${RTR}): ${ANT_RSSI} dBm"
                 echo "2. Speed To Device (${RTR} -> Device): $(( ${D_TX:-0} / 1000 )) Mbps"
@@ -800,7 +958,7 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
                 else
                     echo "   -> Clean airwaves (low neighbor & non-Wi-Fi interference)."
                 fi
-                echo "------------------------------------------------------------"
+                echo "------------------------------------------------------------------------"
                 cat "$TMP_RF"
                 rm -f "$TMP_RF"
                 ;;
@@ -814,13 +972,11 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
             DIV_CLEAN=$(printf '%s' "$DIV_HITS" | grep -v '^$')
             if [ -n "$DIV_CLEAN" ]; then
                 printf '%s\n' "$DIV_CLEAN"
-                echo ""
-                echo "--- How to Read This ---"
+                echo "--- Diagnostic Summary ---"
                 echo "-> Listed domains were blocked by Diversion (returned 0.0.0.0 or NXDOMAIN) for $DIP."
             else
                 echo "No blocked DNS queries found for $DIP in recent dnsmasq logs."
-                echo ""
-                echo "--- How to Read This ---"
+                echo "--- Diagnostic Summary ---"
                 echo "-> 0 hits means $DIP has not requested any ad/tracker domains on your Diversion blocklist recently (or dnsmasq query logging is off)."
             fi
             ;;
@@ -834,14 +990,12 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
             SKY_CLEAN=$(printf '%s' "$SKY_HITS" | grep -v '^$')
             if [ -n "$SKY_CLEAN" ]; then
                 printf '%s\n' "$SKY_CLEAN"
-                echo ""
-                echo "--- How to Read This ---"
+                echo "--- Diagnostic Summary ---"
                 echo "-> INBOUND: External IP blocked trying to reach $DIP."
                 echo "-> OUTBOUND: $DIP blocked from reaching a known malicious/banned IP (DST= / DPT=)."
             else
                 echo "No Skynet firewall blocks found for $DIP."
-                echo ""
-                echo "--- How to Read This ---"
+                echo "--- Diagnostic Summary ---"
                 echo "-> Clean status: $DIP has no blocked inbound attacks or outbound connections to banned IPs."
             fi
             ;;
@@ -853,8 +1007,7 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
                 UB_Q=$(printf '%s\n' "$UB_RAW" | awk -F= '/^total\.num\.queries=/{print $2}')
                 UB_H=$(printf '%s\n' "$UB_RAW" | awk -F= '/^total\.num\.cachehits=/{print $2}')
                 UB_AVG=$(printf '%s\n' "$UB_RAW" | awk -F= '/^total\.requestlist\.avg=/{print $2}')
-                echo ""
-                echo "--- How to Read This ---"
+                echo "--- Diagnostic Summary ---"
                 if [ "${UB_Q:-0}" -gt 0 ] 2>/dev/null; then
                     HIT_PCT=$((UB_H * 100 / UB_Q))
                     echo "-> Cache Hit Rate: ${HIT_PCT}% (${UB_H}/${UB_Q} served instantly from local RAM; >40% is strong)."
@@ -863,7 +1016,6 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
             else
                 echo "Unbound stats unavailable"
             fi
-            echo ""
             echo "--- Active Conntrack Flows ($DIP) ---"
             FLOWS=$(grep -F "src=${DIP} " /proc/net/nf_conntrack 2>/dev/null | head -n 15)
             if [ -n "$FLOWS" ]; then
@@ -877,8 +1029,7 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
         ping)
             POUT=$(ping -c 4 -W 1 "$DIP" 2>&1)
             printf '%s\n' "$POUT"
-            echo ""
-            echo "--- How to Read This ---"
+            echo "--- Diagnostic Summary ---"
             LOSS=$(printf '%s\n' "$POUT" | sed -n 's/.* \([0-9]*\)% packet loss.*/\1/p')
             AVG_MS=$(printf '%s\n' "$POUT" | awk -F'/' '/round-trip|rtt/{print $5}')
             if [ "${LOSS:-100}" -eq 100 ] 2>/dev/null; then
@@ -911,111 +1062,180 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
       debug) generate_debug ;;
       devexport) export_code ;;
       devtar) export_tar ;;
+      devustar) export_userscripts ;;
+      cfgbak) export_cfg_bak ;;
+      clearcfgbak) rm -f /www/user/cc_cfg_bak.js ;;
+      clearustar) rm -f /www/user/cc_dev_ustar.js ;;
       cleartar) rm -f /www/user/cc_dev_tar.js ;;
       cleardbg) rm -f /www/user/cc_debug_report.js ;;
       clearbnd) rm -f /www/user/cc_dev_bundle.js ;;
+      chkupdate)
+        RVER=$(curl -fsSL --max-time 6 "${GITHUB_RAW}/command-center.sh" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1)
+        AVAIL="false"
+        if [ -n "$RVER" ]; then
+          AVAIL=$(awk -v c="$VERSION" -v r="$RVER" 'BEGIN{split(c,a,".");split(r,b,".");for(i=1;i<=3;i++){if(b[i]+0>a[i]+0){print "true";exit}if(b[i]+0<a[i]+0){print "false";exit}}print "false"}')
+        fi
+        printf '{"cur":"%s","remote":"%s","avail":%s}\n' "$VERSION" "${RVER:-$VERSION}" "$AVAIL" > /www/user/cc_update_chk.json
+        ;;
     esac
 }
 
 case "$1" in
-    mount) UP_S=$(cut -d. -f1 /proc/uptime 2>/dev/null); [ "${UP_S:-99}" -lt 75 ] && sleep 15; mount_webui; [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" refresh >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-historic_devices.sh" ] && "$ADDON_DIR/cc-historic_devices.sh" refresh >/dev/null 2>&1 & if ! ps w | grep -q "[w]hile true; do.*cc-vpn_wol\.sh"; then /bin/sh -c 'while true; do [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi ;;
+    mount) UP_S=$(cut -d. -f1 /proc/uptime 2>/dev/null); [ "${UP_S:-99}" -lt 75 ] && sleep 12; mount_webui; [ -x "$ADDON_DIR/cc-health.sh" ] && "$ADDON_DIR/cc-health.sh" refresh >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" refresh >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" mon_check >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-portal.sh" ] && "$ADDON_DIR/cc-portal.sh" watchdog >/dev/null 2>&1 & if ! ps w | grep -q "[w]hile true; do.*cc-vpn_wol\.sh"; then /bin/sh -c 'while true; do [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi ;;
     debug) generate_debug ;;
       devexport) export_code ;;
       devtar) export_tar ;;
+      devustar) export_userscripts ;;
+      cfgbak) export_cfg_bak ;;
+      clearcfgbak) rm -f /www/user/cc_cfg_bak.js ;;
+      clearustar) rm -f /www/user/cc_dev_ustar.js ;;
       cleartar) rm -f /www/user/cc_dev_tar.js ;;
       cleardbg) rm -f /www/user/cc_debug_report.js ;;
       clearbnd) rm -f /www/user/cc_dev_bundle.js ;;
-    reapply_blocks) [ -s "$BLOCK_DB" ] && while IFS="|" read -r m n ip r i s b md; do [ -n "$m" ] && block_mac_wl "$r" "$i" "$m" "$ip" "${md:-LAN & WAN}" >/dev/null 2>&1; done < "$BLOCK_DB" ;;
-    refresh) collect_all; [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" refresh >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-historic_devices.sh" ] && "$ADDON_DIR/cc-historic_devices.sh" refresh >/dev/null 2>&1 & if ! ps w | grep -q "[w]hile true; do.*cc-vpn_wol\.sh"; then /bin/sh -c 'while true; do [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi ;;
+      chkupdate)
+        RVER=$(curl -fsSL --max-time 6 "${GITHUB_RAW}/command-center.sh" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1)
+        AVAIL="false"
+        if [ -n "$RVER" ]; then
+          AVAIL=$(awk -v c="$VERSION" -v r="$RVER" 'BEGIN{split(c,a,".");split(r,b,".");for(i=1;i<=3;i++){if(b[i]+0>a[i]+0){print "true";exit}if(b[i]+0<a[i]+0){print "false";exit}}print "false"}')
+        fi
+        printf '{"cur":"%s","remote":"%s","avail":%s}\n' "$VERSION" "${RVER:-$VERSION}" "$AVAIL" > /www/user/cc_update_chk.json
+        ;;
+    reapply_blocks)
+      [ -s "$BLOCK_DB" ] && while IFS="|" read -r m n ip r i s b md; do [ -n "$m" ] && block_mac_wl "$r" "$i" "$m" "$ip" "${md:-LAN & WAN}" >/dev/null 2>&1; done < "$BLOCK_DB"
+      [ -x "$ADDON_DIR/cc-admin_lock.sh" ] && "$ADDON_DIR/cc-admin_lock.sh" apply >/dev/null 2>&1
+      [ "${MOD_NTP:-1}" = "1" ] && [ -x "$ADDON_DIR/cc-ntp.sh" ] && "$ADDON_DIR/cc-ntp.sh" start >/dev/null 2>&1
+      [ "${MOD_IPV6_DNS:-0}" = "1" ] && [ -x "$ADDON_DIR/cc-ipv6_dns.sh" ] && "$ADDON_DIR/cc-ipv6_dns.sh" >/dev/null 2>&1
+      [ -x "$ADDON_DIR/cc-portal.sh" ] && "$ADDON_DIR/cc-portal.sh" watchdog >/dev/null 2>&1
+      [ -x "$ADDON_DIR/cc-timesched.sh" ] && "$ADDON_DIR/cc-timesched.sh" sync >/dev/null 2>&1 ;;
+    refresh) collect_all; [ -x "$ADDON_DIR/cc-stability.sh" ] && "$ADDON_DIR/cc-stability.sh" >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" refresh >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" mon_check >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-portal.sh" ] && "$ADDON_DIR/cc-portal.sh" watchdog >/dev/null 2>&1 & if ! ps w | grep -q "[w]hile true; do.*cc-vpn_wol\.sh"; then /bin/sh -c 'while true; do [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi ;;
     diag) run_diag "$2" ;;
     version) echo "$VERSION" ;;
     amtmupdate)
-        TMP_U="/tmp/cc_update_$$"
-        mkdir -p "$TMP_U"
+        TMP_U="/tmp/cc_update_$$"; TMP_BAK="/tmp/cc_upd_bak_$$"
+        mkdir -p "$TMP_U" "$TMP_BAK"
+        cp -pf "$ADDON_DIR"/*.sh "$ADDON_DIR"/*.js "$ADDON_DIR"/*.asp "$TMP_BAK/" 2>/dev/null
         OK=1
-        for f in command-center.sh command-center.asp cc-health.sh cc-vpn_wol.sh cc-historic_devices.sh node-manager.sh save_tag.sh run_node_cmd.sh; do
-            if ! curl -fsSL --retry 2 "${GITHUB_RAW}/${f}" -o "${TMP_U}/${f}"; then
-                OK=0; break
+        TOT=$(echo $CC_FILES | wc -w); CUR=0
+        for f in $CC_FILES; do
+            CUR=$((CUR+1))
+            printf "\r  [%2d/%2d] Downloading %-28s" "$CUR" "$TOT" "$f"
+            if ! curl -fsSL --retry 2 "${GITHUB_RAW}/${f}" -o "${TMP_U}/${f}" || [ ! -s "${TMP_U}/${f}" ]; then
+                printf " ✖\n"; OK=0; break
             fi
-        done
-        if [ "$OK" -eq 1 ] && sh -n "${TMP_U}/command-center.sh" && sh -n "${TMP_U}/cc-health.sh" && sh -n "${TMP_U}/cc-vpn_wol.sh" && sh -n "${TMP_U}/cc-historic_devices.sh" && sh -n "${TMP_U}/node-manager.sh" && sh -n "${TMP_U}/save_tag.sh" && sh -n "${TMP_U}/run_node_cmd.sh"; then
-            cp -f "${TMP_U}/"* "$ADDON_DIR/"
-            chmod +x "$ADDON_DIR/"*.sh
-            if [ -d /opt/bin ]; then ln -sf "$ADDON_DIR/command-center.sh" /opt/bin/rcc; ln -sf "$ADDON_DIR/command-center.sh" /opt/bin/ccmerlin; [ -L /opt/bin/cc ] && readlink /opt/bin/cc 2>/dev/null | grep -q "command-center.sh" && rm -f /opt/bin/cc; fi
-            mount_webui
-            rm -rf "$TMP_U"
-            echo "✔ ccMerlin ${VERSION} amtmupdate complete"
-            exit 0
-        else
-            rm -rf "$TMP_U"
-            echo "✖ ccMerlin amtmupdate failed"
-            exit 1
+            printf " ✔"
+        done; echo ""
+        if [ "$OK" -eq 1 ]; then
+            if curl -fsSL "${GITHUB_RAW}/SHA256SUMS" -o "${TMP_U}/SHA256SUMS" 2>/dev/null && [ -s "${TMP_U}/SHA256SUMS" ]; then
+                (cd "$TMP_U" && sha256sum -c SHA256SUMS >/dev/null 2>&1) || OK=0
+            else
+                OK=0
+            fi
         fi
+        for s in "${TMP_U}/"*.sh; do sh -n "$s" || { OK=0; break; }; done
+        if [ "$OK" -eq 1 ]; then
+            if cp -f "${TMP_U}/"* "$ADDON_DIR/"; then
+                chmod +x "$ADDON_DIR/"*.sh
+                if [ -d /opt/bin ]; then ln -sf "$ADDON_DIR/command-center.sh" /opt/bin/rcc; ln -sf "$ADDON_DIR/command-center.sh" /opt/bin/ccmerlin; [ -L /opt/bin/cc ] && readlink /opt/bin/cc 2>/dev/null | grep -q "command-center.sh" && rm -f /opt/bin/cc; fi
+                mount_webui
+                rm -rf "$TMP_U" "$TMP_BAK"
+                echo "✔ ccMerlin ${VERSION} amtmupdate complete"
+                exit 0
+            else
+                cp -f "${TMP_BAK}/"* "$ADDON_DIR/" 2>/dev/null; chmod +x "$ADDON_DIR/"*.sh
+            fi
+        fi
+        rm -rf "$TMP_U" "$TMP_BAK"
+        echo "✖ ccMerlin amtmupdate failed (previous version preserved)"
+        exit 1
         ;;
     uninstall)
+        printf "\n  [ 15%%] Stopping background daemons & listeners...\r"
+        cru d ccMerlin_email 2>/dev/null; cru d ccMerlin_alertchk 2>/dev/null
         resolve_webui_page
+        umount /www/ParentalControl.asp /www/Main_WOL_Content.asp 2>/dev/null
+        rm -f /tmp/cc_ParentalControl.asp /tmp/cc_Main_WOL_Content.asp /tmp/cc_timesched_state.db /tmp/cc_ts_state_new.* /tmp/cc_logcut_* /tmp/cc_*.fd /tmp/cc_cfg_* 2>/dev/null
+        rm -rf /tmp/cc_vpn_wol_debounce.d /tmp/cc_portal_sess /tmp/cc_portal_fail /tmp/cc_ts_req_cd /tmp/cc_ts_byp_cd /tmp/cc_email_cd /tmp/cc_pre_* /tmp/cc_portal.pid 2>/dev/null
+        rmdir /tmp/cc_timesched.lock /tmp/cc_wol_start.lock /tmp/cc_save_tag.lock /tmp/cc_hist_purge.lock 2>/dev/null
         [ -L /opt/bin/cc ] && readlink /opt/bin/cc 2>/dev/null | grep -q "command-center.sh" && rm -f /opt/bin/cc
-        kill $(ps w | awk '/[c]c_wol_loop|cc-vpn_wol|socat.*RECVFROM:9/ {print $1}') 2>/dev/null
-        rm -f "/www/user/$WEBUI_PAGE" "/www/user/${WEBUI_PAGE%.asp}.title" /www/user/command_center_* /www/user/cc_* /tmp/cc_* /opt/bin/rcc /opt/bin/ccmerlin /opt/bin/rccmerlin
-        if [ -f /tmp/menuTree.js ]; then
-            umount /www/require/modules/menuTree.js 2>/dev/null
-            sed -i '/tabName: *"ccMerlin"/d' /tmp/menuTree.js
-            mount -o bind /tmp/menuTree.js /www/require/modules/menuTree.js 2>/dev/null
+        kill $(ps w | awk '/[c]c_wol_loop|cc-vpn_wol|cc-timesched|cc-ntp|cc-portal|socat.*RECVFROM:9|socat.*:123,|socat.*:8099,/ {print $1}') 2>/dev/null
+        if [ -s "$ADDON_DIR/cc_timesched_grants.db" ]; then
+          while IFS='|' read -r _gm _rest; do
+            [ -n "$_gm" ] && { while iptables -D PControls -m mac --mac-source "$_gm" -j ACCEPT 2>/dev/null; do :; done; while ip6tables -D PControls -m mac --mac-source "$_gm" -j ACCEPT 2>/dev/null; do :; done; }
+          done < "$ADDON_DIR/cc_timesched_grants.db"
         fi
-        cru d ccMerlin 2>/dev/null
-        cru d ccMerlin_telemetry 2>/dev/null
-        cru d ccMerlin_health 2>/dev/null
-        sed -i '/command-center/d' /jffs/scripts/service-event /jffs/scripts/services-start /jffs/scripts/firewall-start /jffs/scripts/nat-start /jffs/scripts/post-mount 2>/dev/null
+        rm -f "/www/user/$WEBUI_PAGE" "/www/user/${WEBUI_PAGE%.asp}.title" /www/user/command_center_* /www/user/cc_* /tmp/cc_* /opt/bin/rcc /opt/bin/ccmerlin /opt/bin/rccmerlin
+        if [ -f /tmp/menuTree.js ]; then umount /www/require/modules/menuTree.js 2>/dev/null; sed -i '/tabName: *"ccMerlin/d' /tmp/menuTree.js; mount -o bind /tmp/menuTree.js /www/require/modules/menuTree.js 2>/dev/null; fi
+        printf "  [ 35%%] Unmounting WebUI & removing cron jobs...  \r"
+        for CJ in ccMerlin ccMerlin_telemetry ccMerlin_health ccMerlin_timesched ccMerlin_ntp ccMerlin_email ccMerlin_alertchk; do cru d "$CJ" 2>/dev/null; done
+        printf "  [ 55%%] Cleaning Asuswrt-Merlin event hooks...   \r"
+        for HK in /jffs/scripts/service-event /jffs/scripts/service-event-end /jffs/scripts/services-start /jffs/scripts/firewall-start /jffs/scripts/dnsmasq.postconf; do
+            [ -f "$HK" ] && awk '/^# \[ccMerlin\] /||/^case "\$2" in # ccMerlin/{s=1;next} s&&(/\[\/ccMerlin\]/||/# ccMerlin - End/){s=0;next} s{next} /^# \[ccMerlin\] /{h=$0;if(getline n>0){if(n~/\/jffs\/addons\/command-center/)next;print h;print n;next}} /\/jffs\/addons\/command-center/{next} {print}' "$HK" > /tmp/cc_hk_cln && cat /tmp/cc_hk_cln > "$HK"
+        done; rm -f /tmp/cc_hk_cln /jffs/scripts/*.bak.cc
         if [ -f /jffs/scripts/service-event ]; then awk '/^case "\$2" in[[:space:]]*$/{buf=$0; getline; if($0 ~ /^esac[[:space:]]*$/) next; print buf} {print}' /jffs/scripts/service-event > /tmp/cc_se_cln.$$ && [ -s /tmp/cc_se_cln.$$ ] && cat /tmp/cc_se_cln.$$ > /jffs/scripts/service-event; rm -f /tmp/cc_se_cln.$$; fi
+        printf "  [ 75%%] Clearing firewall rules & SSH keys...    \r"
         if [ -s "$BLOCK_DB" ]; then while IFS='|' read -r _bm _bn _bip _br _bi _rest; do [ -n "$_bm" ] && { unblock_mac_wl "$_br" "$_bi" "$_bm" "$_bip" >/dev/null 2>&1; unblock_wl_radios "$_bm" >/dev/null 2>&1; }; done < "$BLOCK_DB"; fi
-        iptables -D FORWARD -j CC_BLOCK 2>/dev/null; iptables -F CC_BLOCK 2>/dev/null; iptables -X CC_BLOCK 2>/dev/null
-        ip6tables -D FORWARD -j CC_BLOCK 2>/dev/null; ip6tables -F CC_BLOCK 2>/dev/null; ip6tables -X CC_BLOCK 2>/dev/null
+        [ -x "$ADDON_DIR/cc-admin_lock.sh" ] && "$ADDON_DIR/cc-admin_lock.sh" clear >/dev/null 2>&1
+        iptables -D INPUT -p tcp --dport "${PORTAL_PORT:-8099}" -j CC_PORTAL 2>/dev/null
+        for TBL in CC_BLOCK CC_NTP CC_PORTAL; do iptables -D FORWARD -j "$TBL" 2>/dev/null; iptables -t nat -D PREROUTING -j "$TBL" 2>/dev/null; iptables -F "$TBL" 2>/dev/null; iptables -X "$TBL" 2>/dev/null; iptables -t nat -F "$TBL" 2>/dev/null; iptables -t nat -X "$TBL" 2>/dev/null; ip6tables -D FORWARD -j "$TBL" 2>/dev/null; ip6tables -t nat -D PREROUTING -j "$TBL" 2>/dev/null; ip6tables -F "$TBL" 2>/dev/null; ip6tables -X "$TBL" 2>/dev/null; done
+        [ -x "$ADDON_DIR/cc-ipv6_dns.sh" ] && "$ADDON_DIR/cc-ipv6_dns.sh" toggle 0 >/dev/null 2>&1
+        rm -f /www/user/cc_* /www/user/cc-*
         if [ -n "$SAT_IPS" ] && [ -f "/jffs/configs/id_dropbear_cc" ]; then
             for _sip in $SAT_IPS; do
-                HOME=/tmp/home/root dbclient -i "/jffs/configs/id_dropbear_cc" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${_sip}" 'c=$(nvram get sshd_authkeys | sed "s/>/\n/g" | grep -v " ccMerlin$"); nvram set sshd_authkeys="$c" && nvram commit; printf "%s\n" "$c" | awk "NF>0" > /tmp/home/root/.ssh/authorized_keys; (sleep 1; service restart_sshd) >/dev/null 2>&1 &' >/dev/null 2>&1
+              HOME=/tmp/home/root DROPBEAR_PASSWORD="" dbclient -i "/jffs/configs/id_dropbear_cc" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${_sip}" 'sh -s' >/dev/null 2>&1 << 'REM_UNINST'
+for C in INPUT FORWARD; do while ebtables -D "$C" -j CC_ADMIN_LOCK 2>/dev/null; do :; done; while iptables -D "$C" -j CC_ADMIN_LOCK 2>/dev/null; do :; done; while ip6tables -D "$C" -j CC_ADMIN_LOCK 2>/dev/null; do :; done; done
+while ebtables -t broute -D BROUTING -j CC_ADMIN_LOCK_BR 2>/dev/null; do :; done
+for EC in CC_ADMIN_LOCK CC_AL_PORTS; do ebtables -F "$EC" 2>/dev/null; ebtables -X "$EC" 2>/dev/null; done
+ebtables -t broute -F CC_ADMIN_LOCK_BR 2>/dev/null; ebtables -t broute -X CC_ADMIN_LOCK_BR 2>/dev/null
+iptables -F CC_ADMIN_LOCK 2>/dev/null; iptables -X CC_ADMIN_LOCK 2>/dev/null; ip6tables -F CC_ADMIN_LOCK 2>/dev/null; ip6tables -X CC_ADMIN_LOCK 2>/dev/null
+for _f in /jffs/scripts/services-start /jffs/scripts/service-event-end; do
+  [ -f "$_f" ] && awk '/^# \[ccMerlin\] /{h=$0;if(getline n>0){if(n~/command-center/)next;print h;print n;next}} /command-center|# ccMerlin/{next} {print}' "$_f" > /tmp/cc_ap_hk && cat /tmp/cc_ap_hk > "$_f"
+done; rm -f /tmp/cc_ap_hk
+[ -f /jffs/addons/command-center/.orig_hw_accel ] && { . /jffs/addons/command-center/.orig_hw_accel; [ "$ORIG_FC" = "1" ] && fc enable 2>/dev/null; [ "$ORIG_RN" = "1" ] && runner enable 2>/dev/null; }
+rm -rf /jffs/addons/command-center 2>/dev/null
+c=$(nvram get sshd_authkeys | sed 's/>/\n/g' | grep -v ' ccMerlin$'); nvram set sshd_authkeys="$c" && nvram commit
+printf '%s\n' "$c" | awk 'NF>0' > /tmp/home/root/.ssh/authorized_keys; (sleep 1; service restart_sshd) >/dev/null 2>&1 &
+REM_UNINST
             done
         fi
-        if nvram get sshd_authkeys 2>/dev/null | grep -q " ccMerlin$"; then
-            CLEAN_KEYS=$(nvram get sshd_authkeys | sed 's/>/\n/g' | grep -v " ccMerlin$")
-            nvram set sshd_authkeys="$CLEAN_KEYS" && nvram commit
-            printf '%s\n' "$CLEAN_KEYS" | awk 'NF>0' > /tmp/home/root/.ssh/authorized_keys 2>/dev/null
-        fi
-        rm -f /jffs/configs/id_dropbear_cc
-        rm -rf /jffs/addons/command-center
-        echo "✔ ccMerlin completely removed (zero files, hooks, cron jobs, firewall rules, SSH keys, or background processes left behind)."
-        exit 0
-        ;;
+        if nvram get sshd_authkeys 2>/dev/null | grep -q " ccMerlin$"; then CLEAN_KEYS=$(nvram get sshd_authkeys | sed 's/>/\n/g' | grep -v " ccMerlin$"); nvram set sshd_authkeys="$CLEAN_KEYS" && nvram commit; printf '%s\n' "$CLEAN_KEYS" | awk 'NF>0' > /tmp/home/root/.ssh/authorized_keys 2>/dev/null; fi
+        printf "  [ 90%%] Removing addon directory & files...      \r"
+        rm -f /jffs/configs/id_dropbear_cc; rm -rf "$ADDON_DIR"
+        printf "  [100%%] Uninstall complete!                        \n\n"
+        (sleep 1; service restart_httpd) >/dev/null 2>&1 &
+        echo "✔ ccMerlin completely removed (zero files, hooks, bind mounts, cron jobs, firewall rules, SSH keys, or background processes left behind)."
+        exit 0 ;;
     nodes) /jffs/addons/command-center/node-manager.sh ;;
   ""|menu)
     while true; do
-      printf '\033[2J\033[H'
-      resolve_webui_page
+      printf '\033[2J\033[H'; resolve_webui_page
       PRI_M=$(nvram get odmpid 2>/dev/null); [ -z "$PRI_M" ] && PRI_M=$(nvram get productid 2>/dev/null)
       PRI_I=$(nvram get lan_ipaddr 2>/dev/null)
       [ -f /jffs/addons/command-center/cc.conf ] && . /jffs/addons/command-center/cc.conf
-      SAT_LBL="${SAT_IPS:-Single-Router Mode}"
-      printf '\033[1;36m========================================================\033[0m\n'
+      printf '\033[1;36m====================================================================\033[0m\n'
       printf '  \033[1;37mccMerlin - Router Command Center (%s)\033[0m\n' "$VERSION"
-      printf '\033[1;36m========================================================\033[0m\n'
+      printf '\033[1;36m====================================================================\033[0m\n'
       printf '  Primary   : \033[1;32m%s (%s)\033[0m\n' "${PRI_M:-Router}" "${PRI_I:-192.168.50.1}"
-      printf '  Nodes/APs : \033[1;32m%s\033[0m\n' "$SAT_LBL"
+      printf '  Nodes/APs : \033[1;32m%s\033[0m\n' "${SAT_IPS:-Single-Router Mode}"
       printf '  WebUI     : \033[1;34mhttp://%s/%s\033[0m\n' "${PRI_I:-192.168.50.1}" "$WEBUI_PAGE"
-      printf '\033[0;36m--------------------------------------------------------\033[0m\n'
+      printf '\033[0;36m--------------------------------------------------------------------\033[0m\n'
       printf '  \033[1;32m1)\033[0m Manage Nodes & Access Points (SSH Keys)\n'
       printf '  \033[1;32m2)\033[0m Refresh Client Telemetry & Health Now\n'
       printf '  \033[1;32m3)\033[0m Mount / Re-Bind WebUI Tab\n'
-      printf '\033[0;36m--------------------------------------------------------\033[0m\n'
+      printf '  \033[1;32m4)\033[0m Manage Modules (Lockdown, NTP, IPv6 DNS, Notifications, Tabs)\n'
+      printf '\033[0;36m--------------------------------------------------------------------\033[0m\n'
       printf '  \033[1;33mu)\033[0m Check / Install GitHub Update\n'
       printf '  \033[1;31mz)\033[0m Uninstall ccMerlin\n'
       printf '  \033[1;36me)\033[0m Exit\n'
-      printf '\033[1;36m========================================================\033[0m\n'
-      printf 'Select [1-3, u, z, e]: '; read -r MC
+      printf '\033[1;36m====================================================================\033[0m\n'
+      echo ""
+      printf 'Select [1-4, u, z, e]: '; read -r MC
       case "$MC" in
         1) /jffs/addons/command-center/node-manager.sh ;;
-        2) echo ""; echo "Refreshing telemetry & health..."; collect_all && /jffs/addons/command-center/cc-health.sh refresh && echo "[OK] Telemetry & health refreshed."; printf "\nPress Enter to continue..."; read -r _ ;;
-        3) echo ""; echo "Re-mounting WebUI tab..."; mount_webui && echo "[OK] WebUI mounted at http://${PRI_I:-192.168.50.1}/${WEBUI_PAGE}"; printf "\nPress Enter to continue..."; read -r _ ;;
-        u|U) echo ""; echo "Checking GitHub for ccMerlin updates..."; RES=$("$0" amtmupdate 2>&1); echo "${RES:-[OK] ccMerlin v${VERSION} is up to date.}"; printf "\nPress Enter to continue..."; read -r _ ;;
-        z|Z) echo ""; printf "Completely uninstall ccMerlin? [y/N]: "; read -r UC; [ "$UC" = "y" ] || [ "$UC" = "Y" ] && "$0" uninstall ;;
+        2) echo ""; echo "Refreshing telemetry & health..."; collect_all && /jffs/addons/command-center/cc-health.sh refresh && echo "[OK] Refreshed."; printf "\nPress Enter..."; read -r _ ;;
+        3) echo ""; mount_webui && echo "[OK] WebUI mounted at http://${PRI_I:-192.168.50.1}/${WEBUI_PAGE}"; printf "\nPress Enter..."; read -r _ ;;
+        4) /jffs/addons/command-center/cc-cli_mods.sh ;;
+        u|U) echo ""; echo "Checking GitHub for updates..."; "$0" chkupdate; AV=$(grep -o '"avail":true' /www/user/cc_update_chk.json 2>/dev/null); RV=$(sed -n 's/.*"remote":"\([^"]*\)".*/\1/p' /www/user/cc_update_chk.json 2>/dev/null); if [ -n "$AV" ]; then printf "New version v%s is available (current: v%s). Install now? [y/N]: " "$RV" "$VERSION"; read -r UY; case "$UY" in y|Y) "$0" amtmupdate ;; *) echo "Cancelled." ;; esac; else echo "[OK] You are running the latest version (v${VERSION})."; fi; printf "\nPress Enter..."; read -r _ ;;
+        z|Z) echo ""; printf "Completely uninstall ccMerlin? [y/N]: "; read -r UC; if [ "$UC" = "y" ] || [ "$UC" = "Y" ]; then "$0" uninstall; break; fi ;;
         e|E) printf '\033[2J\033[H'; break ;;
       esac
     done
@@ -1024,7 +1244,7 @@ case "$1" in
         RAW_EV="$3"; [ -z "$RAW_EV" ] && RAW_EV="$2"
         EV=$(echo "$RAW_EV" | sed 's/^start_//')
         case "$EV" in
-            command_center_refresh) collect_all; [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" refresh >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-historic_devices.sh" ] && "$ADDON_DIR/cc-historic_devices.sh" refresh >/dev/null 2>&1 & if ! ps w | grep -q "[w]hile true; do.*cc-vpn_wol\.sh"; then /bin/sh -c 'while true; do [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi ;;
+            command_center_refresh) collect_all; [ -x "$ADDON_DIR/cc-stability.sh" ] && "$ADDON_DIR/cc-stability.sh" >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" refresh >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" mon_check >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-portal.sh" ] && "$ADDON_DIR/cc-portal.sh" watchdog >/dev/null 2>&1 & if ! ps w | grep -q "[w]hile true; do.*cc-vpn_wol\.sh"; then /bin/sh -c 'while true; do [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi ;;
             command_center_uninstall) "$0" uninstall ;;
             command_center_diag_*) run_diag "${EV#command_center_diag_}" ;;
         cc_t0_*) echo "${EV#cc_t0_}" > /tmp/cc_tag_mac; : > /tmp/cc_tag_hex ;;
@@ -1033,6 +1253,9 @@ case "$1" in
         cc_n0_*) : > /tmp/cc_node_hex ;;
         cc_n1_*) printf "%s" "${EV#cc_n1_}" >> /tmp/cc_node_hex ;;
         cc_n2_*) /jffs/addons/command-center/run_node_cmd.sh ;;
+        cc_d_dev*|cc_d_clear*) ("$0" "${EV#cc_d_}" >/dev/null 2>&1 &) ;;
+        cc_d_emcheck) (rm -f /tmp/cc_email_cd/.last_chk; /jffs/addons/command-center/cc-email.sh check >/dev/null 2>&1 &) ;;
+        cc_d_v6sync) (/jffs/addons/command-center/cc-ipv6_dns.sh >/dev/null 2>&1 &) ;;
 cc_d_ctag_*) H="${EV#cc_d_ctag_}"; T=$(echo "$H"|sed 's/../\x&/g'|xargs -0 printf "%b" 2>/dev/null|tr -cd 'A-Za-z0-9 &/_-'); touch "$CUSTOM_TAG_DB"; [ -n "$T" ] && ! grep -Fxq "$T" "$CUSTOM_TAG_DB" && echo "$T" >> "$CUSTOM_TAG_DB"; collect_all ;;
 cc_d_deltag_*) H="${EV#cc_d_deltag_}"; T=$(echo "$H"|sed 's/../\x&/g'|xargs -0 printf "%b" 2>/dev/null|tr -cd 'A-Za-z0-9 &/_-'); touch "$CUSTOM_TAG_DB"; grep -Fxv "$T" "$CUSTOM_TAG_DB" > "${CUSTOM_TAG_DB}.tmp" || true && mv -f "${CUSTOM_TAG_DB}.tmp" "$CUSTOM_TAG_DB"; collect_all ;;
         cc_d_tag_*)
@@ -1041,7 +1264,7 @@ cc_d_deltag_*) H="${EV#cc_d_deltag_}"; T=$(echo "$H"|sed 's/../\x&/g'|xargs -0 p
             HEX=$(echo "$REST" | cut -d'_' -f2)
             MAC=$(echo "$CMAC" | sed 's/../&:/g; s/:$//' | tr 'a-z' 'A-Z')
             NEW_TAG=$(echo "$HEX" | sed 's/../\\x&/g' | xargs -0 printf "%b" 2>/dev/null | tr -cd 'A-Za-z0-9 &/_-')
-            if [ "$CMAC" = "DEL" ]; then touch "$CUSTOM_TAG_DB"; grep -Fxv "$NEW_TAG" "$CUSTOM_TAG_DB" > "${CUSTOM_TAG_DB}.tmp.$$" || true; mv -f "${CUSTOM_TAG_DB}.tmp.$$" "$CUSTOM_TAG_DB"; _NL=$(awk 'NF>0{if(c++)printf ",";printf "%c%s%c",34,$0,34}' "$CUSTOM_TAG_DB"); sed -i "s/\"custom_labels\":\[[^]]*\]/\"custom_labels\":[$_NL]/" "$DATA_OUT"; collect_all; break 2>/dev/null || exit 0; fi
+            if [ "$CMAC" = "DEL" ]; then touch "$CUSTOM_TAG_DB"; grep -Fxv "$NEW_TAG" "$CUSTOM_TAG_DB" > "${CUSTOM_TAG_DB}.tmp.$$" || true; mv -f "${CUSTOM_TAG_DB}.tmp.$$" "$CUSTOM_TAG_DB"; _NL=$(awk 'NF>0{if(c++)printf ",";printf "%c%s%c",34,$0,34}' "$CUSTOM_TAG_DB"); sed -i "s/\"custom_labels\":\[[^]]*\]/\"custom_labels\":[$_NL]/" "$DATA_OUT"; collect_all; [ -x "$ADDON_DIR/cc-stability.sh" ] && "$ADDON_DIR/cc-stability.sh" >/dev/null 2>&1 & break 2>/dev/null || exit 0; fi
             touch "$TAG_DB"
             awk -F'|' -v m="$MAC" 'toupper($1)!=toupper(m) && NF>0' "$TAG_DB" > "${TAG_DB}.tmp"
             [ -n "$NEW_TAG" ] && [ "$NEW_TAG" != "AUTO" ] && echo "${MAC}|${NEW_TAG}" >> "${TAG_DB}.tmp"
@@ -1049,8 +1272,17 @@ cc_d_deltag_*) H="${EV#cc_d_deltag_}"; T=$(echo "$H"|sed 's/../\x&/g'|xargs -0 p
 touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart Speaker"|"Smart Display"|"Smart Switch / Plug"|"Smart Bulb"|"Security Camera"|"Robot Vacuum"|"Thermostat"|"Printer"|"Game Console"|"NAS / Server"|"Smart Watch"|"Router / AP"|"Computer / Laptop"|"Phone / Tablet"|"General Device") ;; *) grep -Fxq "$NEW_TAG" "$CUSTOM_TAG_DB" || echo "$NEW_TAG" >> "$CUSTOM_TAG_DB" ;; esac
             collect_all
             ;;
+      cc_h_*) [ -x "$ADDON_DIR/cc-health.sh" ] && "$ADDON_DIR/cc-health.sh" service_event start "cc_h_${EV#cc_h_}" ;;
+      cc_ntp_*) [ -x "$ADDON_DIR/cc-ntp.sh" ] && "$ADDON_DIR/cc-ntp.sh" service_event start "$EV" ;;
+      cc_ts_sync) [ -x "$ADDON_DIR/cc-timesched.sh" ] && "$ADDON_DIR/cc-timesched.sh" sync ;;
+      cc_ts_clear) [ -x "$ADDON_DIR/cc-timesched.sh" ] && "$ADDON_DIR/cc-timesched.sh" clear_log ;;
+      cc_ts_tog_*) [ -x "$ADDON_DIR/cc-timesched.sh" ] && "$ADDON_DIR/cc-timesched.sh" toggle "${EV#cc_ts_tog_}" ;;
+      cc_ts_kick_*)
+        KMAC=$(echo "${EV#cc_ts_kick_}" | sed "s/_/:/g" | tr "a-z" "A-Z")
+        [ -x "$ADDON_DIR/cc-timesched.sh" ] && "$ADDON_DIR/cc-timesched.sh" kick "$KMAC"
+        ;;
             cc_d_*) run_diag "${EV#cc_d_}" ;;
         esac
         ;;
-    *) mount_webui; collect_all ;;
+    *) mount_webui; [ -x "$ADDON_DIR/cc-health.sh" ] && "$ADDON_DIR/cc-health.sh" refresh >/dev/null 2>&1 & collect_all ;;
 esac

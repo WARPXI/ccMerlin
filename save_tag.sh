@@ -1,8 +1,8 @@
 #!/bin/sh
-LOCK="/tmp/cc_save_tag.lock"
-i=0; while ! mkdir "$LOCK" 2>/dev/null && [ $i -lt 30 ]; do sleep 1; i=$((i+1)); done
-trap 'rmdir "$LOCK" 2>/dev/null' EXIT
-ADDON_DIR="/jffs/addons/command-center"
+VERSION=$(sed -n 's/^VERSION="\([^"]*\)".*/\1/p' "${0%/*}/command-center.sh" 2>/dev/null); [ -z "$VERSION" ] && VERSION="1.2.0"
+ADDON_DIR="$(cd "$(dirname "$0")" && pwd)"
+exec 9>/tmp/cc_save_tag.fd
+_w=0; while ! flock -n 9; do [ $_w -ge 15 ] && exit 0; sleep 1; _w=$((_w+1)); done
 TAG_DB="$ADDON_DIR/device_tags.db"
 CUSTOM_TAG_DB="$ADDON_DIR/custom_labels.db"
 DATA_OUT="/www/user/command_center_data.json"
@@ -16,7 +16,7 @@ if [ "$CMAC" = "DEL" ]; then
   mv -f "${CUSTOM_TAG_DB}.tmp.$$" "$CUSTOM_TAG_DB"
   NL=$(awk 'NF>0{if(c++)printf ",";printf "%c%s%c",34,$0,34}' "$CUSTOM_TAG_DB")
   sed -i "s/\"custom_labels\":\[[^]]*\]/\"custom_labels\":[${NL}]/" "$DATA_OUT"
-  /jffs/addons/command-center/command-center.sh refresh &
+  ${ADDON_DIR}/command-center.sh refresh &
   exit 0
 fi
 MAC=$(echo "$CMAC" | sed 's/../&:/g; s/:$//' | tr 'a-z' 'A-Z')
@@ -27,7 +27,7 @@ case "$NEW_TAG" in
     grep -vi "^${MAC}|" "$LDB" > "${LDB}.tmp.$$" || true
     [ "$SVAL" != "AUTO" ] && [ -n "$SVAL" ] && echo "${MAC}|${SVAL}" >> "${LDB}.tmp.$$"
     mv -f "${LDB}.tmp.$$" "$LDB"
-    /jffs/addons/command-center/command-center.sh refresh &
+    ${ADDON_DIR}/command-center.sh refresh &
     exit 0
     ;;
 esac
@@ -42,4 +42,4 @@ case "$NEW_TAG" in
 esac
 NL=$(awk 'NF>0{if(c++)printf ",";printf "%c%s%c",34,$0,34}' "$CUSTOM_TAG_DB")
 sed -i "s/\"custom_labels\":\[[^]]*\]/\"custom_labels\":[${NL}]/" "$DATA_OUT"
-/jffs/addons/command-center/command-center.sh refresh &
+${ADDON_DIR}/command-center.sh refresh &

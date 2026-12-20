@@ -1,18 +1,19 @@
 #!/bin/sh
-[ -f /jffs/addons/command-center/dev_rules.conf ] && . /jffs/addons/command-center/dev_rules.conf
-ADDON_DIR="/jffs/addons/command-center"
+VERSION=$(sed -n 's/^VERSION="\([^"]*\)".*/\1/p' "${0%/*}/command-center.sh" 2>/dev/null); [ -z "$VERSION" ] && VERSION="1.2.0"
+ADDON_DIR="$(cd "$(dirname "$0")" && pwd)"
+. "$ADDON_DIR/cc-lib.sh"
+[ -f ${ADDON_DIR}/dev_rules.conf ] && . ${ADDON_DIR}/dev_rules.conf
 DEV_DB="${ADDON_DIR}/cc_vpn_wol_devices.db"
 HIST_LOG="${ADDON_DIR}/cc_vpn_wol_history.log"
 LWAKE_DB="${ADDON_DIR}/cc_vpn_wol_lastwake.db"
 [ -f "$LWAKE_DB" ] || touch "$LWAKE_DB"
+MON_DB="/tmp/cc_wol_mon_state.db"
 OUT_JSON="/www/user/cc_vpn_wol_data.json"
 mkdir -p "$ADDON_DIR" /www/user
 [ -f "$DEV_DB" ] || touch "$DEV_DB"
 [ -f "$HIST_LOG" ] || touch "$HIST_LOG"
 
-json_esc() {
-  printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g; s// /g' | tr -d '\r\n'
-}
+json_esc() { cc_json_esc "$1"; }
 
 get_bcast() {
   BC=$(ip -4 addr show br0 2>/dev/null | awk '/inet /{for(i=1;i<=NF;i++) if($i=="brd") print $(i+1); exit}')
@@ -38,14 +39,7 @@ lookup_dev() {
   echo "${TMAC}|${LIP}|${LNAME:-Unknown Device}"
 }
 
-discover_ip_by_mac() {
-  DMAC=$(echo "$1" | tr 'a-f' 'A-F')
-  [ -z "$DMAC" ] && return
-  DIP=$(awk -v m="$DMAC" 'toupper($2)==m && $3 ~ /^[0-9]+\./ {print $3; exit}' /var/lib/misc/dnsmasq.leases 2>/dev/null)
-  [ -z "$DIP" ] && DIP=$(ip neigh show 2>/dev/null | awk -v m="$DMAC" '$5 ~ /:/ && toupper($5)==m && $1 ~ /^[0-9]+\./ {print $1; exit}')
-  [ -z "$DIP" ] && DIP=$(nvram get dhcp_staticlist 2>/dev/null | tr '<' '\n' | awk -F'>' -v m="$DMAC" 'toupper($1)==m && $2 ~ /^[0-9]+\./ {print $2; exit}')
-  echo "$DIP"
-}
+discover_ip_by_mac() { cc_discover_ip_by_mac "$1"; }
 
 sync_dhcp_ip() {
   DMAC=$(echo "$1" | tr 'a-f' 'A-F'); CUR_IP="$2"
@@ -67,13 +61,9 @@ save_discovered_ip() {
 
 check_online() {
   [ "$CC_WOL_FAST" = "1" ] && return 1
-  TIP="$1"
-  [ -z "$TIP" ] && return 1
+  TIP="$1"; [ -z "$TIP" ] && return 1
   ping -c 1 -W 1 "$TIP" >/dev/null 2>&1 && return 0
-  ip neigh show "$TIP" 2>/dev/null | grep -qE 'REACHABLE|DELAY|PROBE' && return 0
-  [ "$CC_WOL_QUICK" = "1" ] && return 1
-  ARP_BIN=$(which arping 2>/dev/null)
-  [ -n "$ARP_BIN" ] && "$ARP_BIN" -c 1 -w 1 -I br0 "$TIP" >/dev/null 2>&1 && return 0
+  ip neigh show "$TIP" 2>/dev/null | grep -qw REACHABLE && return 0
   return 1
 }
 is_whitelisted() {
@@ -87,6 +77,89 @@ set_last_wake() {
   printf '%s|%s\n' "$WM" "$WMSG" >> "${LWAKE_DB}.tmp.$$"
   mv -f "${LWAKE_DB}.tmp.$$" "$LWAKE_DB"
 }
+mark_wol_attempt() {
+  WM=$(echo "$1" | tr 'a-f' 'A-F'); [ -z "$WM" ] && return 0
+  [ -f "$MON_DB" ] || touch "$MON_DB"
+  OST=$(awk -F'|' -v m="$WM" 'toupper($1)==m{print $2;exit}' "$MON_DB")
+  awk -F'|' -v m="$WM" 'toupper($1)!=m && NF>0' "$MON_DB" > "${MON_DB}.tmp.$$" 2>/dev/null
+  printf '%s|%s|%s\n' "$WM" "${OST:-OFFLINE}" "$(date +%s)" >> "${MON_DB}.tmp.$$"
+  mv -f "${MON_DB}.tmp.$$" "$MON_DB"
+}
+notify_wol_event() {
+  KIND="$1"; PMAC=$(echo "$2" | tr 'a-f' 'A-F'); PNAME="$3"; PIP="$4"
+  PSRC="$5"; PPEER="$6"; PMETH="$7"; PST="$8"; PEL="$9"; PSENT="${10}"; PWHY="${11}"
+  [ -x "$ADDON_DIR/cc-notify.sh" ] || return 0
+  if [ -z "$PNAME" ] || [ "$PNAME" = "$PMAC" ]; then
+    LINF=$(lookup_dev "$PMAC")
+    [ -z "$PIP" ] && PIP=$(printf '%s' "$LINF" | cut -d'|' -f2)
+    LN=$(printf '%s' "$LINF" | cut -d'|' -f3)
+    [ -n "$LN" ] && [ "$LN" != "Unknown Device" ] && PNAME="$LN"
+  fi
+  [ -z "$PNAME" ] && PNAME="$PMAC"
+  COL=4; [ "$KIND" = "mon" ] && COL=5
+  TGTS=$(awk -F'|' -v m="$PMAC" -v c="$COL" 'toupper($1)==m{print $c;exit}' "$DEV_DB" 2>/dev/null)
+  HAS_PMAC=0
+  [ -f "$ADDON_DIR/cc_pushover_profiles.db" ] && grep -qi "$PMAC" "$ADDON_DIR/cc_pushover_profiles.db" && HAS_PMAC=1
+  if [ "$HAS_PMAC" = "0" ]; then
+    [ -z "$TGTS" ] || [ "$TGTS" = "0" ] || [ "$TGTS" = "off" ] && return 0
+  fi
+  RTR=$(nvram get odmpid 2>/dev/null); [ -z "$RTR" ] && RTR=$(nvram get productid 2>/dev/null)
+  NOW_P=$(date '+%b %d, %Y %I:%M:%S %p')
+  SF_TXT="${PPEER}"
+  if [ "$PSRC" = "ccMerlin WebUI" ] || [ "$PSRC" = "Stock ASUS WebUI" ] || [ "$PSRC" = "User Portal" ]; then
+    SF_TXT="${PPEER}"; TM_LBL="Triggered"
+  else
+    TM_LBL="Packet Sent"
+    SN_ONLY=$(lookup_sender "$PPEER" 2>/dev/null)
+    NET_CLEAN=$(printf '%s' "$PSRC" | sed 's/ (.*//')
+    if [ -n "$SN_ONLY" ]; then SF_TXT="${SN_ONLY} (${PPEER} via ${NET_CLEAN})"
+    else SF_TXT="${PPEER} (via ${NET_CLEAN})"; fi
+  fi
+  if [ "$KIND" = "mon" ]; then
+    TIT="[${RTR:-ccMerlin}] 🟢 ${PNAME} Came Online (Manual Power-On)"
+    MSG=$(printf '• Device: %s (%s / %s)\n• Detected Online: %s\n• Trigger: Manual Power Button / OS Wake' \
+      "$PNAME" "${PIP:-LAN}" "$PMAC" "$NOW_P")
+    "$ADDON_DIR/cc-notify.sh" event "$KIND" "$PMAC" "$TGTS" "$TIT" "$MSG" "0"
+  elif [ "$PST" = "SUCCESS" ]; then
+    ALR_TH="${DEV_WOL_ALREADY_ON_SEC:-5}"; EL_N=$(printf '%s' "$PEL" | tr -cd '0-9')
+    if [ "${ALR_TH:-0}" -gt 0 ] && [ -n "$EL_N" ] && [ "$EL_N" -le "$ALR_TH" ]; then
+      TIT="[${RTR:-ccMerlin}] ℹ️ ${PNAME} Responded Immediately (${PEL} — Likely Already On)"
+      MSG=$(printf '%s responded in %s (<= %ss threshold) — computer was likely already powered on!\n• Device: %s (%s / %s)\n• ${TM_LBL}: %s\n• Online Confirmed: %s (%s)\n• Sent From: %s\n• Method: %s' "$PNAME" "$PEL" "$ALR_TH" "$PNAME" "${PIP:-LAN}" "$PMAC" "${PSENT:-$NOW_P}" "$NOW_P" "$PEL" "$SF_TXT" "$PMETH")
+    else
+      TIT="[${RTR:-ccMerlin}] ✅ ${PNAME} Woke Successfully (${PEL})"
+      MSG=$(printf '%s came online after Wake-on-LAN!\n• Device: %s (%s / %s)\n• ${TM_LBL}: %s\n• Wake Detected: %s (%s)\n• Sent From: %s\n• Method: %s' "$PNAME" "$PNAME" "${PIP:-LAN}" "$PMAC" "${PSENT:-$NOW_P}" "$NOW_P" "$PEL" "$SF_TXT" "$PMETH")
+    fi
+    "$ADDON_DIR/cc-notify.sh" event "$KIND" "$PMAC" "$TGTS" "$TIT" "$MSG" "0"
+  else
+    TIT="[${RTR:-ccMerlin}] ❌ ${PNAME} Failed to Wake"
+    MSG=$(printf '%s did NOT come online (%s).\n• Reason: %s\n• Device: %s (%s / %s)\n• ${TM_LBL}: %s\n• Checked Until: %s\n• Sent From: %s\n• Method: %s' \
+      "$PNAME" "$PEL" "${PWHY:-Host did not respond to ping or ARP within timeout.}" "$PNAME" "${PIP:-Unassigned}" "$PMAC" "${PSENT:-$NOW_P}" "$NOW_P" "$SF_TXT" "$PMETH")
+    "$ADDON_DIR/cc-notify.sh" event "$KIND" "$PMAC" "$TGTS" "$TIT" "$MSG" "1"
+  fi
+}
+check_pc_monitor_passive() {
+  { [ -f "$DEV_DB" ] && cat "$DEV_DB"; [ -f "$ADDON_DIR/cc_pushover_profiles.db" ] && awk -F'|' 'NR>1 && $6!=""{n=split($6,a,",");for(i=1;i<=n;i++)print a[i]"||"a[i]"|0|0"}' "$ADDON_DIR/cc_pushover_profiles.db"; } | awk -F'|' '$1!="" && !seen[toupper($1)]++' > /tmp/cc_mon_all.$$
+  [ -s /tmp/cc_mon_all.$$ ] || { rm -f /tmp/cc_mon_all.$$; return 0; }
+  [ -f "$MON_DB" ] || touch "$MON_DB"
+  ON_SET=$( { [ -s /www/user/command_center_data.json ] && tr '{' '\n' < /www/user/command_center_data.json | awk -F'"' '/"mac":/ && !/"blocked":true/{for(i=1;i<=NF;i++)if($i=="mac")print toupper($(i+2))}'; ip neigh show 2>/dev/null | awk '($NF ~ /^(REACHABLE|DELAY|PROBE)$/) && $5 ~ /:/{print toupper($5)}'; } | sort -u )
+  NOW_E=$(date +%s)
+  while IFS='|' read -r SMAC SIP SNAME PWOL PMON; do
+    [ -z "$SMAC" ] && continue
+    SMAC=$(echo "$SMAC" | tr 'a-f' 'A-F')
+    CST="OFFLINE"; printf '%s\n' "$ON_SET" | grep -Fxq "$SMAC" && CST="CONNECTED"
+    PROW=$(awk -F'|' -v m="$SMAC" 'toupper($1)==m{print $0;exit}' "$MON_DB")
+    PST=$(printf '%s' "$PROW" | cut -d'|' -f2); WTS=$(printf '%s' "$PROW" | cut -d'|' -f3)
+    if [ "$CST" != "${PST:-INIT}" ]; then
+      awk -F'|' -v m="$SMAC" 'toupper($1)!=m && NF>0' "$MON_DB" > "${MON_DB}.tmp.$$" 2>/dev/null
+      printf '%s|%s|%s\n' "$SMAC" "$CST" "${WTS:-0}" >> "${MON_DB}.tmp.$$"
+      mv -f "${MON_DB}.tmp.$$" "$MON_DB"
+      if [ "$PST" = "OFFLINE" ] && [ "$CST" = "CONNECTED" ] && [ $((NOW_E - ${WTS:-0})) -ge 120 ]; then
+        SIP=$(sync_dhcp_ip "$SMAC" "$SIP")
+        notify_wol_event "mon" "$SMAC" "${SNAME:-$SMAC}" "$SIP" "" "" "" "ONLINE" ""
+      fi
+    fi
+  done < /tmp/cc_mon_all.$$; rm -f /tmp/cc_mon_all.$$
+}
 append_hist() {
   TS=$(date "+%b %d, %Y %I:%M:%S %p")
   printf '%s|%s|%s|%s|%s|%s|%s|%s\n' "$TS" "$1" "$2" "$3" "$4" "$5" "$6" "$7" >> "$HIST_LOG"
@@ -94,9 +167,9 @@ append_hist() {
 }
 
 run_watchdog() {
-  mkdir /tmp/cc_wol_start.lock 2>/dev/null || return 0
-  trap 'rmdir /tmp/cc_wol_start.lock 2>/dev/null' EXIT
-  [ -f /jffs/addons/command-center/cc_wol_paused ] && return 0
+  exec 9>/tmp/cc_wol_start.fd
+  flock -n 9 || return 0
+  [ -f ${ADDON_DIR}/cc_wol_paused ] && return 0
   LAN_IP=$(nvram get lan_ipaddr 2>/dev/null)
   WG_IPS=""
   for N in 1 2; do [ "$(nvram get wgs${N}_enable 2>/dev/null)" = "1" ] && WIP=$(nvram get wgs${N}_addr 2>/dev/null | cut -d'/' -f1) && [ -n "$WIP" ] && WG_IPS="$WG_IPS $WIP"; done
@@ -106,13 +179,13 @@ run_watchdog() {
     BIP="$1"; LBL="$2"
     [ -z "$BIP" ] && return
     if ! ps w | grep -q "[U]DP4-RECVFROM:9,bind=${BIP}"; then
-      /usr/sbin/socat UDP4-RECVFROM:9,bind="${BIP}",reuseaddr,fork SYSTEM:"/bin/sh /jffs/addons/command-center/cc-vpn_wol.sh packet ${LBL}" >/dev/null 2>&1 &
+      /usr/sbin/socat UDP4-RECVFROM:9,bind="${BIP}",reuseaddr,fork SYSTEM:"/bin/sh ${ADDON_DIR}/cc-vpn_wol.sh packet ${LBL}" </dev/null >/dev/null 2>&1 9>&- &
       logger -p kern.crit -t VPN_WOL "VPN_WOL: Watchdog started UDP:9 listener on ${BIP} (${LBL})"
     fi
   }
   check_sock "$LAN_IP" "LAN-Unicast"
   if ! ps w | grep -q "[U]DP4-RECVFROM:9,bind=0.0.0.0,broadcast.*so-bindtodevice=br0"; then
-    /usr/sbin/socat UDP4-RECVFROM:9,bind=0.0.0.0,broadcast,ip-pktinfo,so-bindtodevice=br0,reuseaddr,fork SYSTEM:"/bin/sh /jffs/addons/command-center/cc-vpn_wol.sh packet Broadcast" >/dev/null 2>&1 &
+    /usr/sbin/socat UDP4-RECVFROM:9,bind=0.0.0.0,broadcast,ip-pktinfo,so-bindtodevice=br0,reuseaddr,fork SYSTEM:"/bin/sh ${ADDON_DIR}/cc-vpn_wol.sh packet Broadcast" </dev/null >/dev/null 2>&1 9>&- &
     logger -p kern.crit -t VPN_WOL "VPN_WOL: Watchdog started UDP:9 broadcast listener on br0 (LAN-Broadcast)"
   fi
   for wip in $WG_IPS; do check_sock "$wip" "WireGuard"; done
@@ -156,11 +229,11 @@ handle_packet() {
   LAN_CHK=$(nvram get lan_ipaddr 2>/dev/null)
   [ "$RAW_SRC" = "Broadcast" ] && [ "${SOCAT_IP_DSTADDR:-}" != "$LAN_CHK" ] && PKT_MODE="Broadcast"
   VPN_SRC="$RAW_SRC"
-  [ "$VPN_SRC" = "LAN-Unicast" -o "$VPN_SRC" = "Broadcast" ] && VPN_SRC="LAN"
-  if [ "$RAW_SRC" = "Broadcast" ] && [ "${SOCAT_IP_DSTADDR:-}" = "255.255.255.255" ]; then VPN_SRC="Local LAN (255.255.255.255)"; PKT_MODE="Direct LAN Broadcast"; fi
+  [ "$VPN_SRC" = "LAN-Unicast" ] && VPN_SRC="LAN Relay"
+  if [ "$RAW_SRC" = "Broadcast" ] && [ "${SOCAT_IP_DSTADDR:-}" = "255.255.255.255" ]; then VPN_SRC="LAN Broadcast"; PKT_MODE="Direct LAN Broadcast"; elif [ "$VPN_SRC" = "Broadcast" ]; then VPN_SRC="LAN Relay"; fi
   PEER_IP="${SOCAT_PEERADDR:-unknown}"
   LAN_IP=$(nvram get lan_ipaddr 2>/dev/null)
-  [ "$RAW_SRC" = "Broadcast" ] && [ "$PEER_IP" = "$LAN_IP" ] && exit 0
+  if [ "$RAW_SRC" = "Broadcast" ] && [ "$PEER_IP" = "$LAN_IP" ]; then VPN_SRC="Stock ASUS WebUI"; PKT_MODE="Stock ASUS WebUI"; fi
   WG_SN=$(nvram get wgs1_addr 2>/dev/null | cut -d. -f1-3)
   OVPN1_SN=$(nvram get vpn_server1_sn 2>/dev/null | cut -d. -f1-3)
   OVPN2_SN=$(nvram get vpn_server2_sn 2>/dev/null | cut -d. -f1-3)
@@ -190,10 +263,14 @@ handle_packet() {
       TNAME=$(echo "$INFO" | cut -d'|' -f3)
       if [ "$PKT_MODE" = "Direct LAN Broadcast" ]; then
         logger -p kern.crit -t VPN_WOL "VPN_WOL: LOCAL - Direct 255.255.255.255 broadcast observed from $PEER_IP for $TNAME ($MAC) (bypassed router relay)."
+        mark_wol_attempt "$MAC"
+        SENT_TS=$(date '+%b %d, %Y %I:%M:%S %p')
         append_hist "$TNAME" "$MAC" "${TIP:--}" "$VPN_SRC" "$PEER_IP" "LOCAL" "Bypassed Relay"
+        set_last_wake "$MAC" "LAN Broadcast via $VPN_SRC ($(date '+%b %d, %Y %I:%M:%S %p')) (LOCAL)"
         CC_WOL_FAST=1 collect_wol >/dev/null 2>&1; unset CC_WOL_FAST
         (
           ELAPSED=0; ONLINE=0
+          [ -n "$TIP" ] && ip neigh flush to "$TIP" >/dev/null 2>&1
           while [ "$ELAPSED" -lt "${DEV_WOL_WAIT_SEC:-45}" ]; do
             sleep 3; ELAPSED=$((ELAPSED + 3))
             [ "$TNAME" != "Unknown Device" ] && TIP=$(sync_dhcp_ip "$MAC" "$TIP")
@@ -202,15 +279,22 @@ handle_packet() {
           [ -z "$TIP" ] && ONLINE=2
           if [ "$ONLINE" -eq 1 ]; then
             logger -p kern.crit -t VPN_WOL "VPN_WOL: SUCCESS - $TNAME ($TIP / $MAC) woke up via $VPN_SRC ($PEER_IP) in ~${ELAPSED}s."
-            append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "SUCCESS" "${ELAPSED}s"
-        elif [ "$ONLINE" -eq 2 ]; then
-          logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Magic packet sent via $VPN_SRC ($PEER_IP) for $TNAME ($MAC), no IP registered after ${DEV_WOL_WAIT_SEC:-45}s."
-          append_hist "$TNAME" "$MAC" "Unassigned" "$VPN_SRC" "$PEER_IP" "FAILED" "No IP / No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
-          set_last_wake "$MAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
-            logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Direct broadcast via $VPN_SRC ($PEER_IP) for $TNAME ($MAC), but $TIP did not respond after ${DEV_WOL_WAIT_SEC:-45}s."
+          DISP_EL="${ELAPSED}s"; [ "${DEV_WOL_ALREADY_ON_SEC:-5}" -gt 0 ] && [ "$ELAPSED" -le "${DEV_WOL_ALREADY_ON_SEC:-5}" ] && DISP_EL="${ELAPSED}s (Likely Already On)"
+            append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "SUCCESS" "$DISP_EL"
+            set_last_wake "$MAC" "Woke $(date '+%b %d, %Y %I:%M:%S %p') (${DISP_EL:-${ELAPSED}s}) (SUCCESS)"
+            notify_wol_event "wol" "$MAC" "$TNAME" "$TIP" "$VPN_SRC" "$PEER_IP" "Direct LAN (Broadcast)" "SUCCESS" "~${ELAPSED}s" "$SENT_TS" ""
+          elif [ "$ONLINE" -eq 2 ]; then
+            logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Direct broadcast via $VPN_SRC ($PEER_IP) for $TNAME ($MAC), no IP after ${DEV_WOL_WAIT_SEC:-45}s."
+            append_hist "$TNAME" "$MAC" "Unassigned" "$VPN_SRC" "$PEER_IP" "FAILED" "No IP / No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
+            set_last_wake "$MAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
+            notify_wol_event "wol" "$MAC" "$TNAME" "Unassigned" "$VPN_SRC" "$PEER_IP" "Direct LAN (Broadcast)" "FAILED" "No IP (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was sent, but no IPv4 DHCP lease or static reservation exists for this MAC to verify boot."
+          else
+            logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Direct broadcast via $VPN_SRC ($PEER_IP) for $TNAME ($MAC), $TIP did not respond after ${DEV_WOL_WAIT_SEC:-45}s."
             append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
+            set_last_wake "$MAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
+            notify_wol_event "wol" "$MAC" "$TNAME" "$TIP" "$VPN_SRC" "$PEER_IP" "Direct LAN (Broadcast)" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was broadcast on br0, but host never answered ping or Layer-2 ARP (check PC power/PSU, BIOS Wake-on-PCIe/ErP, or Windows NIC Wake-on-Magic-Packet)."
           fi
-          /jffs/addons/command-center/cc-vpn_wol.sh refresh >/dev/null 2>&1
+          ${ADDON_DIR}/cc-vpn_wol.sh refresh >/dev/null 2>&1
         ) &
         exit 0
       fi
@@ -229,19 +313,28 @@ handle_packet() {
           if [ "$ONLINE" -eq 1 ]; then
             logger -p kern.crit -t VPN_WOL "VPN_WOL: BYPASSED - $TNAME ($TIP / $MAC) still came online in ~${ELAPSED}s despite whitelist block."
             append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "BYPASSED" "${ELAPSED}s (Woke Anyway)"
-            /jffs/addons/command-center/cc-vpn_wol.sh refresh >/dev/null 2>&1
+            ${ADDON_DIR}/cc-vpn_wol.sh refresh >/dev/null 2>&1
           fi
         ) &
         exit 0
       fi
       BCAST=$(get_bcast)
       logger -p kern.crit -t VPN_WOL "VPN_WOL: Magic packet received via $VPN_SRC ($PEER_IP) for $TNAME ($MAC) - broadcasting to $BCAST and verifying wake-up..."
-                echo "$HEX" | sed 's/../\\x&/g' | xargs -0 printf "%b" | /usr/sbin/socat -T 5 - "UDP4-DATAGRAM:${BCAST}:9,broadcast"
+      SENT_TS=$(date '+%b %d, %Y %I:%M:%S %p')
+      if ! ( echo "$HEX" | sed 's/../\\x&/g' | xargs -0 printf "%b" | /usr/sbin/socat -T 5 - "UDP4-DATAGRAM:${BCAST}:9,broadcast" >/dev/null 2>&1 ); then
+        logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - socat broadcast transmit error to ${BCAST}:9 for $TNAME ($MAC)."
+        append_hist "$TNAME" "$MAC" "${TIP:--}" "$VPN_SRC" "$PEER_IP" "FAILED" "Packet Send Failed"
+        set_last_wake "$MAC" "Packet Send Failed ($SENT_TS) (FAILED)"
+        notify_wol_event "wol" "$MAC" "$TNAME" "${TIP:-Unassigned}" "$VPN_SRC" "$PEER_IP" "socat Relay (${PKT_MODE})" "FAILED" "Send Error" "$SENT_TS" "Router socat failed to transmit UDP broadcast magic packet to ${BCAST}:9 (check br0 interface)."
+        collect_wol >/dev/null 2>&1; exit 1
+      fi
+      mark_wol_attempt "$MAC"
       append_hist "$TNAME" "$MAC" "${TIP:--}" "$VPN_SRC" "$PEER_IP" "SENT" "Packet Sent ($PKT_MODE)"
       set_last_wake "$MAC" "Packet Sent via $VPN_SRC ($(date '+%b %d, %Y %I:%M:%S %p')) (SENT)"
       CC_WOL_FAST=1 collect_wol >/dev/null 2>&1; unset CC_WOL_FAST
       (
         ELAPSED=0; ONLINE=0
+          [ -n "$TIP" ] && ip neigh flush to "$TIP" >/dev/null 2>&1
         while [ "$ELAPSED" -lt "${DEV_WOL_WAIT_SEC:-45}" ]; do
           sleep 3; ELAPSED=$((ELAPSED + 3))
           [ "$TNAME" != "Unknown Device" ] && TIP=$(sync_dhcp_ip "$MAC" "$TIP")
@@ -250,18 +343,25 @@ handle_packet() {
         [ -z "$TIP" ] && ONLINE=2
         if [ "$ONLINE" -eq 1 ]; then
           logger -p kern.crit -t VPN_WOL "VPN_WOL: SUCCESS - $TNAME ($TIP / $MAC) woke up and is ONLINE via $VPN_SRC ($PEER_IP) in ~${ELAPSED}s."
-          append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "SUCCESS" "${ELAPSED}s"
-          set_last_wake "$MAC" "Woke $(date '+%b %d, %Y %I:%M:%S %p') (${ELAPSED}s) (SUCCESS)"
+          DISP_EL="${ELAPSED}s"; [ "${DEV_WOL_ALREADY_ON_SEC:-5}" -gt 0 ] && [ "$ELAPSED" -le "${DEV_WOL_ALREADY_ON_SEC:-5}" ] && DISP_EL="${ELAPSED}s (Likely Already On)"
+          append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "SUCCESS" "$DISP_EL"
+          M_S="socat Relay (${PKT_MODE})"; [ "$PKT_MODE" = "Direct LAN Broadcast" ] && M_S="Direct LAN (Broadcast)"
+          notify_wol_event "wol" "$MAC" "$TNAME" "$TIP" "$VPN_SRC" "$PEER_IP" "$M_S" "SUCCESS" "~${ELAPSED}s" "$SENT_TS" ""
+          set_last_wake "$MAC" "Woke $(date '+%b %d, %Y %I:%M:%S %p') (${DISP_EL:-${ELAPSED}s}) (SUCCESS)"
         elif [ "$ONLINE" -eq 2 ]; then
           logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Magic packet sent via $VPN_SRC ($PEER_IP) for $TNAME ($MAC), no IP registered after ${DEV_WOL_WAIT_SEC:-45}s."
           append_hist "$TNAME" "$MAC" "Unassigned" "$VPN_SRC" "$PEER_IP" "FAILED" "No IP / No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
+          M_S="socat Relay (${PKT_MODE})"; [ "$PKT_MODE" = "Direct LAN Broadcast" ] && M_S="Direct LAN (Broadcast)"
+          notify_wol_event "wol" "$MAC" "$TNAME" "Unassigned" "$VPN_SRC" "$PEER_IP" "$M_S" "FAILED" "No IP (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was sent, but no IPv4 DHCP lease or static reservation exists for this MAC to verify boot."
           set_last_wake "$MAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
         else
           logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Magic packet sent via $VPN_SRC ($PEER_IP) for $TNAME ($MAC), but $TIP did not respond after ${DEV_WOL_WAIT_SEC:-45}s."
           append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
+          M_S="socat Relay (${PKT_MODE})"; [ "$PKT_MODE" = "Direct LAN Broadcast" ] && M_S="Direct LAN (Broadcast)"
+          notify_wol_event "wol" "$MAC" "$TNAME" "$TIP" "$VPN_SRC" "$PEER_IP" "$M_S" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was broadcast on br0, but host never answered ping or Layer-2 ARP (check PC power/PSU, BIOS Wake-on-PCIe/ErP, or Windows NIC Wake-on-Magic-Packet)."
           set_last_wake "$MAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
         fi
-        /jffs/addons/command-center/cc-vpn_wol.sh refresh >/dev/null 2>&1
+        ${ADDON_DIR}/cc-vpn_wol.sh refresh >/dev/null 2>&1
       ) &
       ;;
     *)
@@ -272,10 +372,12 @@ handle_packet() {
 }
 
 wake_local() {
+  WSRC_LBL="${2:-ccMerlin WebUI}"; WWHO_LBL="${3:-Router Admin}"
+  WMETH_LBL="WebUI Direct (ether-wake)"; [ "$WSRC_LBL" = "User Portal" ] && WMETH_LBL="Portal Direct (ether-wake)"; [ "$WSRC_LBL" = "Stock ASUS WebUI" ] && WMETH_LBL="Stock ASUS (ether-wake)"
   TMAC_CHK=$(echo "$1" | tr 'a-f' 'A-F')
   if ! is_whitelisted "$TMAC_CHK"; then
     logger -p kern.crit -t VPN_WOL "VPN_WOL: BLOCKED - WebUI wake rejected for $TMAC_CHK (not in saved WoL whitelist)."
-    append_hist "Blocked Target" "$TMAC_CHK" "-" "WebUI" "Router Admin" "BLOCKED" "Not Whitelisted"
+    append_hist "Blocked Target" "$TMAC_CHK" "-" "$WSRC_LBL" "$WWHO_LBL" "BLOCKED" "Not Whitelisted"
     collect_wol >/dev/null 2>&1
     return 1
   fi
@@ -284,13 +386,21 @@ wake_local() {
   INFO=$(lookup_dev "$TMAC")
   TIP=$(echo "$INFO" | cut -d'|' -f2)
   TNAME=$(echo "$INFO" | cut -d'|' -f3)
-  ether-wake -i br0 "$TMAC" >/dev/null 2>&1
+  SENT_TS=$(date '+%b %d, %Y %I:%M:%S %p')
+  if ! ether-wake -i br0 "$TMAC" >/dev/null 2>&1; then
+    append_hist "$TNAME" "$TMAC" "${TIP:--}" "$WSRC_LBL" "$WWHO_LBL" "FAILED" "ether-wake Failed"
+    set_last_wake "$TMAC" "Packet Send Failed ($SENT_TS) (FAILED)"
+    notify_wol_event "wol" "$TMAC" "$TNAME" "${TIP:-Unassigned}" "$WSRC_LBL" "$WWHO_LBL" "$WMETH_LBL" "FAILED" "Send Error" "$SENT_TS" "Router ether-wake failed to transmit magic packet on br0."
+    collect_wol >/dev/null 2>&1; return 1
+  fi
   logger -p kern.crit -t VPN_WOL "VPN_WOL: WebUI Wake-on-LAN triggered for $TNAME ($TMAC)..."
-  append_hist "$TNAME" "$TMAC" "${TIP:--}" "WebUI" "Router Admin" "SENT" "Packet Sent (WebUI)"
-  set_last_wake "$TMAC" "Packet Sent via WebUI ($(date '+%b %d, %Y %I:%M:%S %p')) (SENT)"
+  mark_wol_attempt "$TMAC"
+  append_hist "$TNAME" "$TMAC" "${TIP:--}" "$WSRC_LBL" "$WWHO_LBL" "SENT" "Packet Sent (${WSRC_LBL})"
+  set_last_wake "$TMAC" "Packet Sent via ${WSRC_LBL} ($(date '+%b %d, %Y %I:%M:%S %p')) (SENT)"
   CC_WOL_FAST=1 collect_wol >/dev/null 2>&1; unset CC_WOL_FAST
   (
     ELAPSED=0; ONLINE=0
+          [ -n "$TIP" ] && ip neigh flush to "$TIP" >/dev/null 2>&1
         while [ "$ELAPSED" -lt "${DEV_WOL_WAIT_SEC:-45}" ]; do
           sleep 3; ELAPSED=$((ELAPSED + 3))
           TIP=$(sync_dhcp_ip "$TMAC" "$TIP")
@@ -299,17 +409,22 @@ wake_local() {
         [ -z "$TIP" ] && ONLINE=2
     if [ "$ONLINE" -eq 1 ]; then
       logger -p kern.crit -t VPN_WOL "VPN_WOL: SUCCESS - $TNAME ($TIP / $TMAC) woke up via WebUI in ~${ELAPSED}s."
-      append_hist "$TNAME" "$TMAC" "$TIP" "WebUI" "Router Admin" "SUCCESS" "${ELAPSED}s"
+          DISP_EL="${ELAPSED}s"; [ "${DEV_WOL_ALREADY_ON_SEC:-5}" -gt 0 ] && [ "$ELAPSED" -le "${DEV_WOL_ALREADY_ON_SEC:-5}" ] && DISP_EL="${ELAPSED}s (Likely Already On)"
+      append_hist "$TNAME" "$TMAC" "$TIP" "$WSRC_LBL" "$WWHO_LBL" "SUCCESS" "$DISP_EL"
+      set_last_wake "$TMAC" "Woke $(date '+%b %d, %Y %I:%M:%S %p') (${DISP_EL:-${ELAPSED}s}) (SUCCESS)"
+      notify_wol_event "wol" "$TMAC" "$TNAME" "$TIP" "$WSRC_LBL" "$WWHO_LBL" "$WMETH_LBL" "SUCCESS" "~${ELAPSED}s" "$SENT_TS" ""
     elif [ "$ONLINE" -eq 2 ]; then
       logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - WebUI wake sent for $TNAME ($TMAC), no IP registered after ${DEV_WOL_WAIT_SEC:-45}s."
-      append_hist "$TNAME" "$TMAC" "Unassigned" "WebUI" "Router Admin" "FAILED" "No IP / No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
+      append_hist "$TNAME" "$TMAC" "Unassigned" "$WSRC_LBL" "$WWHO_LBL" "FAILED" "No IP / No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
+      notify_wol_event "wol" "$TMAC" "$TNAME" "Unassigned" "$WSRC_LBL" "$WWHO_LBL" "$WMETH_LBL" "FAILED" "No IP (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was sent, but no IPv4 DHCP lease or static reservation exists for this MAC to verify boot."
       set_last_wake "$TMAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
     else
       logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - WebUI wake sent for $TNAME ($TIP / $TMAC), did not respond after ${DEV_WOL_WAIT_SEC:-45}s."
-      append_hist "$TNAME" "$TMAC" "$TIP" "WebUI" "Router Admin" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
+      append_hist "$TNAME" "$TMAC" "$TIP" "$WSRC_LBL" "$WWHO_LBL" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
+      notify_wol_event "wol" "$TMAC" "$TNAME" "$TIP" "$WSRC_LBL" "$WWHO_LBL" "$WMETH_LBL" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was broadcast on br0, but host never answered ping or Layer-2 ARP (check PC power/PSU, BIOS Wake-on-PCIe/ErP, or Windows NIC Wake-on-Magic-Packet)."
       set_last_wake "$TMAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
     fi
-    /jffs/addons/command-center/cc-vpn_wol.sh refresh >/dev/null 2>&1
+    ${ADDON_DIR}/cc-vpn_wol.sh refresh >/dev/null 2>&1
   ) </dev/null >/dev/null 2>&1 &
 }
 
@@ -326,7 +441,7 @@ collect_wol() {
     LISTENERS_JSON="${LISTENERS_JSON}{\"ip\":\"$(json_esc "$BIP")\",\"label\":\"$LBL\"}"
   done
   SAVED_JSON=""; FIRST_S=1
-  while IFS='|' read -r SMAC SIP SNAME; do
+  while IFS='|' read -r SMAC SIP SNAME PWOL PMON; do
     [ -z "$SMAC" ] && continue
     SMAC=$(echo "$SMAC" | tr 'a-f' 'A-F')
     SIP=$(sync_dhcp_ip "$SMAC" "$SIP")
@@ -340,7 +455,7 @@ collect_wol() {
     [ -z "$LWAKE" ] && LWAKE=$(awk -F'|' -v m="$SMAC" 'toupper($3)==m {if($7=="SENT") lw="Packet Sent via "$5" ("$1") (SENT)"; else if($7=="SUCCESS") lw="Woke "$1" ("$8") (SUCCESS)"; else lw=$7" ("$1")"} END{print lw}' "$HIST_LOG" 2>/dev/null)
     [ $FIRST_S -eq 0 ] && SAVED_JSON="${SAVED_JSON},"
     FIRST_S=0
-    SAVED_JSON="${SAVED_JSON}{\"mac\":\"$(json_esc "$SMAC")\",\"ip\":\"$(json_esc "$SIP")\",\"name\":\"$(json_esc "$SNAME")\",\"status\":\"$ST\",\"last_wake\":\"$(json_esc "${LWAKE:-Never}")\"}"
+    SAVED_JSON="${SAVED_JSON}{\"mac\":\"$(json_esc "$SMAC")\",\"ip\":\"$(json_esc "$SIP")\",\"name\":\"$(json_esc "$SNAME")\",\"po_wol\":\"$(json_esc "${PWOL:-0}")\",\"po_mon\":\"$(json_esc "${PMON:-0}")\",\"status\":\"$ST\",\"last_wake\":\"$(json_esc "${LWAKE:-Never}")\"}"
   done < "$DEV_DB"
 
   KNOWN_JSON=""
@@ -357,10 +472,10 @@ collect_wol() {
     rm -f /tmp/cc_wol_hist_rev.tmp
   fi
 
-  P_FLAG="false"; [ -f /jffs/addons/command-center/cc_wol_paused ] && P_FLAG="true"
-  WD_INT=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd '0-9')
+  P_FLAG="false"; [ -f ${ADDON_DIR}/cc_wol_paused ] && P_FLAG="true"
+  WD_INT=$(cat ${ADDON_DIR}/cc_wol_interval 2>/dev/null | tr -cd '0-9')
   case "$WD_INT" in 5|15|30|60|120) ;; *) WD_INT=15 ;; esac
-  PL_INT=$(cat /jffs/addons/command-center/cc_wol_poll_interval 2>/dev/null | tr -cd '0-9.')
+  PL_INT=$(cat ${ADDON_DIR}/cc_wol_poll_interval 2>/dev/null | tr -cd '0-9.')
   case "$PL_INT" in 0|[1-9]*|[0-9]*.[0-9]*) ;; *) PL_INT=10 ;; esac
   printf '{"paused":%s,"wd_interval":%s,"poll_interval":%s,"updated":"%s","broadcast":"%s","listeners":[%s],"saved":[%s],"known":[%s],"history":[%s]}\n' \
     "$P_FLAG" "$WD_INT" "$PL_INT" "$(json_esc "$UPD")" "$(json_esc "$BCAST")" "$LISTENERS_JSON" "$SAVED_JSON" "$KNOWN_JSON" "$HIST_JSON" > "$OUT_JSON.tmp"
@@ -369,21 +484,36 @@ collect_wol() {
 
 check_saved_fast() {
   CC_WOL_QUICK=1
-  SJ=""; F=1
+  TMP_P="/tmp/cc_wol_p_$$"
+  mkdir -p "$TMP_P"
   while IFS='|' read -r SMAC SIP SNAME; do
     [ -z "$SMAC" ] && continue
     SMAC=$(echo "$SMAC" | tr 'a-f' 'A-F')
     SIP=$(sync_dhcp_ip "$SMAC" "$SIP")
-    if [ "$CC_WOL_FAST" = "1" ] && [ -s "$OUT_JSON" ]; then
-      ST=$(grep -oE "\"mac\":\"${SMAC}\"[^}]*\"status\":\"[^\"]*\"" "$OUT_JSON" 2>/dev/null | sed -n 's/.*"status":"\([^"]*\)".*/\1/p' | head -n 1)
-      [ -z "$ST" ] && ST="OFFLINE"
-    else
-      ST="OFFLINE"; check_online "$SIP" && ST="CONNECTED"
-    fi
+    (
+      ST="OFFLINE"
+      if [ -n "$SIP" ]; then
+        if ping -c 2 -W 1 "$SIP" >/dev/null 2>&1 || ip neigh show "$SIP" 2>/dev/null | grep -qE 'REACHABLE|PROBE'; then
+          ST="CONNECTED"
+        else
+          ARP_B=$(which arping 2>/dev/null)
+          [ -n "$ARP_B" ] && "$ARP_B" -c 1 -w 1 -I br0 "$SIP" >/dev/null 2>&1 && ST="CONNECTED"
+        fi
+      fi
+      printf '%s' "$ST" > "${TMP_P}/${SMAC}"
+    ) &
+  done < "$DEV_DB"
+  wait
+  SJ=""; F=1
+  while IFS='|' read -r SMAC SIP SNAME; do
+    [ -z "$SMAC" ] && continue
+    SMAC=$(echo "$SMAC" | tr 'a-f' 'A-F')
+    ST="OFFLINE"; [ -f "${TMP_P}/${SMAC}" ] && ST=$(cat "${TMP_P}/${SMAC}")
     [ $F -eq 0 ] && SJ="${SJ},"
     F=0
     SJ="${SJ}{\"mac\":\"$(json_esc "$SMAC")\",\"status\":\"$ST\"}"
   done < "$DEV_DB"
+  rm -rf "$TMP_P"
   LISTENERS_JSON=""; FIRST_L=1
   for BIP in $(ps w | grep '[U]DP4-RECVFROM:9,bind=' | sed -n 's/.*bind=\([^,]*\).*/\1/p' | sort -u); do
   [ "$BIP" = "0.0.0.0" ] && continue
@@ -393,14 +523,15 @@ check_saved_fast() {
     FIRST_L=0
     LISTENERS_JSON="${LISTENERS_JSON}{\"ip\":\"$(json_esc "$BIP")\",\"label\":\"$LBL\"}"
   done
-  P_FLAG="false"; [ -f /jffs/addons/command-center/cc_wol_paused ] && P_FLAG="true"
-  WD_INT=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd '0-9')
+  P_FLAG="false"; [ -f ${ADDON_DIR}/cc_wol_paused ] && P_FLAG="true"
+  WD_INT=$(cat ${ADDON_DIR}/cc_wol_interval 2>/dev/null | tr -cd '0-9')
   printf '{"ts":%s,"paused":%s,"statuses":[%s],"listeners":[%s]}\n' "$(date +%s)" "$P_FLAG" "$SJ" "$LISTENERS_JSON" > /www/user/cc_vpn_wol_status.json.tmp
   mv -f /www/user/cc_vpn_wol_status.json.tmp /www/user/cc_vpn_wol_status.json
   unset CC_WOL_QUICK
 }
 
 case "$1" in
+  portal_wake) wake_local "$2" "User Portal" "$3"; exit 0 ;;
   status) check_saved_fast ;;
   watchdog) run_watchdog ;;
   packet) handle_packet "$2" ;;
@@ -412,7 +543,9 @@ case "$1" in
     [ -z "$AIP" ] && AIP=$(discover_ip_by_mac "$AMAC")
     if [ -n "$AMAC" ]; then
       awk -F'|' -v m="$AMAC" 'toupper($1)!=m' "$DEV_DB" > "${DEV_DB}.tmp" 2>/dev/null
-      printf '%s|%s|%s\n' "$AMAC" "$AIP" "${ANAME:-PC}" >> "${DEV_DB}.tmp"
+      OPW=$(awk -F'|' -v m="$AMAC" 'toupper($1)==m{print $4;exit}' "$DEV_DB" 2>/dev/null)
+      OPM=$(awk -F'|' -v m="$AMAC" 'toupper($1)==m{print $5;exit}' "$DEV_DB" 2>/dev/null)
+      printf '%s|%s|%s|%s|%s\n' "$AMAC" "$AIP" "${ANAME:-PC}" "${OPW:-0}" "${OPM:-0}" >> "${DEV_DB}.tmp"
       mv -f "${DEV_DB}.tmp" "$DEV_DB"
       check_saved_fast
       collect_wol
@@ -425,14 +558,29 @@ case "$1" in
     fi ;;
   clear_history) : > "$HIST_LOG"; CC_WOL_FAST=1 collect_wol; unset CC_WOL_FAST ;;
   refresh|"") run_watchdog; collect_wol ;;
+  mon_check) check_pc_monitor_passive ;;
+  set_po)
+    printf '%s\n' "$2" | tr ';' '\n' | while IFS='|' read -r PMAC PWOL PMON; do
+      [ -z "$PMAC" ] && continue; PMAC=$(echo "$PMAC" | tr 'a-f' 'A-F')
+      PWOL=$(printf '%s' "$PWOL" | tr -cd 'A-Za-z0-9,_'); [ -z "$PWOL" ] && PWOL="0"
+      PMON=$(printf '%s' "$PMON" | tr -cd 'A-Za-z0-9,_'); [ -z "$PMON" ] && PMON="0"
+      awk -F'|' -v OFS='|' -v m="$PMAC" -v w="$PWOL" -v n="$PMON" '{if(toupper($1)==m){$4=w;$5=n} print}' "$DEV_DB" > "${DEV_DB}.tmp" && mv -f "${DEV_DB}.tmp" "$DEV_DB"
+    done
+    CC_WOL_FAST=1 collect_wol; unset CC_WOL_FAST ;;
+  stock_wol)
+    WM=$(grep -oE "([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}" /tmp/script_webs_page.sh 2>/dev/null | head -n1 | tr "a-f" "A-F")
+    [ -z "$WM" ] && WM=$(nvram get wol_mac 2>/dev/null | tr "a-f" "A-F")
+    [ -n "$WM" ] && { wake_local "$WM" "Stock ASUS WebUI" "Router Admin"; collect_wol; } ;;
   service_event)
     ACT="${3#start_}"
     case "$ACT" in
-    cc_w_watchdog) rm -f /jffs/addons/command-center/cc_wol_paused; run_watchdog; check_saved_fast; collect_wol ;;
-    cc_w_pause) touch /jffs/addons/command-center/cc_wol_paused; check_saved_fast; collect_wol ;;
+    cc_w_watchdog) rm -f ${ADDON_DIR}/cc_wol_paused; run_watchdog; check_saved_fast; collect_wol ;;
+    cc_w_pause) touch ${ADDON_DIR}/cc_wol_paused; check_saved_fast; collect_wol ;;
     cc_w_refresh) check_saved_fast; collect_wol ;;
-    cc_w_poll_*) NEW_P=$(echo "$ACT" | sed 's/^cc_w_poll_//' | tr -cd '0-9.'); [ -n "$NEW_P" ] && echo "$NEW_P" > /jffs/addons/command-center/cc_wol_poll_interval; collect_wol ;;
+    cc_w_poll_*) NEW_P=$(echo "$ACT" | sed 's/^cc_w_poll_//' | tr -cd '0-9.'); [ -n "$NEW_P" ] && echo "$NEW_P" > ${ADDON_DIR}/cc_wol_poll_interval; collect_wol ;;
+    cc_w_interval_*) NEW_I=$(echo "$ACT" | sed 's/^cc_w_interval_//' | tr -cd '0-9'); case "$NEW_I" in 5|15|30|60|120) echo "$NEW_I" > ${ADDON_DIR}/cc_wol_interval; [ ! -f ${ADDON_DIR}/cc_wol_paused ] && run_watchdog; check_saved_fast; collect_wol ;; esac ;;
       cc_w_status) check_saved_fast ;;
+      cc_w_stock_*) MAC=$(echo "${ACT#cc_w_stock_}" | sed "s/\(..\)\(..\)\(..\)\(..\)\(..\)\(..\)/\1:\2:\3:\4:\5:\6/"); wake_local "$MAC" "Stock ASUS WebUI" "Router Admin"; collect_wol ;;
       cc_w_wake_*) MAC=$(echo "${ACT#cc_w_wake_}" | sed 's/\(..\)\(..\)\(..\)\(..\)\(..\)\(..\)/\1:\2:\3:\4:\5:\6/'); wake_local "$MAC"; collect_wol ;;
       cc_w_del_*) MAC=$(echo "${ACT#cc_w_del_}" | sed 's/\(..\)\(..\)\(..\)\(..\)\(..\)\(..\)/\1:\2:\3:\4:\5:\6/'); "$0" del "$MAC" ;;
       cc_w_clear) "$0" clear_history ;;

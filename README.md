@@ -1,14 +1,68 @@
-# ccMerlin — Router Command Center for Asuswrt-Merlin (`v1.1.1`)
+# ccMerlin — Single/Multi-Node Command Center — Telemetry, Health, Security & Scripts (`v1.2.0`)
 
-> **Disclaimer & Backup Notice:** `ccMerlin` is an independent community addon provided **"AS IS"** without warranty of any kind. It is not affiliated with or endorsed by ASUS or Eric Sauvageau (RMerl). Use at your own risk, and always save a current **JFFS & NVRAM backup** (*Administration -> Restore/Save/Upload Setting* or **BACKUPMON**) before installing or updating third-party router scripts.
+> **Disclaimer & Backup Notice:** ccMerlin is an independent community addon provided **"AS IS"** without warranty of any kind. It is not affiliated with or endorsed by ASUS or Eric Sauvageau (RMerl). Use at your own risk, and always save a current **JFFS & NVRAM backup** (*Administration -> Restore/Save/Upload Setting* or **BACKUPMON**) before installing or updating third-party router scripts.
 >
-> Development Disclosure: In the interest of full transparency, this addon was developed with heavy assistance from an LLM (AI), with all features designed, iteratively tested, and verified on my own live hardware (ASUS GT-AXE16000 + ZenWiFi ET8 on Asuswrt-Merlin 3006.102.9). I actively use this daily, I am committed to supporting it and fixing any bugs or conflicts that come up.
+> Development Disclosure: In the interest of full transparency, this addon was developed with heavy assistance from an LLM (AI), with all features designed, iteratively tested, and verified on my own live hardware (ASUS GT-AXE16000 + ZenWiFi ET8 on Asuswrt-Merlin 3006.102.10). I actively use this daily, I am committed to supporting it and fixing any bugs or conflicts that come up.
 
-Unified WebUI (`Addons -> ccMerlin`) and SSH CLI (`ccmerlin` / `rcc`) dashboard for **Asuswrt-Merlin** (`388.x` & `3006.102+`) delivering live multi-node Wi-Fi/LAN client telemetry, granular per-device access blocking, VPN-to-LAN Wake-on-LAN relay, historical device cache cleanup, inline script/config editing with syntax protection, and zero-PII diagnostics.
+Unified WebUI (Addons -> ccMerlin) and SSH CLI (ccmerlin / rcc) dashboard for **Asuswrt-Merlin** (388.x & 3006.102+) delivering live multi-node Wi-Fi/LAN client telemetry, granular per-device access blocking, VPN-to-LAN Wake-on-LAN relay, multi-profile Pushover & HTML Email health alerting, Self-Service LAN/VPN User Portal, Guest/IoT Admin & SSH lockdown, dual-stack NTP relay, IPv6 DNS sync, dynamic Time Scheduling session flushing, and zero-PII diagnostics.
 
 ---
 
-## What's New in `v1.1.1` (Hotfix)
+## Requirements
+* ASUS router running **Asuswrt-Merlin** (388.x or 3006.102+) with **JFFS custom scripts and configs** enabled (*Administration -> System*).
+* **Entware** (socat recommended for VPN Wake-on-LAN, NTP Relay & User Portal: opkg install socat).
+
+---
+
+## Installation
+
+Run in an SSH terminal on your primary router:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/WARPXI/ccMerlin/${CC_BRANCH:-main}/install.sh -o /tmp/install_cc.sh && sh /tmp/install_cc.sh && rm -f /tmp/install_cc.sh
+```
+
+Then refresh your router WebUI and open **Addons -> ccMerlin**.
+
+---
+
+## CLI Menu, Updates & Uninstall
+
+Open the SSH CLI menu anytime by running:
+
+```sh
+ccmerlin
+# or:
+rcc
+```
+*(or /jffs/addons/command-center/command-center.sh)*
+
+* **Update from GitHub:** Run ccmerlin -> **u** (or click **Settings -> Check for Update** in the WebUI).
+* **Uninstall (Zero-Trace):** Run ccmerlin -> **z**, or click **Settings -> Uninstall ccMerlin** in the WebUI.
+
+---
+
+## What's New in v1.2.0
+
+### New Modules & Features
+* **Modular Tab & Daemon Architecture (cc-modules.js, cc-tab_mods.sh, cc-cli_mods.sh):** Enable or disable optional tabs and background daemons independently from the WebUI (**Modules**) or SSH CLI (ccmerlin -> 4).
+* **Multi-Profile Pushover Notifications (cc-notify.sh):** Admin & secondary family profiles with per-profile API tokens, Wake-on-LAN result alerts (SUCCESS / FAILED / Already On), manual PC Power-On monitoring, Time Scheduling bypass & time-extension request alerts, and critical router/node health alerts.
+* **Self-Service LAN / VPN User Portal (cc-portal.sh, cc-portal-render.sh, cc-portal-ui.js):** Isolated socat micro-listener (CC_PORTAL firewall restricted to br0 & VPN tunnels) allowing non-Admin family members to manage their Pushover key, email, notification toggles, assigned Wake-on-LAN PCs, live Time Scheduling status/time requests, and Guest Wi-Fi QR codes.
+* **Scheduled Health Summaries & Critical Threshold Alerts (cc-email.sh):** Daily/Weekly HTML Email & Pushover health digests plus per-agent critical threshold alerts across primary router & managed nodes (CPU temp, RAM, /jffs, USB health/read-only/Ext4/USB3 downgrade, Mesh/AP node offline, crons/hooks, WoL, NTP, Admin Lock, IPv6 DNS, SSHD, and User Portal) with independent delivery toggles and per-agent cooldowns.
+* **Guest / IoT Admin GUI & SSH Lockdown (cc-admin_lock.sh):** Layer-2 (ebtables) & Layer-3 (iptables/ip6tables) isolation blocking Guest/IoT VLANs, selected br0 SSIDs, standalone AP SSIDs (with automatic Flow Cache management), and untrusted MACs from Router & Node Admin WebUI/SSH while keeping local LAN cross-talk open.
+* **Dynamic Time Scheduling & Active Session Flusher (cc-timesched.sh):** Immediately severs established IPv4/IPv6 conntrack & hardware-accelerated flows when a Parental Controls block window starts, with live bypass detection, temporary +15m to +2h time grants, and 12-hour/24-hour display toggle.
+* **Guest / IoT Dual-Stack NTP Relay (cc-ntp.sh) & IPv6 DNS Sync (cc-ipv6_dns.sh):** Local IPv4/IPv6 UDP:123 socat time relays on isolated bridges and automatic dnsmasq/Unbound alignment with WAN IPv6 state.
+* **Wi-Fi Stability & 24h Flap Tracking (cc-stability.sh, cc-ui_plugins.js):** Tracks 24-hour connection drops and deauth/disassoc events per device with customizable Green/Amber/Red thresholds, 24 built-in dark WebUI themes, and collapsible sections.
+* **Settings Backup & Restore:** One-click .tar.gz export & restore for all configs, profiles, device labels, and WoL targets with pre-restore node SSH verification.
+
+### Security Hardening & Bug Fixes in v1.2.0
+* **Portal & Credential Hardening:** Migrated portal passwords to salted SHA-256 hashes, enforced per-session CSRF tokens and atomic brute-force lockout counters, added max-children=16 connection caps to socat listeners, and scrubbed all API tokens/User Keys/SSH keys from /www/user/*.json and downloadable backups.
+* **Boot & Hook Reliability:** Eliminated cold-boot recursive mount loops, deduplicated service-event / firewall-start / services-start hooks across installs and updates, and enforced CC_PORTAL firewall rules across firewall reloads.
+* **Zero-Trace Uninstall & Installer Polish:** Verified complete removal across both primary router and managed nodes via WebUI and CLI (ccmerlin -> z) without disturbing other amtm scripts, plus added live download/setup progress bars and SHA-256 manifest verification.
+
+---
+
+## What's New in `v1.2.0` (Hotfix)
 
 ### Fixes & Reliability
 * **Public WebUI Mount (`DEVONLY` Block Stripping):** Fixed `mount_webui()` and HTML `<div>` depth alignment so non-`.devmode` installs cleanly strip both the `Dev` navigation button and `tabDev` panel without hiding `Wi-Fi & LAN Devices`, `Scripts & Health`, `VPN Wake on LAN`, or `Settings`.
@@ -47,40 +101,3 @@ Unified WebUI (`Addons -> ccMerlin`) and SSH CLI (`ccmerlin` / `rcc`) dashboard 
 
 ---
 
-## Core Tabs Overview
-* **Wi-Fi & LAN Devices:** Live RSSI, SNR, noise floor, Tx/Rx PHY rates, Tx failure %, wired link speed & session uptime, custom device labels, inline RF airtime/interference diagnostics, Diversion/Skynet/Unbound/Ping tools, and 4-mode blocking (*All Access*, *WAN Only*, *LAN Only*, *Wi-Fi Only*).
-* **Scripts & Health:** Primary + Managed Node/AP CPU & radio temperatures, RAM, `/jffs`, USB speed/health checks (with R/W auto-fix), quick service restarts, cron viewer, and inline script/config editor with auto-backup, restore/delete, and `sh -n` syntax protection.
-* **VPN Wake on LAN:** Supervised `socat` UDP:9 VPN-to-LAN relay, whitelisted PC wake cards, live polling, and wake verification history.
-* **Settings:** Zero-PII Debug Report, Managed Node/AP SSH key manager, Saved Custom Labels, 8 built-in dark theme presets + 18-point live color customizer, Offline & Historical Device Cleanup, and one-click Uninstall.
-
----
-
-## Requirements
-* ASUS router running **Asuswrt-Merlin** (`388.x` or `3006.102+`) with **JFFS custom scripts and configs** enabled (*Administration -> System*).
-* **Entware** (`socat` recommended for VPN Wake-on-LAN relay: `opkg install socat`).
-
----
-
-## Installation
-
-Run in an SSH terminal on your primary router:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/WARPXI/ccMerlin/main/install.sh -o /tmp/install_cc.sh && sh /tmp/install_cc.sh && rm -f /tmp/install_cc.sh
-```
-
-Then refresh your router WebUI and open **Addons -> ccMerlin**.
-
----
-
-## CLI Menu, Updates & Uninstall
-
-Open the SSH CLI menu anytime by running:
-
-```sh
-ccmerlin
-```
-*(or `rcc`, or `/jffs/addons/command-center/command-center.sh`)*
-
-* **Update from GitHub (`v1.0.0` / `v1.1.0` -> `v1.1.1`):** Run `ccmerlin` -> **`u`** (or re-run the install command above; no reboot required).
-* **Uninstall (Zero-Trace):** Run `ccmerlin` -> **`z`**, or click **Settings -> Uninstall ccMerlin** in the WebUI.

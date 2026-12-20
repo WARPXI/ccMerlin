@@ -1,5 +1,6 @@
 #!/bin/sh
-ADDON_DIR="/jffs/addons/command-center"
+VERSION=$(sed -n 's/^VERSION="\([^"]*\)".*/\1/p' "${0%/*}/command-center.sh" 2>/dev/null); [ -z "$VERSION" ] && VERSION="1.2.0"
+ADDON_DIR="$(cd "$(dirname "$0")" && pwd)"
 DEV_DB="${ADDON_DIR}/cc_vpn_wol_devices.db"
 SEEN_DB="${ADDON_DIR}/device_seen.db"
 PURGE_DB="${ADDON_DIR}/purged_macs.db"
@@ -164,7 +165,8 @@ purge_all_offline() {
 }
 
 purge_macs() {
-  LOCKP="/tmp/cc_hist_purge.lock"; pi=0; while ! mkdir "$LOCKP" 2>/dev/null && [ $pi -lt 20 ]; do sleep 1; pi=$((pi+1)); done
+  exec 9>/tmp/cc_hist_purge.fd
+  _w=0; while ! flock -n 9; do [ $_w -ge 15 ] && return 0; sleep 1; _w=$((_w+1)); done
   MLIST=$(echo "$1" | tr 'a-f' 'A-F')
   for PM in $(echo "$MLIST" | tr ',' ' '); do
     [ -z "$PM" ] && continue
@@ -175,7 +177,6 @@ purge_macs() {
   sort -u "$PURGE_DB" -o "$PURGE_DB"
   scrub_asus_macs
   collect_historic
-  rmdir "$LOCKP" 2>/dev/null || true
 }
 
 set_hide_mac() {
