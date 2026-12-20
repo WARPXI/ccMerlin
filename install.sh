@@ -3,7 +3,7 @@
 VERSION="1.2.0"
 ADDON_DIR="/jffs/addons/command-center"
 H="raw.""githubusercontent.com"
-GITHUB_RAW="https://${H}/WARPXI/ccMerlin/${CC_BRANCH:-main}"
+GITHUB_RAW="https://${H}/WARPXI/ccMerlin/${CC_BRANCH:-main}"; CB="?t=$(date +%s)"
 BAR="================================================================================================"
 
 C_CYN='\033[1;36m'
@@ -41,14 +41,14 @@ TOT=$(echo $FILES | wc -w); CUR=0
 for f in command-center.sh cc-lib.sh cc-notify.sh cc-portal.sh cc-portal-render.sh cc-portal-render-sub.sh cc-portal-ui.js command-center.asp cc-health.sh cc-vpn_wol.sh cc-historic_devices.sh node-manager.sh save_tag.sh run_node_cmd.sh cc-timesched.sh cc-ntp.sh cc-admin_lock.sh cc-modules.js cc-tab_mods.sh cc-ipv6_dns.sh cc-email.sh cc-cli_mods.sh cc-stability.sh cc-ui_plugins.js; do
     CUR=$((CUR+1))
     printf "\r  [%2d/%2d] Downloading %-28s" "$CUR" "$TOT" "$f"
-    if ! curl -fsSL --retry 2 "${GITHUB_RAW}/${f}" -o "${ADDON_DIR}/${f}" || [ ! -s "${ADDON_DIR}/${f}" ]; then
+    if ! curl -fsSL --retry 2 "${GITHUB_RAW}/${f}${CB}" -o "${ADDON_DIR}/${f}" || [ ! -s "${ADDON_DIR}/${f}" ]; then
         printf " ${C_RED}✖\n  [ERR] Failed to download %s${C_RST}\n" "$f"; exit 1
     fi
     printf " ${C_GRN}✔${C_RST}"
 done; echo ""
 
 printf "  [ 10%%] Verifying SHA-256 checksums...\r"
-if ! curl -fsSL --retry 2 "${GITHUB_RAW}/SHA256SUMS" -o "${ADDON_DIR}/SHA256SUMS" || [ ! -s "${ADDON_DIR}/SHA256SUMS" ]; then
+if ! curl -fsSL --retry 2 "${GITHUB_RAW}/SHA256SUMS${CB}" -o "${ADDON_DIR}/SHA256SUMS" || [ ! -s "${ADDON_DIR}/SHA256SUMS" ]; then
     printf "\n  ${C_RED}[ERR] Failed to download SHA256SUMS. Aborting.${C_RST}\n"; rm -rf "$ADDON_DIR"; exit 1
 fi
 while read -r _exp _fn; do
