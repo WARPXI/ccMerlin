@@ -59,7 +59,7 @@ while read -r _exp _fn; do
     fi
 done < "${ADDON_DIR}/SHA256SUMS"
 printf "  [ 15%%] Verifying script syntax...   \r"
-B64_OK=0; for _u in base64 openssl jq; do command -v "$_u" >/dev/null 2>&1 && B64_OK=1; done
+B64_OK=0; for _u in base64 openssl jq; do which "$_u" >/dev/null 2>&1 && B64_OK=1; done
 [ "$B64_OK" = "1" ] || printf "\n  ${C_YEL}[WARN] Neither base64, openssl, nor jq found; script cache encoding may fail.${C_RST}\n"
 chmod 755 "${ADDON_DIR}/"*.sh
 chmod 644 "${ADDON_DIR}/"*.js "${ADDON_DIR}/"*.asp
