@@ -1126,7 +1126,11 @@ case "$1" in
         done; echo ""
         if [ "$OK" -eq 1 ]; then
             if curl -fsSL "${GITHUB_RAW}/SHA256SUMS" -o "${TMP_U}/SHA256SUMS" 2>/dev/null && [ -s "${TMP_U}/SHA256SUMS" ]; then
-                (cd "$TMP_U" && sha256sum -c SHA256SUMS >/dev/null 2>&1) || OK=0
+                while read -r _exp _fn; do
+                    [ -z "$_exp" ] || [ -z "$_fn" ] && continue
+                    _got=$(sha256sum "${TMP_U}/${_fn}" 2>/dev/null | awk '{print $1}')
+                    [ "$_got" = "$_exp" ] || { OK=0; break; }
+                done < "${TMP_U}/SHA256SUMS"
             else
                 OK=0
             fi

@@ -48,10 +48,16 @@ for f in command-center.sh cc-lib.sh cc-notify.sh cc-portal.sh cc-portal-render.
 done; echo ""
 
 printf "  [ 10%%] Verifying SHA-256 checksums...\r"
-if ! curl -fsSL --retry 2 "${GITHUB_RAW}/SHA256SUMS" -o "${ADDON_DIR}/SHA256SUMS" || [ ! -s "${ADDON_DIR}/SHA256SUMS" ] || ! (cd "$ADDON_DIR" && sha256sum -c SHA256SUMS >/dev/null 2>&1); then
-    printf "\n  ${C_RED}[ERR] SHA-256 checksum verification failed. Aborting.${C_RST}\n"; rm -rf "$ADDON_DIR"; exit 1
+if ! curl -fsSL --retry 2 "${GITHUB_RAW}/SHA256SUMS" -o "${ADDON_DIR}/SHA256SUMS" || [ ! -s "${ADDON_DIR}/SHA256SUMS" ]; then
+    printf "\n  ${C_RED}[ERR] Failed to download SHA256SUMS. Aborting.${C_RST}\n"; rm -rf "$ADDON_DIR"; exit 1
 fi
-rm -f "${ADDON_DIR}/SHA256SUMS"
+while read -r _exp _fn; do
+    [ -z "$_exp" ] || [ -z "$_fn" ] && continue
+    _got=$(sha256sum "${ADDON_DIR}/${_fn}" 2>/dev/null | awk '{print $1}')
+    if [ "$_got" != "$_exp" ]; then
+        printf "\n  ${C_RED}[ERR] SHA-256 checksum mismatch on %s. Aborting.${C_RST}\n" "$_fn"; rm -rf "$ADDON_DIR"; exit 1
+    fi
+done < "${ADDON_DIR}/SHA256SUMS"
 printf "  [ 15%%] Verifying script syntax...   \r"
 B64_OK=0; for _u in base64 openssl jq; do command -v "$_u" >/dev/null 2>&1 && B64_OK=1; done
 [ "$B64_OK" = "1" ] || printf "\n  ${C_YEL}[WARN] Neither base64, openssl, nor jq found; script cache encoding may fail.${C_RST}\n"
