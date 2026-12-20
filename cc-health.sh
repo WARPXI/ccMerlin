@@ -572,7 +572,7 @@ save_script() {
         cp -p "$SPATH" "${BACKUP_DIR}/${BNAME}.${TS}.bak"
         cat "$TMP_NEW" > "$SPATH"
     fi
-    NEW_B64=$(base64 "$TMP_NEW" 2>/dev/null | tr -d '\r\n ')
+    NEW_B64=$(cc_b64_encode "$TMP_NEW")
     rm -f "$TMP_NEW"
     if [ -f /www/user/cc_scripts_cache.json ] && [ -n "$NEW_B64" ]; then
         ESC_K=$(printf '%s:%s' "$NODE" "$SPATH" | sed 's/[\/&]/\\&/g')
