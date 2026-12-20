@@ -126,16 +126,16 @@ notify_wol_event() {
     ALR_TH="${DEV_WOL_ALREADY_ON_SEC:-5}"; EL_N=$(printf '%s' "$PEL" | tr -cd '0-9')
     if [ "${ALR_TH:-0}" -gt 0 ] && [ -n "$EL_N" ] && [ "$EL_N" -le "$ALR_TH" ]; then
       TIT="[${RTR:-ccMerlin}] ℹ️ ${PNAME} Responded Immediately (${PEL} — Likely Already On)"
-      MSG=$(printf '%s responded in %s (<= %ss threshold) — computer was likely already powered on!\n• Device: %s (%s / %s)\n• '${TM_LBL}': %s\n• Online Confirmed: %s (%s)\n• Sent From: %s\n• Method: %s' "$PNAME" "$PEL" "$ALR_TH" "$PNAME" "${PIP:-LAN}" "$PMAC" "${PSENT:-$NOW_P}" "$NOW_P" "$PEL" "$SF_TXT" "$PMETH")
+      MSG=$(printf '%s responded in %s (<= %ss threshold) — computer was likely already powered on!\n• Device: %s (%s / %s)\n• %s: %s\n• Online Confirmed: %s (%s)\n• Sent From: %s\n• Method: %s' "$PNAME" "$PEL" "$ALR_TH" "$PNAME" "${PIP:-LAN}" "$PMAC" "$TM_LBL" "${PSENT:-$NOW_P}" "$NOW_P" "$PEL" "$SF_TXT" "$PMETH")
     else
       TIT="[${RTR:-ccMerlin}] ✅ ${PNAME} Woke Successfully (${PEL})"
-      MSG=$(printf '%s came online after Wake-on-LAN!\n• Device: %s (%s / %s)\n• '${TM_LBL}': %s\n• Wake Detected: %s (%s)\n• Sent From: %s\n• Method: %s' "$PNAME" "$PNAME" "${PIP:-LAN}" "$PMAC" "${PSENT:-$NOW_P}" "$NOW_P" "$PEL" "$SF_TXT" "$PMETH")
+      MSG=$(printf '%s came online after Wake-on-LAN!\n• Device: %s (%s / %s)\n• %s: %s\n• Wake Detected: %s (%s)\n• Sent From: %s\n• Method: %s' "$PNAME" "$PNAME" "${PIP:-LAN}" "$PMAC" "$TM_LBL" "${PSENT:-$NOW_P}" "$NOW_P" "$PEL" "$SF_TXT" "$PMETH")
     fi
     "$ADDON_DIR/cc-notify.sh" event "$KIND" "$PMAC" "$TGTS" "$TIT" "$MSG" "0"
   else
     TIT="[${RTR:-ccMerlin}] ❌ ${PNAME} Failed to Wake"
-    MSG=$(printf '%s did NOT come online (%s).\n• Reason: %s\n• Device: %s (%s / %s)\n• '${TM_LBL}': %s\n• Checked Until: %s\n• Sent From: %s\n• Method: %s' \
-      "$PNAME" "$PEL" "${PWHY:-Host did not respond to ping or ARP within timeout.}" "$PNAME" "${PIP:-Unassigned}" "$PMAC" "${PSENT:-$NOW_P}" "$NOW_P" "$SF_TXT" "$PMETH")
+    MSG=$(printf '%s did NOT come online (%s).\n• Reason: %s\n• Device: %s (%s / %s)\n• %s: %s\n• Checked Until: %s\n• Sent From: %s\n• Method: %s' \
+      "$PNAME" "$PEL" "${PWHY:-Host did not respond to ping or ARP within timeout.}" "$PNAME" "${PIP:-Unassigned}" "$PMAC" "$TM_LBL" "${PSENT:-$NOW_P}" "$NOW_P" "$SF_TXT" "$PMETH")
     "$ADDON_DIR/cc-notify.sh" event "$KIND" "$PMAC" "$TGTS" "$TIT" "$MSG" "1"
   fi
 }
@@ -392,7 +392,7 @@ wake_local() {
   if ! ether-wake -i br0 "$TMAC" >/dev/null 2>&1; then
     append_hist "$TNAME" "$TMAC" "${TIP:--}" "$WSRC_LBL" "$WWHO_LBL" "FAILED" "ether-wake Failed"
     set_last_wake "$TMAC" "Packet Send Failed ($SENT_TS) (FAILED)"
-    notify_wol_event "wol" "$MAC" "$TNAME" "${TIP:-Unassigned}" "$WSRC_LBL" "$WWHO_LBL" "$WMETH_LBL" "FAILED" "Send Error" "$SENT_TS" "Router ether-wake failed to transmit magic packet on br0."
+    notify_wol_event "wol" "$TMAC" "$TNAME" "${TIP:-Unassigned}" "$WSRC_LBL" "$WWHO_LBL" "$WMETH_LBL" "FAILED" "Send Error" "$SENT_TS" "Router ether-wake failed to transmit magic packet on br0."
     collect_wol >/dev/null 2>&1; return 1
   fi
   logger -p kern.crit -t VPN_WOL "VPN_WOL: WebUI Wake-on-LAN triggered for $TNAME ($TMAC)..."
@@ -414,16 +414,16 @@ wake_local() {
           DISP_EL="${ELAPSED}s"; [ "${DEV_WOL_ALREADY_ON_SEC:-5}" -gt 0 ] && [ "$ELAPSED" -le "${DEV_WOL_ALREADY_ON_SEC:-5}" ] && DISP_EL="${ELAPSED}s (Likely Already On)"
       append_hist "$TNAME" "$TMAC" "$TIP" "$WSRC_LBL" "$WWHO_LBL" "SUCCESS" "$DISP_EL"
       set_last_wake "$TMAC" "Woke $(date '+%b %d, %Y %I:%M:%S %p') (${DISP_EL:-${ELAPSED}s}) (SUCCESS)"
-      notify_wol_event "wol" "$MAC" "$TNAME" "$TIP" "$WSRC_LBL" "$WWHO_LBL" "$WMETH_LBL" "SUCCESS" "~${ELAPSED}s" "$SENT_TS" ""
+      notify_wol_event "wol" "$TMAC" "$TNAME" "$TIP" "$WSRC_LBL" "$WWHO_LBL" "$WMETH_LBL" "SUCCESS" "~${ELAPSED}s" "$SENT_TS" ""
     elif [ "$ONLINE" -eq 2 ]; then
       logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - WebUI wake sent for $TNAME ($TMAC), no IP registered after ${DEV_WOL_WAIT_SEC:-45}s."
       append_hist "$TNAME" "$TMAC" "Unassigned" "$WSRC_LBL" "$WWHO_LBL" "FAILED" "No IP / No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
-      notify_wol_event "wol" "$MAC" "$TNAME" "Unassigned" "$WSRC_LBL" "$WWHO_LBL" "$WMETH_LBL" "FAILED" "No IP (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was sent, but no IPv4 DHCP lease or static reservation exists for this MAC to verify boot."
+      notify_wol_event "wol" "$TMAC" "$TNAME" "Unassigned" "$WSRC_LBL" "$WWHO_LBL" "$WMETH_LBL" "FAILED" "No IP (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was sent, but no IPv4 DHCP lease or static reservation exists for this MAC to verify boot."
       set_last_wake "$TMAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
     else
       logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - WebUI wake sent for $TNAME ($TIP / $TMAC), did not respond after ${DEV_WOL_WAIT_SEC:-45}s."
       append_hist "$TNAME" "$TMAC" "$TIP" "$WSRC_LBL" "$WWHO_LBL" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
-      notify_wol_event "wol" "$MAC" "$TNAME" "$TIP" "$WSRC_LBL" "$WWHO_LBL" "$WMETH_LBL" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was broadcast on br0, but host never answered ping or Layer-2 ARP (check PC power/PSU, BIOS Wake-on-PCIe/ErP, or Windows NIC Wake-on-Magic-Packet)."
+      notify_wol_event "wol" "$TMAC" "$TNAME" "$TIP" "$WSRC_LBL" "$WWHO_LBL" "$WMETH_LBL" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was broadcast on br0, but host never answered ping or Layer-2 ARP (check PC power/PSU, BIOS Wake-on-PCIe/ErP, or Windows NIC Wake-on-Magic-Packet)."
       set_last_wake "$TMAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
     fi
     ${ADDON_DIR}/cc-vpn_wol.sh refresh >/dev/null 2>&1
