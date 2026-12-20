@@ -26,7 +26,7 @@ Unified WebUI (Addons -> ccMerlin) and SSH CLI (ccmerlin / rcc) dashboard for **
 Run in an SSH terminal on your primary router:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/WARPXI/ccMerlin/${CC_BRANCH:-main}/install.sh -o /tmp/install_cc.sh && sh /tmp/install_cc.sh && rm -f /tmp/install_cc.sh
+curl -fsSL https://raw.githubusercontent.com/WARPXI/ccMerlin/main/install.sh -o /tmp/install_cc.sh && sh /tmp/install_cc.sh && rm -f /tmp/install_cc.sh
 ```
 
 Then refresh your router WebUI and open **Addons -> ccMerlin**.
