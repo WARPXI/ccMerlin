@@ -8,6 +8,10 @@ Unified WebUI (Addons -> ccMerlin) and SSH CLI (ccmerlin / rcc) dashboard for **
 
 ---
 
+## Addon Isolation & Third-Party Compatibility
+* **Isolated Namespace & Clean Hooks:** `ccMerlin` resides entirely in `/jffs/addons/command-center`, wraps its lines in `/jffs/scripts/*` with `# [ccMerlin]` markers, and never overwrites, disables, or interferes with other installed addons.
+* **Read-Only Status & Opt-In Integrations:** The Health dashboard only inspects version and process status for existing addons (`Diversion`, `Skynet`, `Unbound`, `spdMerlin`, `connmon`, `vnStat`, `BACKUPMON`, `uiScribe`). Integrations such as `amtm` Mail digests, one-time Pushover key import, and IPv6 DNS Sync (`dnsmasq.postconf` / `unbound.conf`) remain completely disabled unless explicitly enabled by the user.
+
 ## Requirements
 * ASUS router running **Asuswrt-Merlin** (388.x or 3006.102+) with **JFFS custom scripts and configs** enabled (*Administration -> System*).
 * **Entware** (socat recommended for VPN Wake-on-LAN, NTP Relay & User Portal: opkg install socat).
