@@ -100,7 +100,9 @@ notify_wol_event() {
   TGTS=$(awk -F'|' -v m="$PMAC" -v c="$COL" 'toupper($1)==m{print $c;exit}' "$DEV_DB" 2>/dev/null)
   HAS_PMAC=0
   [ -f "$ADDON_DIR/cc_pushover_profiles.db" ] && grep -qi "$PMAC" "$ADDON_DIR/cc_pushover_profiles.db" && HAS_PMAC=1
-  if [ "$HAS_PMAC" = "0" ]; then
+  if [ "$KIND" = "wol" ]; then
+    [ -z "$TGTS" ] || [ "$TGTS" = "0" ] || [ "$TGTS" = "off" ] && TGTS="admin"
+  elif [ "$HAS_PMAC" = 0 ]; then
     [ -z "$TGTS" ] || [ "$TGTS" = "0" ] || [ "$TGTS" = "off" ] && return 0
   fi
   RTR=$(nvram get odmpid 2>/dev/null); [ -z "$RTR" ] && RTR=$(nvram get productid 2>/dev/null)
@@ -282,17 +284,17 @@ handle_packet() {
           DISP_EL="${ELAPSED}s"; [ "${DEV_WOL_ALREADY_ON_SEC:-5}" -gt 0 ] && [ "$ELAPSED" -le "${DEV_WOL_ALREADY_ON_SEC:-5}" ] && DISP_EL="${ELAPSED}s (Likely Already On)"
             append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "SUCCESS" "$DISP_EL"
             set_last_wake "$MAC" "Woke $(date '+%b %d, %Y %I:%M:%S %p') (${DISP_EL:-${ELAPSED}s}) (SUCCESS)"
-            notify_wol_event "wol" "$MAC" "$TNAME" "$TIP" "$VPN_SRC" "$PEER_IP" "Direct LAN (Broadcast)" "SUCCESS" "~${ELAPSED}s" "$SENT_TS" ""
+            notify_wol_event "wol" "$TMAC" "$TNAME" "$TIP" "$VPN_SRC" "$PEER_IP" "Direct LAN (Broadcast)" "SUCCESS" "~${ELAPSED}s" "$SENT_TS" ""
           elif [ "$ONLINE" -eq 2 ]; then
             logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Direct broadcast via $VPN_SRC ($PEER_IP) for $TNAME ($MAC), no IP after ${DEV_WOL_WAIT_SEC:-45}s."
             append_hist "$TNAME" "$MAC" "Unassigned" "$VPN_SRC" "$PEER_IP" "FAILED" "No IP / No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
             set_last_wake "$MAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
-            notify_wol_event "wol" "$MAC" "$TNAME" "Unassigned" "$VPN_SRC" "$PEER_IP" "Direct LAN (Broadcast)" "FAILED" "No IP (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was sent, but no IPv4 DHCP lease or static reservation exists for this MAC to verify boot."
+            notify_wol_event "wol" "$TMAC" "$TNAME" "Unassigned" "$VPN_SRC" "$PEER_IP" "Direct LAN (Broadcast)" "FAILED" "No IP (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was sent, but no IPv4 DHCP lease or static reservation exists for this MAC to verify boot."
           else
             logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Direct broadcast via $VPN_SRC ($PEER_IP) for $TNAME ($MAC), $TIP did not respond after ${DEV_WOL_WAIT_SEC:-45}s."
             append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
             set_last_wake "$MAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
-            notify_wol_event "wol" "$MAC" "$TNAME" "$TIP" "$VPN_SRC" "$PEER_IP" "Direct LAN (Broadcast)" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was broadcast on br0, but host never answered ping or Layer-2 ARP (check PC power/PSU, BIOS Wake-on-PCIe/ErP, or Windows NIC Wake-on-Magic-Packet)."
+            notify_wol_event "wol" "$TMAC" "$TNAME" "$TIP" "$VPN_SRC" "$PEER_IP" "Direct LAN (Broadcast)" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was broadcast on br0, but host never answered ping or Layer-2 ARP (check PC power/PSU, BIOS Wake-on-PCIe/ErP, or Windows NIC Wake-on-Magic-Packet)."
           fi
           ${ADDON_DIR}/cc-vpn_wol.sh refresh >/dev/null 2>&1
         ) &
@@ -325,7 +327,7 @@ handle_packet() {
         logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - socat broadcast transmit error to ${BCAST}:9 for $TNAME ($MAC)."
         append_hist "$TNAME" "$MAC" "${TIP:--}" "$VPN_SRC" "$PEER_IP" "FAILED" "Packet Send Failed"
         set_last_wake "$MAC" "Packet Send Failed ($SENT_TS) (FAILED)"
-        notify_wol_event "wol" "$MAC" "$TNAME" "${TIP:-Unassigned}" "$VPN_SRC" "$PEER_IP" "socat Relay (${PKT_MODE})" "FAILED" "Send Error" "$SENT_TS" "Router socat failed to transmit UDP broadcast magic packet to ${BCAST}:9 (check br0 interface)."
+        notify_wol_event "wol" "$TMAC" "$TNAME" "${TIP:-Unassigned}" "$VPN_SRC" "$PEER_IP" "socat Relay (${PKT_MODE})" "FAILED" "Send Error" "$SENT_TS" "Router socat failed to transmit UDP broadcast magic packet to ${BCAST}:9 (check br0 interface)."
         collect_wol >/dev/null 2>&1; exit 1
       fi
       mark_wol_attempt "$MAC"
@@ -346,19 +348,19 @@ handle_packet() {
           DISP_EL="${ELAPSED}s"; [ "${DEV_WOL_ALREADY_ON_SEC:-5}" -gt 0 ] && [ "$ELAPSED" -le "${DEV_WOL_ALREADY_ON_SEC:-5}" ] && DISP_EL="${ELAPSED}s (Likely Already On)"
           append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "SUCCESS" "$DISP_EL"
           M_S="socat Relay (${PKT_MODE})"; [ "$PKT_MODE" = "Direct LAN Broadcast" ] && M_S="Direct LAN (Broadcast)"
-          notify_wol_event "wol" "$MAC" "$TNAME" "$TIP" "$VPN_SRC" "$PEER_IP" "$M_S" "SUCCESS" "~${ELAPSED}s" "$SENT_TS" ""
+          notify_wol_event "wol" "$TMAC" "$TNAME" "$TIP" "$VPN_SRC" "$PEER_IP" "$M_S" "SUCCESS" "~${ELAPSED}s" "$SENT_TS" ""
           set_last_wake "$MAC" "Woke $(date '+%b %d, %Y %I:%M:%S %p') (${DISP_EL:-${ELAPSED}s}) (SUCCESS)"
         elif [ "$ONLINE" -eq 2 ]; then
           logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Magic packet sent via $VPN_SRC ($PEER_IP) for $TNAME ($MAC), no IP registered after ${DEV_WOL_WAIT_SEC:-45}s."
           append_hist "$TNAME" "$MAC" "Unassigned" "$VPN_SRC" "$PEER_IP" "FAILED" "No IP / No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
           M_S="socat Relay (${PKT_MODE})"; [ "$PKT_MODE" = "Direct LAN Broadcast" ] && M_S="Direct LAN (Broadcast)"
-          notify_wol_event "wol" "$MAC" "$TNAME" "Unassigned" "$VPN_SRC" "$PEER_IP" "$M_S" "FAILED" "No IP (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was sent, but no IPv4 DHCP lease or static reservation exists for this MAC to verify boot."
+          notify_wol_event "wol" "$TMAC" "$TNAME" "Unassigned" "$VPN_SRC" "$PEER_IP" "$M_S" "FAILED" "No IP (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was sent, but no IPv4 DHCP lease or static reservation exists for this MAC to verify boot."
           set_last_wake "$MAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
         else
           logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Magic packet sent via $VPN_SRC ($PEER_IP) for $TNAME ($MAC), but $TIP did not respond after ${DEV_WOL_WAIT_SEC:-45}s."
           append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
           M_S="socat Relay (${PKT_MODE})"; [ "$PKT_MODE" = "Direct LAN Broadcast" ] && M_S="Direct LAN (Broadcast)"
-          notify_wol_event "wol" "$MAC" "$TNAME" "$TIP" "$VPN_SRC" "$PEER_IP" "$M_S" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was broadcast on br0, but host never answered ping or Layer-2 ARP (check PC power/PSU, BIOS Wake-on-PCIe/ErP, or Windows NIC Wake-on-Magic-Packet)."
+          notify_wol_event "wol" "$TMAC" "$TNAME" "$TIP" "$VPN_SRC" "$PEER_IP" "$M_S" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was broadcast on br0, but host never answered ping or Layer-2 ARP (check PC power/PSU, BIOS Wake-on-PCIe/ErP, or Windows NIC Wake-on-Magic-Packet)."
           set_last_wake "$MAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
         fi
         ${ADDON_DIR}/cc-vpn_wol.sh refresh >/dev/null 2>&1

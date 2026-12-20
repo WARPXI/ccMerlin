@@ -1135,7 +1135,7 @@ case "$1" in
         if [ "$OK" -eq 1 ]; then
             if cp -f "${TMP_U}/"* "$ADDON_DIR/"; then
                 chmod +x "$ADDON_DIR/"*.sh
-                if [ -d /opt/bin ]; then ln -sf "$ADDON_DIR/command-center.sh" /opt/bin/rcc; ln -sf "$ADDON_DIR/command-center.sh" /opt/bin/ccmerlin; [ -L /opt/bin/cc ] && readlink /opt/bin/cc 2>/dev/null | grep -q "command-center.sh" && rm -f /opt/bin/cc; fi
+                if [ -d /opt/bin ]; then ln -sf "$ADDON_DIR/command-center.sh" /opt/bin/rcc; ln -sf "$ADDON_DIR/command-center.sh" /opt/bin/ccmerlin; [ -L /opt/bin/cc ] && readlink /opt/bin/cc 2>/dev/null | grep -q "command-center.sh" && rm -f /opt/bin/cc; fi; touch /jffs/configs/profile.add; sed -i "/command-center\.sh/d" /jffs/configs/profile.add; printf "alias ccmerlin=x27/jffs/addons/command-center/command-center.shx27\nalias rcc=x27/jffs/addons/command-center/command-center.shx27\n" >> /jffs/configs/profile.add
                 mount_webui
                 rm -rf "$TMP_U" "$TMP_BAK"
                 echo "✔ ccMerlin ${VERSION} amtmupdate complete"
@@ -1163,7 +1163,7 @@ case "$1" in
             [ -n "$_gm" ] && { while iptables -D PControls -m mac --mac-source "$_gm" -j ACCEPT 2>/dev/null; do :; done; while ip6tables -D PControls -m mac --mac-source "$_gm" -j ACCEPT 2>/dev/null; do :; done; }
           done < "$ADDON_DIR/cc_timesched_grants.db"
         fi
-        rm -f "/www/user/$WEBUI_PAGE" "/www/user/${WEBUI_PAGE%.asp}.title" /www/user/command_center_* /www/user/cc_* /tmp/cc_* /opt/bin/rcc /opt/bin/ccmerlin /opt/bin/rccmerlin
+        sed -i "/command-center\.sh/d" /jffs/configs/profile.add 2>/dev/null; rm -f "/www/user/$WEBUI_PAGE" "/www/user/${WEBUI_PAGE%.asp}.title" /www/user/command_center_* /www/user/cc_* /tmp/cc_* /opt/bin/rcc /opt/bin/ccmerlin /opt/bin/rccmerlin
         if [ -f /tmp/menuTree.js ]; then umount /www/require/modules/menuTree.js 2>/dev/null; sed -i '/tabName: *"ccMerlin/d' /tmp/menuTree.js; mount -o bind /tmp/menuTree.js /www/require/modules/menuTree.js 2>/dev/null; fi
         printf "  [ 35%%] Unmounting WebUI & removing cron jobs...  \r"
         for CJ in ccMerlin ccMerlin_telemetry ccMerlin_health ccMerlin_timesched ccMerlin_ntp ccMerlin_email ccMerlin_alertchk; do cru d "$CJ" 2>/dev/null; done

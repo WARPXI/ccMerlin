@@ -653,7 +653,7 @@
     if (pin && Date.now() < pin.until) curVal = (kind === 'mon') ? pin.mon : pin.wol;
     if (!window._modPoOn) return '';
     var v = (curVal || '0'), lbl = (kind === 'mon') ? 'Power-On Monitor:' : 'WoL:';
-    var opts = '<option value="0"' + ((v==='0'||v==='off'||!v)?' selected':'') + '>Off</option>';
+    var opts = '<option value="0"' + ((v==='0'||v==='off'||!v)?' selected':'') + '>Off</option><option value="admin"' + (v==='admin'?' selected':'') + '>All Admin</option>';
     (window._ccPoProfiles || new Array()).forEach(function(p) {
       opts += '<option value="' + p.id + '"' + (v===p.id?' selected':'') + '>' + escHtml(p.name) + '</option>';
     });
@@ -2817,7 +2817,7 @@ window.renderWolHistRow = function(h) {
     var profs = window._ccPoProfiles || [];
     if (!profs.length) return '';
     var v = curVal || 'admin';
-    var opts = '<option value="0"' + ((v==='0'||v==='off')?' selected':'') + '>Off</option>';
+    var opts = '<option value="0"' + ((v==='0'||v==='off')?' selected':'') + '>Off</option><option value="admin"' + (v==='admin'?' selected':'') + '>All Admin</option>';
     opts += '<option value="admin"' + (v==='admin'?' selected':'') + '>Admin</option>';
     profs.slice(1).forEach(function(p) {
       opts += '<option value="' + p.id + '"' + (v===p.id?' selected':'') + '>' + escHtml(p.name) + '</option>';
@@ -2873,7 +2873,7 @@ window.renderWolHistRow = function(h) {
     var profs = window._ccPoProfiles || [];
     if (!profs.length) return '';
     var v = curVal || 'admin';
-    var opts = '<option value="0"' + ((v==='0'||v==='off')?' selected':'') + '>Off</option>';
+    var opts = '<option value="0"' + ((v==='0'||v==='off')?' selected':'') + '>Off</option><option value="admin"' + (v==='admin'?' selected':'') + '>All Admin</option>';
     opts += '<option value="admin"' + (v==='admin'?' selected':'') + '>Admin</option>';
     profs.slice(1).forEach(function(p) { opts += '<option value="' + p.id + '"' + (v===p.id?' selected':'') + '>' + escHtml(p.name) + '</option>'; });
     if (profs.length > 1) opts += '<option value="all"' + ((v==='all'||v==='ALL')?' selected':'') + '>All Profiles</option>';

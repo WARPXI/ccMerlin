@@ -67,6 +67,9 @@ if [ -d /opt/bin ]; then
     ln -sf "${ADDON_DIR}/command-center.sh" /opt/bin/ccmerlin
     ln -sf "${ADDON_DIR}/command-center.sh" /opt/bin/rcc
 fi
+touch /jffs/configs/profile.add
+sed -i '/command-center\.sh/d' /jffs/configs/profile.add
+printf "alias ccmerlin='/jffs/addons/command-center/command-center.sh'\nalias rcc='/jffs/addons/command-center/command-center.sh'\n" >> /jffs/configs/profile.add
 
 [ -f "${ADDON_DIR}/cc.conf" ] || printf 'ADMIN_LOCK_ENABLED="0"\nMOD_NTP="0"\nMOD_IPV6_DNS="0"\nMOD_WOL_TAB="0"\nMOD_SCHED_TAB="0"\nMOD_SCRIPTS_TAB="0"\nMOD_EMAIL_TAB="0"\nTS_ENABLED="0"\nTS_LINK_INJECT="0"\n' > "${ADDON_DIR}/cc.conf"
 
