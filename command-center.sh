@@ -1154,7 +1154,7 @@ case "$1" in
         resolve_webui_page
         umount /www/ParentalControl.asp /www/Main_WOL_Content.asp 2>/dev/null
         rm -f /tmp/cc_ParentalControl.asp /tmp/cc_Main_WOL_Content.asp /tmp/cc_timesched_state.db /tmp/cc_ts_state_new.* /tmp/cc_logcut_* /tmp/cc_*.fd /tmp/cc_cfg_* 2>/dev/null
-        rm -rf /tmp/cc_vpn_wol_debounce.d /tmp/cc_portal_sess /tmp/cc_portal_fail /tmp/cc_ts_req_cd /tmp/cc_ts_byp_cd /tmp/cc_email_cd /tmp/cc_pre_* /tmp/cc_portal.pid 2>/dev/null
+        rm -rf /tmp/cc_vpn_wol_debounce.d /tmp/cc_portal_sess /tmp/cc_portal_fail /tmp/cc_ts_req_cd /tmp/cc_ts_byp_cd /tmp/cc_email_cd /tmp/cc_wol_p_* /tmp/cc_pre_* /tmp/cc_portal.pid 2>/dev/null
         rmdir /tmp/cc_timesched.lock /tmp/cc_wol_start.lock /tmp/cc_save_tag.lock /tmp/cc_hist_purge.lock 2>/dev/null
         [ -L /opt/bin/cc ] && readlink /opt/bin/cc 2>/dev/null | grep -q "command-center.sh" && rm -f /opt/bin/cc
         kill $(ps w | awk '/[c]c_wol_loop|cc-vpn_wol|cc-timesched|cc-ntp|cc-portal|socat.*RECVFROM:9|socat.*:123,|socat.*:8099,/ {print $1}') 2>/dev/null
@@ -1166,9 +1166,9 @@ case "$1" in
         sed -i "/command-center\.sh/d" /jffs/configs/profile.add 2>/dev/null; rm -f "/www/user/$WEBUI_PAGE" "/www/user/${WEBUI_PAGE%.asp}.title" /www/user/command_center_* /www/user/cc_* /tmp/cc_* /opt/bin/rcc /opt/bin/ccmerlin /opt/bin/rccmerlin
         if [ -f /tmp/menuTree.js ]; then umount /www/require/modules/menuTree.js 2>/dev/null; sed -i '/tabName: *"ccMerlin/d' /tmp/menuTree.js; mount -o bind /tmp/menuTree.js /www/require/modules/menuTree.js 2>/dev/null; fi
         printf "  [ 35%%] Unmounting WebUI & removing cron jobs...  \r"
-        for CJ in ccMerlin ccMerlin_telemetry ccMerlin_health ccMerlin_timesched ccMerlin_ntp ccMerlin_email ccMerlin_alertchk; do cru d "$CJ" 2>/dev/null; done
+        for CJ in ccMerlin ccMerlin_telemetry ccMerlin_health ccMerlin_timesched ccMerlin_ntp ccMerlin_email ccMerlin_alertchk ccMerlin_wol; do cru d "$CJ" 2>/dev/null; done
         printf "  [ 55%%] Cleaning Asuswrt-Merlin event hooks...   \r"
-        for HK in /jffs/scripts/service-event /jffs/scripts/service-event-end /jffs/scripts/services-start /jffs/scripts/firewall-start /jffs/scripts/dnsmasq.postconf; do
+        for HK in /jffs/scripts/service-event /jffs/scripts/service-event-end /jffs/scripts/services-start /jffs/scripts/firewall-start /jffs/scripts/dnsmasq.postconf /jffs/scripts/unbound.postconf; do
             [ -f "$HK" ] && awk '/^# \[ccMerlin\] /||/^case "\$2" in # ccMerlin/{s=1;next} s&&(/\[\/ccMerlin\]/||/# ccMerlin - End/){s=0;next} s{next} /^# \[ccMerlin\] /{h=$0;if(getline n>0){if(n~/\/jffs\/addons\/command-center/)next;print h;print n;next}} /\/jffs\/addons\/command-center/{next} {print}' "$HK" > /tmp/cc_hk_cln && cat /tmp/cc_hk_cln > "$HK"
         done; rm -f /tmp/cc_hk_cln /jffs/scripts/*.bak.cc
         if [ -f /jffs/scripts/service-event ]; then awk '/^case "\$2" in[[:space:]]*$/{buf=$0; getline; if($0 ~ /^esac[[:space:]]*$/) next; print buf; print $0; next} {print}' /jffs/scripts/service-event > /tmp/cc_se_cln.$$ && [ -s /tmp/cc_se_cln.$$ ] && cat /tmp/cc_se_cln.$$ > /jffs/scripts/service-event; rm -f /tmp/cc_se_cln.$$; fi
@@ -1254,7 +1254,7 @@ REM_UNINST
         cc_n1_*) printf "%s" "${EV#cc_n1_}" >> /tmp/cc_node_hex ;;
         cc_n2_*) /jffs/addons/command-center/run_node_cmd.sh ;;
         cc_d_dev*|cc_d_clear*) ("$0" "${EV#cc_d_}" >/dev/null 2>&1 &) ;;
-        cc_d_emcheck) (rm -f /tmp/cc_email_cd/.last_chk; /jffs/addons/command-center/cc-email.sh check >/dev/null 2>&1 &) ;;
+        cc_d_emcheck) (rm -f /tmp/cc_email_cd /tmp/cc_wol_p_*/.last_chk; /jffs/addons/command-center/cc-email.sh check >/dev/null 2>&1 &) ;;
         cc_d_v6sync) (/jffs/addons/command-center/cc-ipv6_dns.sh >/dev/null 2>&1 &) ;;
 cc_d_ctag_*) H="${EV#cc_d_ctag_}"; T=$(echo "$H"|sed 's/../\x&/g'|xargs -0 printf "%b" 2>/dev/null|tr -cd 'A-Za-z0-9 &/_-'); touch "$CUSTOM_TAG_DB"; [ -n "$T" ] && ! grep -Fxq "$T" "$CUSTOM_TAG_DB" && echo "$T" >> "$CUSTOM_TAG_DB"; collect_all ;;
 cc_d_deltag_*) H="${EV#cc_d_deltag_}"; T=$(echo "$H"|sed 's/../\x&/g'|xargs -0 printf "%b" 2>/dev/null|tr -cd 'A-Za-z0-9 &/_-'); touch "$CUSTOM_TAG_DB"; grep -Fxv "$T" "$CUSTOM_TAG_DB" > "${CUSTOM_TAG_DB}.tmp" || true && mv -f "${CUSTOM_TAG_DB}.tmp" "$CUSTOM_TAG_DB"; collect_all ;;
