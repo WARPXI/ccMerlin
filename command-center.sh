@@ -1062,12 +1062,12 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
       cleardbg) rm -f /www/user/cc_debug_report.js ;;
       clearbnd) rm -f /www/user/cc_dev_bundle.js ;;
       chkupdate)
-        RVER=$(curl -fsSL --max-time 6 "${GITHUB_RAW}/command-center.sh" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1)
+        RVER=$(curl -fsSL --max-time 6 "${GITHUB_RAW}/command-center.sh?t=$(date +%s)" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1)
         AVAIL="false"; HOTFIX="false"; CHG=0
         if [ -n "$RVER" ]; then
           AVAIL=$(awk -v c="$VERSION" -v r="$RVER" 'BEGIN{split(c,a,".");split(r,b,".");for(i=1;i<=3;i++){if(b[i]+0>a[i]+0){print "true";exit}if(b[i]+0<a[i]+0){print "false";exit}}print "false"}')
           if [ "$AVAIL" = "false" ] && [ "$RVER" = "$VERSION" ]; then
-            _RSUMS=$(curl -fsSL --max-time 6 "${GITHUB_RAW}/SHA256SUMS" 2>/dev/null)
+            _RSUMS=$(curl -fsSL --max-time 6 "${GITHUB_RAW}/SHA256SUMS?t=$(date +%s)" 2>/dev/null)
             if [ -n "$_RSUMS" ]; then
               CHG=$(printf '%s
 ' "$_RSUMS" | while read -r _rh _rf; do
@@ -1099,12 +1099,12 @@ case "$1" in
       cleardbg) rm -f /www/user/cc_debug_report.js ;;
       clearbnd) rm -f /www/user/cc_dev_bundle.js ;;
       chkupdate)
-        RVER=$(curl -fsSL --max-time 6 "${GITHUB_RAW}/command-center.sh" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1)
+        RVER=$(curl -fsSL --max-time 6 "${GITHUB_RAW}/command-center.sh?t=$(date +%s)" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1)
         AVAIL="false"; HOTFIX="false"; CHG=0
         if [ -n "$RVER" ]; then
           AVAIL=$(awk -v c="$VERSION" -v r="$RVER" 'BEGIN{split(c,a,".");split(r,b,".");for(i=1;i<=3;i++){if(b[i]+0>a[i]+0){print "true";exit}if(b[i]+0<a[i]+0){print "false";exit}}print "false"}')
           if [ "$AVAIL" = "false" ] && [ "$RVER" = "$VERSION" ]; then
-            _RSUMS=$(curl -fsSL --max-time 6 "${GITHUB_RAW}/SHA256SUMS" 2>/dev/null)
+            _RSUMS=$(curl -fsSL --max-time 6 "${GITHUB_RAW}/SHA256SUMS?t=$(date +%s)" 2>/dev/null)
             if [ -n "$_RSUMS" ]; then
               CHG=$(printf '%s
 ' "$_RSUMS" | while read -r _rh _rf; do
@@ -1142,7 +1142,7 @@ case "$1" in
         FMODE="${2:-}"; USTAT="/www/user/cc_upd_status.json"
         w_ustat() { printf '{"stage":"%s","pct":%s,"msg":"%s","done":%s,"ok":%s}\n' "$1" "$2" "$3" "$4" "$5" > "${USTAT}.tmp" && mv -f "${USTAT}.tmp" "$USTAT"; }
         w_ustat "check" 5 "Verifying remote version on GitHub..." false true
-        RVER=$(curl -fsSL --max-time 6 "${GITHUB_RAW}/command-center.sh" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1)
+        RVER=$(curl -fsSL --max-time 6 "${GITHUB_RAW}/command-center.sh?t=$(date +%s)" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1)
         if [ -z "$RVER" ]; then w_ustat "error" 100 "Could not reach GitHub." true false; echo "✖ Could not reach GitHub."; exit 1; fi
         VCMP=$(awk -v c="$VERSION" -v r="$RVER" 'BEGIN{split(c,a,".");split(r,b,".");for(i=1;i<=3;i++){if(b[i]+0>a[i]+0){print "newer";exit}if(b[i]+0<a[i]+0){print "older";exit}}print "same"}')
         if [ "$FMODE" != "force" ] && [ "$VCMP" != "newer" ]; then
@@ -1164,7 +1164,7 @@ case "$1" in
         done; echo ""
         if [ "$OK" -eq 1 ]; then
             w_ustat "sha256" 75 "Verifying SHA256SUMS checksums..." false true
-            if curl -fsSL "${GITHUB_RAW}/SHA256SUMS" -o "${TMP_U}/SHA256SUMS" 2>/dev/null && [ -s "${TMP_U}/SHA256SUMS" ]; then
+            if curl -fsSL "${GITHUB_RAW}/SHA256SUMS?t=$(date +%s)" -o "${TMP_U}/SHA256SUMS" 2>/dev/null && [ -s "${TMP_U}/SHA256SUMS" ]; then
                 while read -r _exp _fn; do
                     [ -z "$_exp" ] || [ -z "$_fn" ] && continue
                     if which sha256sum >/dev/null 2>&1; then _got=$(sha256sum "${TMP_U}/${_fn}" 2>/dev/null | awk '{print $1}'); else _got=$(openssl dgst -sha256 "${TMP_U}/${_fn}" 2>/dev/null | awk '{print $NF}'); fi
