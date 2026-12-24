@@ -33,7 +33,8 @@ curl -fsSL https://raw.githubusercontent.com/WARPXI/ccMerlin/main/install.sh -o 
 ```
 
 * **Open WebUI:** Refresh your router WebUI and open **Addons -> ccMerlin**.
-* **Complete Control & Module Guide:** Browse the **[ccMerlin Wiki](https://github.com)** for a section-by-section breakdown of every tab, button, checkbox, and toggle.
+* **Complete Control & Module Guide:** Browse the **[ccMerlin Wiki]([https://github.com](https://github.com/WARPXI/ccMerlin/wiki
+))** for a section-by-section breakdown of every tab, button, checkbox, and toggle.
 
 ---
 
