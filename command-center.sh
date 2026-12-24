@@ -345,9 +345,6 @@ NODE_EOF
     DTEST=$(dnsmasq --test 2>&1 | grep -qi 'syntax check OK' && echo 'OK' || echo 'CONFIG_ERR')
     LSCNT=$(wc -l < /var/lib/misc/dnsmasq.leases 2>/dev/null || echo 0)
     echo "dnsmasq Config: $DTEST | Active DHCP Leases: $LSCNT"
-    LIP=$(nvram get lan_ipaddr 2>/dev/null); HLP=$(nvram get https_lanport 2>/dev/null)
-    { $TO curl -sI --max-time 3 "http://${LIP:-127.0.0.1}/" >/dev/null 2>&1 || $TO curl -skI --max-time 3 "https://${LIP:-127.0.0.1}:${HLP:-8443}/" >/dev/null 2>&1; } && HRESP="RESPONSIVE (OK)" || HRESP="HUNG_OR_TIMEOUT (WARN)"
-    echo "httpd WebUI Check: $HRESP"
     ANYH=$(ps w | awk 'NR>1 && ($3 ~ /^[DZ]/)' | wc -l)
     [ "$ANYH" -eq 0 ] && AHST="OK" || AHST="WARN_HUNG"
     echo "System-Wide Hung/Zombie Procs (D/Z): $ANYH ($AHST)"
