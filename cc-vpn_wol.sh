@@ -188,7 +188,7 @@ append_hist() {
 run_watchdog() {
   exec 9>/tmp/cc_wol_start.fd
   flock -n 9 || return 0
-  [ -f ${ADDON_DIR}/cc_wol_paused ] && return 0
+  [ -f "$ADDON_DIR/cc.conf" ] && . "$ADDON_DIR/cc.conf"; { [ "${MOD_WOL_TAB:-0}" != "1" ] || [ -f "${ADDON_DIR}/cc_wol_paused" ]; } && return 0
   LAN_IP=$(nvram get lan_ipaddr 2>/dev/null)
   WG_IPS=""
   for N in 1 2; do [ "$(nvram get wgs${N}_enable 2>/dev/null)" = "1" ] && WIP=$(nvram get wgs${N}_addr 2>/dev/null | cut -d'/' -f1) && [ -n "$WIP" ] && WG_IPS="$WG_IPS $WIP"; done

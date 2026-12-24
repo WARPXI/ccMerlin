@@ -502,7 +502,7 @@ mount_webui() {
   mount_pctrl_link
   cru l 2>/dev/null | grep -q "#ccMerlin_telemetry#" || if [ "${MOD_DEVICES_TAB:-1}" = "1" ]; then if [ "${MOD_DEVICES_TAB:-1}" = "1" ]; then cru a ccMerlin_telemetry "*/2 * * * * /jffs/addons/command-center/command-center.sh cron_refresh"; else cru d ccMerlin_telemetry 2>/dev/null; fi; else cru d ccMerlin_telemetry 2>/dev/null; fi
   cru l 2>/dev/null | grep -q "#ccMerlin_health#" || cru a ccMerlin_health "*/5 * * * * /jffs/addons/command-center/cc-health.sh cron"
-  [ -x /jffs/addons/command-center/cc-timesched.sh ] && { cru l 2>/dev/null | grep -q "#ccMerlin_timesched#" || cru a ccMerlin_timesched "* * * * * /jffs/addons/command-center/cc-timesched.sh sync"; }
+  [ "${MOD_SCHED_TAB:-0}" = "1" ] && [ -x /jffs/addons/command-center/cc-timesched.sh ] && { cru l 2>/dev/null| grep -q "#ccMerlin_timesched#" || cru a ccMerlin_timesched "* * * * * /jffs/addons/command-center/cc-timesched.sh sync"; }
   [ -x /jffs/addons/command-center/cc-ntp.sh ] && /jffs/addons/command-center/cc-ntp.sh watchdog >/dev/null 2>&1 & [ -x /jffs/addons/command-center/cc-portal.sh ] && /jffs/addons/command-center/cc-portal.sh watchdog >/dev/null 2>&1 &
   [ -x "$ADDON_DIR/cc-timesched.sh" ] && "$ADDON_DIR/cc-timesched.sh" sync >/dev/null 2>&1 &
   [ -x "$ADDON_DIR/cc-admin_lock.sh" ] && "$ADDON_DIR/cc-admin_lock.sh" apply >/dev/null 2>&1 &

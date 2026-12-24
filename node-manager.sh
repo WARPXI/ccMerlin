@@ -60,8 +60,8 @@ push_key_interactive() {
   B64=$(printf '%s' "$PUB_LINE" | cut -d' ' -f2)
   [ -z "$B64" ] && { echo "[ERR] Failed to read public key from $SAT_KEY"; return 1; }
   echo "Connecting to ${SAT_USER}@${TIP}:${SAT_PORT} - enter that node's"; echo "SSH / WebUI admin password when prompted:"
-  R_CMD="k='$PUB_LINE'; c=\$(nvram get sshd_authkeys | sed 's/>/\\n/g' | grep -v ' ccMerlin$' | awk 'NF>0'); nvram set sshd_authkeys=\"${c:+$c
-}$k\"; nvram commit; printf '%s\n%s\n' \"$c\" \"$k\" | awk 'NF>0' > /tmp/home/root/.ssh/authorized_keys 2>/dev/null; echo cc-added-key; (sleep 2; service restart_sshd) >/dev/null 2>&1 &"
+  R_CMD="k='$PUB_LINE'; mkdir -p /tmp/home/root/.ssh; chmod 700 /tmp/home/root/.ssh; c=\$(nvram get sshd_authkeys | sed 's/>/\\n/g' | grep -v ' ccMerlin$' | awk 'NF>0'); nvram set sshd_authkeys=\"\${c:+\$c
+}\$k\"; nvram commit; printf '%s\n%s\n' \"\$c\" \"\$k\" | awk 'NF>0' > /tmp/home/root/.ssh/authorized_keys; chmod 600 /tmp/home/root/.ssh/authorized_keys; echo cc-added-key; (sleep 2; service restart_sshd) >/dev/null 2>&1 &"
   _OLD_STTY=$(stty -g < /dev/tty 2>/dev/null); trap '[ -n "$_OLD_STTY" ] && stty "$_OLD_STTY" < /dev/tty 2>/dev/null; trap - INT TERM' INT TERM
   stty erase '^?' < /dev/tty 2>/dev/null
   OUT=$(HOME=/tmp/home/root dbclient -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${TIP}" "$R_CMD" < /dev/tty 2>&1)

@@ -853,7 +853,7 @@ case "$1" in
                             sed -i "s|^SAT_IPS=.*|SAT_IPS=\"${VALID_N}\"|" "$STG/addon/cc.conf"
                         fi
                         grep -q '^MOD_IPV6_DNS="1"' "$STG/addon/cc.conf" && [ ! -f /opt/var/lib/unbound/unbound.conf ] && WARNS="${WARNS}|IPv6 DNS Sync enabled in backup, but Unbound is not installed (dnsmasq rules only will apply)."
-                        if { grep -q '^MOD_NTP="1"' "$STG/addon/cc.conf" || grep -q '^PORTAL_ENABLED="1"' "$STG/addon/cc.conf" || grep -q '^MOD_WOL_TAB="1"' "$STG/addon/cc.conf"; } && [ ! -x /opt/bin/socat ] && ! command -v socat >/dev/null 2>&1; then
+                        if { grep -q '^MOD_NTP="1"' "$STG/addon/cc.conf" || grep -q '^PORTAL_ENABLED="1"' "$STG/addon/cc.conf" || grep -q '^MOD_WOL_TAB="1"' "$STG/addon/cc.conf"; } && [ ! -x /usr/sbin/socat ] && [ ! -x /usr/sbin/socat ] && [ ! -x /opt/bin/socat ] && ! command -v socat >/dev/null 2>&1; then
                             WARNS="${WARNS}|socat-dependent modules enabled in backup, but socat is not installed (opkg install socat)."
                         fi
                     fi
