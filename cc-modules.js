@@ -8916,3 +8916,156 @@ window.renderWolHistRow = function(h) {
     } catch (e) {}
   };
 })();
+(function(){
+  function showUpdModalClean(titleTxt) {
+    var ov = document.getElementById('ccUpdProgModal');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'ccUpdProgModal';
+      ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.82);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;';
+      ov.innerHTML = '<div style="background:#1c2430;border:1px solid #38bdf8;border-radius:12px;max-width:440px;width:100%;padding:20px 22px;box-shadow:0 12px 32px rgba(0,0,0,0.78);color:#e6edf3;text-align:center;">'
+        + '<div id="ccUpdMdlTitle" style="font-size:16px;font-weight:700;color:#fff;margin-bottom:6px;">Updating ccMerlin</div>'
+        + '<div id="ccUpdMdlTxt" style="font-size:13.5px;color:#cbd5e1;margin-bottom:14px;">Initializing GitHub download...</div>'
+        + '<div style="height:8px;width:100%;background:rgba(0,0,0,0.45);border-radius:999px;overflow:hidden;border:1px solid #30363d;">'
+        + '<div id="ccUpdMdlBar" style="height:100%;width:5%;background:linear-gradient(90deg,#38bdf8,#3fb950);transition:width 0.25s;"></div></div>'
+        + '<div id="ccUpdMdlSub" style="font-size:11.5px;color:#e3b341;margin-top:10px;font-weight:600;">Please wait &mdash; do not refresh or close this page while updating.</div>'
+        + '<button id="ccUpdMdlClose" type="button" class="cc-btn" style="display:none !important;margin:14px auto 0;padding:6px 18px;font-size:13px;" onclick="document.getElementById(\'ccUpdProgModal\').style.display=\'none\'">Close</button></div>';
+      document.body.appendChild(ov);
+    }
+    ov.style.display = 'flex';
+    var t = document.getElementById('ccUpdMdlTitle'), m = document.getElementById('ccUpdMdlTxt');
+    var b = document.getElementById('ccUpdMdlBar'), s = document.getElementById('ccUpdMdlSub'), c = document.getElementById('ccUpdMdlClose');
+    if (t) t.textContent = titleTxt || 'Updating ccMerlin';
+    if (m) { m.style.color = '#cbd5e1'; m.textContent = 'Connecting to GitHub...'; }
+    if (b) { b.style.width = '5%'; b.style.background = 'linear-gradient(90deg,#38bdf8,#3fb950)'; }
+    if (s) s.style.setProperty('display', 'block', 'important');
+    if (c) c.style.setProperty('display', 'none', 'important');
+  }
+
+  function runGitHubUpdateClean(cmd, titleTxt) {
+    var b1 = document.getElementById('btnChkUpd'), b2 = document.getElementById('btnForceUpd');
+    if (b1) b1.disabled = true;
+    if (b2) b2.disabled = true;
+    showUpdModalClean(titleTxt);
+    pokeRouter(cmd);
+    var tr = 0, tm = setInterval(function() {
+      tr++;
+      fetch('/user/cc_upd_status.json?t=' + Date.now(), {cache:'no-store'})
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(st) {
+          var m = document.getElementById('ccUpdMdlTxt'), b = document.getElementById('ccUpdMdlBar');
+          var s = document.getElementById('ccUpdMdlSub'), c = document.getElementById('ccUpdMdlClose');
+          if (st) {
+            if (b && st.pct) b.style.width = st.pct + '%';
+            if (m && st.msg) m.textContent = st.msg;
+            if (st.done) {
+              clearInterval(tm);
+              if (b1) b1.disabled = false;
+              if (b2) b2.disabled = false;
+              if (st.ok) {
+                if (m) m.style.color = '#3fb950';
+                setTimeout(function() { location.reload(); }, 2000);
+              } else {
+                if (b) { b.style.width = '100%'; b.style.background = '#da3633'; }
+                if (m) m.style.color = '#ff7b72';
+                if (s) s.style.setProperty('display', 'none', 'important');
+                if (c) c.style.setProperty('display', 'inline-flex', 'important');
+              }
+            }
+          } else if (tr >= 40) {
+            clearInterval(tm);
+            if (b1) b1.disabled = false;
+            if (b2) b2.disabled = false;
+            if (m) { m.style.color = '#e3b341'; m.textContent = 'Update finished — reloading page...'; }
+            setTimeout(function() { location.reload(); }, 2000);
+          }
+        }).catch(function(){});
+    }, 450);
+  }
+
+  var _oChkClean = window.checkCcUpdate;
+  window.checkCcUpdate = function(btn) {
+    if (btn && btn.dataset.ready === '1') {
+      var rv = btn.dataset.rver || '';
+      var boxCss = 'width:100%;max-width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;margin-bottom:10px;background:rgba(63,185,80,0.12);border:1px solid #3fb950;color:#56d364;overflow-wrap:anywhere;word-break:break-word;';
+      var html = '<div style="' + boxCss + '"><strong>Ready to Install v' + escHtml(rv) + ':</strong> Downloads all core files from GitHub with full <code>SHA256SUMS</code> and <code>sh -n</code> syntax verification.</div>'
+        + 'All saved settings, profiles, device labels, and SSH keys are preserved.';
+      if (typeof window.ccShowStyledConfirm === 'function') {
+        window.ccShowStyledConfirm({
+          title: 'Install ccMerlin v' + rv + '?', borderColor: '#38bdf8', html: html,
+          buttons: [{ text: 'Install v' + rv, refresh: true, onClick: function() {
+            runGitHubUpdateClean('start_cc_d_amtmupdate', 'Installing ccMerlin v' + rv);
+          }}]
+        });
+      }
+      return;
+    }
+    if (_oChkClean) _oChkClean(btn);
+  };
+
+  window.forceCcUpdate = function(btn) {
+    var origTxt = btn ? btn.textContent : 'Force Reinstall';
+    if (btn) { if (typeof lockBtnW === 'function') lockBtnW(btn); btn.disabled = true; btn.textContent = 'Checking...'; }
+    pokeRouter('start_cc_d_chkupdate');
+    var tr = 0, tm = setInterval(function() {
+      tr++;
+      fetch('/user/cc_update_chk.json?t=' + Date.now(), {cache:'no-store'})
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(j) {
+          if ((j && j.remote) || tr >= 14) {
+            clearInterval(tm);
+            if (btn) { btn.disabled = false; btn.textContent = origTxt; }
+            var curV = (j && j.cur) || ((document.getElementById('ccVerBadge') || {}).innerText || '1.3.0').replace(/^v/i, '').trim();
+            var remV = (j && j.remote) || '';
+            var boxBase = 'width:100%;max-width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;margin-bottom:10px;overflow-wrap:anywhere;word-break:break-word;';
+            if (!remV) {
+              if (typeof window.ccShowStyledConfirm === 'function') {
+                window.ccShowStyledConfirm({
+                  title: 'GitHub Unreachable', borderColor: '#38bdf8',
+                  html: '<div style="' + boxBase + 'background:rgba(248,81,73,0.16);border:1px solid #f85149;color:#ff7b72;">Could not reach GitHub to verify remote version or checksums. No files were changed.</div>',
+                  buttons: new Array()
+                });
+              }
+              return;
+            }
+            var a = String(curV).split('.'), b = String(remV).split('.'), diff = 0;
+            for (var i = 0; i < 3; i++) { var av = parseInt(a[i]||'0',10)||0, bv = parseInt(b[i]||'0',10)||0; if (bv > av) { diff = 1; break; } if (bv < av) { diff = -1; break; } }
+            var titleTxt = (diff > 0) ? ('Update to v' + remV + '?') : ((diff < 0) ? ('Downgrade to v' + remV + '?') : ('Force Reinstall v' + remV + '?'));
+            var btnTxt = (diff > 0) ? ('Update to v' + remV) : ((diff < 0) ? ('Downgrade to v' + remV) : 'Force Reinstall Now');
+            var btnCol = (diff < 0) ? '#ff7b72' : '#3fb950';
+            var bodyHtml = '';
+            if (diff > 0) {
+              bodyHtml = '<div style="' + boxBase + 'background:rgba(63,185,80,0.14);border:1px solid #3fb950;color:#56d364;"><strong>&#10004; Newer Version Available:</strong><br>Installed: <code style="white-space:nowrap;">v' + escHtml(curV) + '</code> &rarr; GitHub: <code style="white-space:nowrap;">v' + escHtml(remV) + '</code></div>Downloads and verifies <code>SHA256SUMS</code> + <code>sh -n</code> syntax in staging before applying. All settings &amp; SSH keys are preserved.';
+            } else if (diff < 0) {
+              bodyHtml = '<div style="' + boxBase + 'background:rgba(248,81,73,0.16);border:1px solid #f85149;color:#ff7b72;"><strong>&#9888; Version Mismatch (Downgrade Warning):</strong><br>Installed: <code style="white-space:nowrap;">v' + escHtml(curV) + '</code> &rarr; GitHub: <code style="white-space:nowrap;">v' + escHtml(remV) + '</code></div>GitHub currently hosts an <strong>older</strong> version than what is installed on your router. Proceeding will downgrade your scripts to <strong>v' + escHtml(remV) + '</strong> (verified via <code>SHA256SUMS</code> &amp; <code>sh -n</code> before touching live files).';
+            } else {
+              bodyHtml = 'Re-downloads all core files for <code style="white-space:nowrap;">v' + escHtml(remV) + '</code> into a staging folder and verifies <code>SHA256SUMS</code> + <code>sh -n</code> syntax before touching any live files.<br><br>All saved settings, profiles, device labels, and SSH keys are preserved.';
+            }
+            if (typeof window.ccShowStyledConfirm === 'function') {
+              window.ccShowStyledConfirm({
+                title: titleTxt, borderColor: '#38bdf8', html: bodyHtml,
+                buttons: [{
+                  text: btnTxt, color: btnCol,
+                  onClick: function() { runGitHubUpdateClean('start_cc_d_forceupdate', (diff > 0) ? ('Updating to v' + remV) : ((diff < 0) ? ('Downgrading to v' + remV) : ('Reinstalling ccMerlin v' + remV))); }
+                }]
+              });
+            }
+          }
+        }).catch(function(){});
+    }, 550);
+  };
+})();
+(function(){
+  var _oForceFmt = window.forceCcUpdate;
+  var _oMdlFmt = window.ccShowStyledConfirm;
+  window.ccShowStyledConfirm = function(opts) {
+    if (opts && opts.title && /^(Force Reinstall|Update to|Downgrade to) v/.test(opts.title) && opts.html) {
+      var codePill = 'display:inline-block;padding:1px 7px;border-radius:5px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.32);color:#79c0ff;font-family:Consolas,monospace;font-size:12px;font-weight:600;white-space:nowrap;';
+      opts.html = opts.html
+        .replace(/<code[^>]*>([^<]+)<\/code>/g, '<span style="' + codePill + '">$1</span>')
+        .replace(/<br><br>/g, '</div><div style="margin-top:10px;padding:8px 11px;border-radius:7px;background:rgba(63,185,80,0.08);border:1px solid rgba(63,185,80,0.28);color:#8ddb8c;font-size:12.5px;">&#10004; ');
+      opts.html = '<div style="line-height:1.55;">' + opts.html + '</div>';
+    }
+    if (_oMdlFmt) _oMdlFmt(opts);
+  };
+})();
