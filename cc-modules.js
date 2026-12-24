@@ -1687,8 +1687,8 @@
     bWd.onclick=function(){window.poWaitCmd('po_ptl_wd',bWd,'Restarting...');};
     var bPs=el('button',{type:'button',id:'btnNetPtlPause',className:'cc-btn',style:'padding:5px 11px;font-size:12px;background:rgba(210,153,34,0.16);border-color:#d29922;color:#e3b341;'},'Pause Watchdog');
     bPs.onclick=function(){window.poWaitCmd('po_ptl_pause',bPs,'Pausing...');};
-    var bTg=el('button',{type:'button',id:'btnNetPtlEn',className:'cc-btn',style:'padding:5px 13px;font-size:12.5px;'},'User Portal: Disabled');
-    bTg.onclick=function(){var pt=parseInt(pIn.value,10)||8099;var nxt=(window._ccPtl&&window._ccPtl.en)?'0':'1';window.poWaitCmd('po_ptl_tog|'+nxt+'|'+pt,bTg,nxt==='1'?'Starting...':'Stopping...');};
+    
+    
     var bPr=el('button',{type:'button',className:'cc-btn',style:'padding:5px 12px;font-size:12px;border-color:#38bdf8;color:#79c0ff;'},'Manage Profiles &rarr;');
     bPr.onclick=function(){if(typeof switchMainTab==='function')switchMainTab('EMAIL');};
     ctrls.appendChild(pIn);ctrls.appendChild(bPt);ctrls.appendChild(bWd);ctrls.appendChild(bPs);ctrls.appendChild(bPr);c.appendChild(ctrls);
@@ -1707,7 +1707,7 @@
     card.style.display=poOn?'block':'none';var nn=document.getElementById('mainTabNet');if(nn&&poOn)nn.style.setProperty('display','inline-flex','important');
     var pIn=document.getElementById('inpNetPtlPort');if(pIn&&document.activeElement!==pIn)pIn.value=j.portal_port||8099;
     var gwCb=document.getElementById('chkNetPtlGwifi');if(gwCb)gwCb.checked=!!j.portal_gwifi;
-    var bTg=document.getElementById('btnNetPtlEn');if(bTg){var on=!!j.portal_en;bTg.innerText='User Portal: '+(on?'Enabled':'Disabled');bTg.style.borderColor=on?'#3fb950':'#f85149';bTg.style.color=on?'#3fb950':'#ff7b72';}
+    
     var bPs=document.getElementById('btnNetPtlPause');if(bPs)bPs.style.display=(j.portal_en&&!j.portal_paused)?'inline-flex':'none';
     var pill=document.getElementById('netPtlPill');
     if(pill){
@@ -9358,4 +9358,78 @@ window.renderWolHistRow = function(h) {
     }
   };
   if (window.activeMainTab === 'SETTINGS') setTimeout(runFreshHfProbe, 250);
+})();
+(function(){
+  function wireSetBtnHf() {
+    var b = document.getElementById('mainTabSet');
+    if (!b || b.dataset.hfDirect) return;
+    b.dataset.hfDirect = '1';
+    b.addEventListener('click', function() {
+      var sub = document.getElementById('ccUpdSub');
+      if (!sub) return;
+      fetch('/user/cc_update_chk.json?t=' + Date.now(), {cache:'no-store'})
+        .then(function(r){ return r.ok ? (r.headers.get('Last-Modified') || '') : ''; })
+        .catch(function(){ return ''; })
+        .then(function(prevLm) {
+          pokeRouter('start_cc_d_chkupdate');
+          var tries = 0, tm = setInterval(function() {
+            tries++;
+            fetch('/user/cc_update_chk.json?t=' + Date.now(), {cache:'no-store'})
+              .then(function(r) {
+                if (!r.ok) return null;
+                var lm = r.headers.get('Last-Modified') || '';
+                return r.json().then(function(j){ return { j: j, lm: lm }; });
+              })
+              .then(function(res) {
+                if (!res || !res.j) return;
+                if ((res.lm && res.lm !== prevLm) || tries >= 12) {
+                  clearInterval(tm);
+                  var host = sub.parentNode;
+                  if (!host) return;
+                  var note = document.getElementById('ccHotfixNote');
+                  if (res.j.hotfix && !res.j.avail) {
+                    if (!note) {
+                      note = document.createElement('div');
+                      note.id = 'ccHotfixNote';
+                      note.style.cssText = 'margin-top:8px;padding:7px 10px;border-radius:6px;background:rgba(227,179,65,0.12);border:1px solid rgba(227,179,65,0.45);color:#e3b341;font-size:12px;line-height:1.4;';
+                      host.appendChild(note);
+                    }
+                    var cnt = res.j.changed || 1;
+                    var ver = String(res.j.cur || '1.3.0').replace(/[^0-9.]/g, '');
+                    note.innerHTML = '<strong>&#9889; Same-Version Hotfix Available:</strong> ' + cnt + ' file' + (cnt === 1 ? '' : 's') + ' updated on GitHub under <strong>v' + ver + '</strong> &mdash; click <strong>Force Reinstall</strong> to apply.';
+                  } else if (note && note.parentNode) {
+                    note.parentNode.removeChild(note);
+                  }
+                }
+              }).catch(function(){});
+          }, 500);
+        });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', wireSetBtnHf);
+  else wireSetBtnHf();
+})();
+(function(){
+  function fixUpdCardLayout() {
+    var bChk = document.getElementById('btnChkUpd');
+    var note = document.getElementById('ccHotfixNote');
+    var card = bChk && bChk.parentNode ? bChk.parentNode.parentNode : null;
+    if (!card || card.id === 'tabSettings') return;
+    card.style.alignItems = 'flex-start';
+    card.style.flexWrap = 'wrap';
+    if (note && note.parentNode !== card) {
+      note.style.flexBasis = '100%';
+      note.style.width = '100%';
+      note.style.boxSizing = 'border-box';
+      card.appendChild(note);
+    } else if (note) {
+      note.style.flexBasis = '100%';
+      note.style.width = '100%';
+      note.style.boxSizing = 'border-box';
+    }
+  }
+  var obs = new MutationObserver(fixUpdCardLayout);
+  var tab = document.getElementById('tabSettings');
+  if (tab) obs.observe(tab, {childList:true, subtree:true});
+  setTimeout(fixUpdCardLayout, 100);
 })();
