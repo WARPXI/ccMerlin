@@ -3,7 +3,7 @@ CC_IDLE_TEMP=$(cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null)
 ADDON_DIR="$(cd "$(dirname "$0")" && pwd)"
 . "$ADDON_DIR/cc-lib.sh"
 [ -f ${ADDON_DIR}/dev_rules.conf ] && . ${ADDON_DIR}/dev_rules.conf
-VERSION=$(sed -n 's/^VERSION="\([^"]*\)".*/\1/p' "${0%/*}/command-center.sh" 2>/dev/null); [ -z "$VERSION" ] && VERSION="1.2.0"
+VERSION=$(sed -n 's/^VERSION="\([^"]*\)".*/\1/p' "${0%/*}/command-center.sh" 2>/dev/null); [ -z "$VERSION" ] && VERSION="1.2.1"
 HEALTH_OUT="/www/user/cc_health_data.json"
 SCRIPT_OUT="/www/user/cc_script_io.json"
 BACKUP_DIR="${ADDON_DIR}/backups"
@@ -119,7 +119,7 @@ build_scripts_cache() {
         CFIRST=1; SEEN_C="|"
         for f in /jffs/scripts/user_custom_scripts/* /jffs/scripts/* /jffs/configs/*.add /jffs/configs/*.conf* /opt/var/lib/unbound/unbound.conf /opt/share/diversion/file/*.conf /jffs/addons/*/*.conf /jffs/addons/*/*.cfg /jffs/addons/*.log /jffs/addons/*/*.log /jffs/scripts/*.log /jffs/scripts/*/*.log; do
             [ -f "$f" ] || continue
-            case "$f" in *.bak*|*.golden|*/command-center/*) continue ;; esac
+            case "$f" in *.bak*|*.golden|*/command-center/*|*email.conf|*pushover*|*auth*|*secret*|*token*|*pass*|*cred*|*id_dropbear*|*.key|*.pem) continue ;; esac
             case "$SEEN_C" in *"|axe:${f}|"*) continue ;; esac; SEEN_C="${SEEN_C}axe:${f}|"
             [ "$CFIRST" -eq 0 ] && printf ','
             CFIRST=0
@@ -144,7 +144,7 @@ build_scripts_cache() {
             done
         fi
         printf '}}'
-    } > "${CACHE_OUT}.tmp" && mv -f "${CACHE_OUT}.tmp" "$CACHE_OUT"
+    } > "${CACHE_OUT}.tmp" && mv -f "${CACHE_OUT}.tmp" "$CACHE_OUT" && chmod 600 "$CACHE_OUT"
 }
 collect_health() {
     exec 9>/tmp/cc_health.fd; flock -n 9 || return 0
@@ -604,7 +604,7 @@ run_node_action() {
         esac
     fi
     sleep 2; collect_health
-        if ! ps w | grep -q "[w]hile true; do.*cc-vpn_wol\.sh"; then /bin/sh -c 'while true; do [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi
+        if [ "${MOD_WOL_TAB:-0}" = "1" ] && ! ps w | grep -q "[c]c_wol_paused"; then /bin/sh -c 'while true; do [ -f /jffs/addons/command-center/cc_wol_paused ] && exit 0; [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi
 }
 
 restore_backup() {
@@ -626,7 +626,7 @@ restore_backup() {
             ;;
     esac
     collect_health
-        if ! ps w | grep -q "[w]hile true; do.*cc-vpn_wol\.sh"; then /bin/sh -c 'while true; do [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi
+        if [ "${MOD_WOL_TAB:-0}" = "1" ] && ! ps w | grep -q "[c]c_wol_paused"; then /bin/sh -c 'while true; do [ -f /jffs/addons/command-center/cc_wol_paused ] && exit 0; [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi
 }
 
 delete_backup() {
@@ -635,7 +635,7 @@ delete_backup() {
     BPATH="${BACKUP_DIR}/${BFILE}"
     [ -f "$BPATH" ] && rm -f "$BPATH"
     collect_health
-        if ! ps w | grep -q "[w]hile true; do.*cc-vpn_wol\.sh"; then /bin/sh -c 'while true; do [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi
+        if [ "${MOD_WOL_TAB:-0}" = "1" ] && ! ps w | grep -q "[c]c_wol_paused"; then /bin/sh -c 'while true; do [ -f /jffs/addons/command-center/cc_wol_paused ] && exit 0; [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi
 }
 
 create_new_script() {
@@ -655,7 +655,7 @@ create_new_script() {
         fi
     fi
     collect_health
-        if ! ps w | grep -q "[w]hile true; do.*cc-vpn_wol\.sh"; then /bin/sh -c 'while true; do [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi
+        if [ "${MOD_WOL_TAB:-0}" = "1" ] && ! ps w | grep -q "[c]c_wol_paused"; then /bin/sh -c 'while true; do [ -f /jffs/addons/command-center/cc_wol_paused ] && exit 0; [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi
 }
 
 QDIAG_OUT="/www/user/cc_qsvc_diag.json"
@@ -798,7 +798,7 @@ restart_service() {
     esac
     sleep 1
     collect_health
-        if ! ps w | grep -q "[w]hile true; do.*cc-vpn_wol\.sh"; then /bin/sh -c 'while true; do [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi
+        if [ "${MOD_WOL_TAB:-0}" = "1" ] && ! ps w | grep -q "[c]c_wol_paused"; then /bin/sh -c 'while true; do [ -f /jffs/addons/command-center/cc_wol_paused ] && exit 0; [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi
 }
 case "$1" in
     refresh) collect_health ;;
@@ -816,19 +816,24 @@ case "$1" in
             cc_h_chunk_*)
                 REST="${EV#cc_h_chunk_}"
                 RID=$(echo "$REST" | cut -d'_' -f1)
-                SEQ=$(echo "$REST" | cut -d'_' -f2)
-                CHK=$(echo "$REST" | cut -d'_' -f3-)
+                RID=$(echo "$RID" | tr -cd 'A-Za-z0-9')
+                SEQ=$(echo "$REST" | cut -d'_' -f2 | tr -cd '0-9')
+                CHK=$(echo "$REST" | cut -d'_' -f3- | tr -cd '0-9A-Fa-f')
+                [ -n "$RID" ] && [ -n "$SEQ" ] && [ "$SEQ" -le 2000 ] 2>/dev/null || exit 1
                 mkdir -p "/tmp/cc_buf_${RID}"
                 printf '%s' "$CHK" > "/tmp/cc_buf_${RID}/${SEQ}" ;;
         cc_h_cfgchk_*)
             REST="${EV#cc_h_cfgchk_}"
-            RID=$(echo "$REST" | cut -d'_' -f1); TOT=$(echo "$REST" | cut -d'_' -f2); STG="/tmp/cc_rst_${RID}"
+            RID=$(echo "$REST" | cut -d'_' -f1 | tr -cd 'A-Za-z0-9')
+            TOT=$(echo "$REST" | cut -d'_' -f2 | tr -cd '0-9')
+            [ -n "$RID" ] && [ -n "$TOT" ] && [ "$TOT" -le 2000 ] 2>/dev/null || exit 1
+            STG="/tmp/cc_rst_${RID}"
             rm -rf "$STG"; mkdir -p "$STG"
             W=0; while [ "$W" -lt 12 ]; do CNT=$(ls -1 "/tmp/cc_buf_${RID}" 2>/dev/null | wc -l); [ "${CNT:-0}" -ge "${TOT:-1}" ] && break; sleep 1; W=$((W+1)); done
             HEX_D=""; for f in $(ls -1 "/tmp/cc_buf_${RID}" 2>/dev/null | sort -n); do HEX_D="${HEX_D}$(cat "/tmp/cc_buf_${RID}/$f")"; done; rm -rf "/tmp/cc_buf_${RID}"
             if [ -n "$HEX_D" ]; then
                 printf '%b' "$(echo "$HEX_D" | sed 's/../\\x&/g')" > "$STG/bak.tar.gz"
-                if tar -tzf "$STG/bak.tar.gz" >/dev/null 2>&1 && tar -xzf "$STG/bak.tar.gz" -C "$STG" 2>/dev/null && [ -d "$STG/addon" ]; then
+                if tar -tzf "$STG/bak.tar.gz" >/dev/null 2>&1 && ! tar -tzf "$STG/bak.tar.gz" 2>/dev/null | grep -qE '(^/|\.\.)' && tar -xzf "$STG/bak.tar.gz" -C "$STG" 2>/dev/null && [ -d "$STG/addon" ]; then
                     rm -f "$STG/addon/"*.sh "$STG/addon/"*.js "$STG/addon/"*.asp 2>/dev/null
                     WARNS=""; SKIP_N=""; VALID_N=""; TOT_N=0; OK_N=0
                     if [ -f "$STG/addon/cc.conf" ]; then
@@ -864,7 +869,8 @@ case "$1" in
             fi
             ;;
         cc_h_cfgapply_*)
-            RID="${EV#cc_h_cfgapply_}"; STG="/tmp/cc_rst_${RID}"
+            RID=$(printf '%s' "${EV#cc_h_cfgapply_}" | tr -cd 'A-Za-z0-9')
+            [ -n "$RID" ] || exit 1; STG="/tmp/cc_rst_${RID}"
             if [ -d "$STG/addon" ]; then
                 rm -f "$ADDON_DIR/.devmode"
                 for _cf in "$STG/addon/"*.conf "$STG/addon/"*.db; do [ -f "$_cf" ] && cp -f "$_cf" "$ADDON_DIR/" 2>/dev/null; done
@@ -879,7 +885,8 @@ case "$1" in
             fi
             ;;
         cc_h_cfgcancel_*)
-            RID="${EV#cc_h_cfgcancel_}"; rm -rf "/tmp/cc_rst_${RID}"
+            RID=$(printf '%s' "${EV#cc_h_cfgcancel_}" | tr -cd 'A-Za-z0-9')
+            [ -n "$RID" ] && rm -rf "/tmp/cc_rst_${RID}"
             ;;
             cc_h_cfgrest_*)
                 REST="${EV#cc_h_cfgrest_}"; RID=$(echo "$REST"|cut -d'_' -f1); TOT=$(echo "$REST"|cut -d'_' -f2)
@@ -952,6 +959,11 @@ case "$1" in
                 fi
                 save_script "${NODE:-axe}" "$SPATH" "$RID" "$B64_DATA" ;;
         esac ;;
+    cron)
+      [ -f "${ADDON_DIR}/cc.conf" ] && . "${ADDON_DIR}/cc.conf"
+      if [ "${MOD_HEALTH_TAB:-1}" = "1" ] || [ "${MOD_SCRIPTS_TAB:-0}" = "1" ] || [ "${EMAIL_ALERTS_EN:-0}" = "1" ]; then
+        collect_health
+      fi ;;
     *) collect_health ;;
 esac
 

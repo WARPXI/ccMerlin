@@ -1,5 +1,5 @@
 #!/bin/sh
-VERSION=$(sed -n 's/^VERSION="\([^"]*\)".*/\1/p' "${0%/*}/command-center.sh" 2>/dev/null); [ -z "$VERSION" ] && VERSION="1.2.0"
+VERSION=$(sed -n 's/^VERSION="\([^"]*\)".*/\1/p' "${0%/*}/command-center.sh" 2>/dev/null); [ -z "$VERSION" ] && VERSION="1.2.1"
 ADDON_DIR="$(cd "$(dirname "$0")" && pwd)"
 [ -f ${ADDON_DIR}/dev_rules.conf ] && . ${ADDON_DIR}/dev_rules.conf
 CC_CONF="${ADDON_DIR}/cc.conf"
@@ -17,6 +17,9 @@ SSH_BATCH=""
 dbclient -o help 2>&1 | grep -q BatchMode && SSH_BATCH="-o BatchMode=yes"
 
 ensure_key() {
+  if [ -f "$SAT_KEY" ] && ! dropbearkey -y -f "$SAT_KEY" >/dev/null 2>&1; then
+    rm -f "$SAT_KEY"
+  fi
   if [ ! -f "$SAT_KEY" ]; then
     mkdir -p "$(dirname "$SAT_KEY")"
     dropbearkey -t ed25519 -f "$SAT_KEY" >/dev/null 2>&1 || dropbearkey -t rsa -s 2048 -f "$SAT_KEY" >/dev/null 2>&1
@@ -57,9 +60,12 @@ push_key_interactive() {
   B64=$(printf '%s' "$PUB_LINE" | cut -d' ' -f2)
   [ -z "$B64" ] && { echo "[ERR] Failed to read public key from $SAT_KEY"; return 1; }
   echo "Connecting to ${SAT_USER}@${TIP}:${SAT_PORT} - enter that node's"; echo "SSH / WebUI admin password when prompted:"
-  R_CMD="k='$PUB_LINE'; c=\$(nvram get sshd_authkeys); case \"\$c\" in *'$B64'*) echo cc-had-key ;; *) nvram set sshd_authkeys=\"\${c:+\$c
-}\$k\"; nvram commit; echo cc-added-key; (sleep 2; service restart_sshd) >/dev/null 2>&1 & ;; esac"
-  OUT=$(HOME=/tmp/home/root dbclient -y -p "$SAT_PORT" "${SAT_USER:+${SAT_USER}@}${TIP}" "$R_CMD" < /dev/tty 2>&1)
+  R_CMD="k='$PUB_LINE'; c=\$(nvram get sshd_authkeys | sed 's/>/\\n/g' | grep -v ' ccMerlin$' | awk 'NF>0'); nvram set sshd_authkeys=\"${c:+$c
+}$k\"; nvram commit; printf '%s\n%s\n' \"$c\" \"$k\" | awk 'NF>0' > /tmp/home/root/.ssh/authorized_keys 2>/dev/null; echo cc-added-key; (sleep 2; service restart_sshd) >/dev/null 2>&1 &"
+  _OLD_STTY=$(stty -g < /dev/tty 2>/dev/null); trap '[ -n "$_OLD_STTY" ] && stty "$_OLD_STTY" < /dev/tty 2>/dev/null; trap - INT TERM' INT TERM
+  stty erase '^?' < /dev/tty 2>/dev/null
+  OUT=$(HOME=/tmp/home/root dbclient -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${TIP}" "$R_CMD" < /dev/tty 2>&1)
+  [ -n "$_OLD_STTY" ] && stty "$_OLD_STTY" < /dev/tty 2>/dev/null; trap - INT TERM
   case "$OUT" in
     *cc-had-key*)
       echo "[OK] Node already listed the ccMerlin key."
@@ -70,6 +76,11 @@ push_key_interactive() {
       return 0 ;;
   esac
   echo "[ERR] Could not install key on $TIP: $(printf '%s' "$OUT" | tail -n 1 | tr -cd '\040-\176' | cut -c1-120)"
+  echo ""
+  echo "  [TIP] If you are sure the username & password are correct (or it failed"
+  echo "        after 2 prompts), reboot the node (${TIP}) to clear Dropbear's"
+  echo "        auth state/lockout, wait ~60s, and try adding it again."
+  echo ""
   echo "  Manual option: Paste into ${TIP} WebUI -> Administration -> System -> Authorized Keys -> Apply:"
   echo "  $PUB_LINE"
   printf "Press Enter after authorizing to verify (or e = cancel): "
@@ -203,15 +214,17 @@ while true; do
   printf '  \033[1;32m2)\033[0m Add Node or AP\n'
   printf '  \033[1;32m3)\033[0m Remove Node or AP\n'
   printf '  \033[1;32m4)\033[0m Show Public SSH Key\n'
+  printf '  \033[1;32m5)\033[0m Repair / Refresh Node SSH Key (Replace Stale Key)\n'
   printf '\033[0;36m--------------------------------------------------------------------\033[0m\n'
   printf '  \033[1;36me)\033[0m Exit\n'
   printf '\033[1;36m====================================================================\033[0m\n'
   echo ""
-  printf 'Select [1-4, e]: '; read -r CH
+  printf 'Select [1-5, e]: '; read -r CH
   case "$CH" in
     1)
       echo ""
       echo "--------------------------------------------------------------------"
+      FAILED_IPS=""
       if [ -z "$SAT_IPS" ]; then
         echo "  No managed nodes or APs configured yet."
       else
@@ -221,24 +234,47 @@ while true; do
           MD=$(echo "$RES" | cut -d'|' -f2)
           RL=$(echo "$RES" | cut -d'|' -f3)
           echo "  * ${ip}:${SAT_PORT:-22} (${MD:-Node}${RL:+ - $RL}, SSH Port ${SAT_PORT:-22}) : ${ST}"
+          [ "$ST" != "OK" ] && FAILED_IPS="${FAILED_IPS} ${ip}"
         done
       fi
       echo "--------------------------------------------------------------------"
+      if [ -n "$FAILED_IPS" ]; then
+        echo ""
+        printf "\033[1;33m[!] SSH key check failed for:%s\033[0m\nRepair / refresh SSH key now? [y/N]: " "$FAILED_IPS"
+        read -r HYN
+        case "$HYN" in
+          y|Y)
+            ensure_key
+            for tip in $FAILED_IPS; do
+              echo ""; echo "Refreshing SSH key on $tip (stripping old ccMerlin keys)..."
+              push_key_interactive "$tip" && test_node_ssh "$tip" && echo "[OK] $tip repaired & verified!"
+            done
+            ${ADDON_DIR}/command-center.sh refresh >/dev/null 2>&1 &
+            ${ADDON_DIR}/cc-health.sh refresh >/dev/null 2>&1 &
+            ;;
+        esac
+      fi
       echo ""
       printf "Press Enter to continue..."; read -r _
       ;;
     2)
       echo "--------------------------------------------------------------------"
-      echo "  Note: AiMesh nodes auto-detect automatically if SSH"
+      printf "  \033[1;36mNote:\033[0m AiMesh nodes auto-detect automatically if SSH\n"
       echo "  is enabled on the primary router."
       echo "  For Standalone APs / Media Bridges, enable SSH"
       echo "  (LAN only) on the node first so auto-detection"
       echo "  and key setup can reach it."
-      echo "  Credentials: Use the target node's WebUI admin login"
+      echo ""
+      printf "  \033[1;36mCredentials:\033[0m Use the target node's WebUI admin login\n"
       echo "  (AiMesh uses primary router login; Standalone APs use"
       echo "  that AP's own WebUI admin username & password)."
-      echo "  Privacy: Your SSH password is used once during"
+      echo ""
+      printf "  \033[1;32mPrivacy:\033[0m Your SSH password is used once during\n"
       echo "  setup to install the key and is never stored."
+      echo ""
+      printf "  \033[1;33mTroubleshooting:\033[0m If password login fails (asks twice)\n"
+      echo "  and your username & password are correct, reboot the node"
+      echo "  to clear Dropbear SSH auth state/lockout and try again."
       echo "--------------------------------------------------------------------"
       DET_LIST=$(detect_lan_nodes)
       DEF_IP=""
@@ -307,7 +343,8 @@ while true; do
         break
       done
       while true; do
-        printf "Node SSH / Admin Username (e = cancel): "; read -r NUSER; NUSER=$(printf "%s" "$NUSER" | sed "s/.\\x08//g; s/.\\x7f//g" | tr -cd "A-Za-z0-9._-")
+        printf "Node SSH / Admin Username (e = cancel): "; read -r NUSER
+        NUSER=$(printf "%s" "$NUSER" | awk '{while(sub(/[^\x08\x7f][\x08\x7f]/,"")); gsub(/[\x08\x7f]/,""); print}' | tr -cd "A-Za-z0-9._-")
         case "$NUSER" in "") echo "[ERR] Username cannot be blank."; continue ;; e|E) continue 2 ;; *) break ;; esac
       done
       case "$NUSER" in ""|e|E) continue ;; esac
@@ -375,6 +412,21 @@ while true; do
       echo "--------------------------------------------------------------------"
       echo ""
       printf "Press Enter to continue..."; read -r _
+      ;;
+    5)
+      echo "--------------------------------------------------------------------"
+      if [ -z "$SAT_IPS" ]; then echo "  No configured nodes to repair."; printf "Press Enter..."; read -r _; continue; fi
+      for ip in $SAT_IPS; do echo "  * $ip"; done
+      printf "Node IP to repair/refresh SSH key (Enter = all, e = cancel): "; read -r RIP
+      case "$RIP" in e|E) continue ;; "") TLIST="$SAT_IPS" ;; *) TLIST="$RIP" ;; esac
+      ensure_key
+      for tip in $TLIST; do
+        echo ""; echo "Refreshing SSH key on $tip (stripping old ccMerlin keys)..."
+        push_key_interactive "$tip" && test_node_ssh "$tip" && echo "[OK] $tip repaired & verified!"
+      done
+      ${ADDON_DIR}/command-center.sh refresh >/dev/null 2>&1 &
+      ${ADDON_DIR}/cc-health.sh refresh >/dev/null 2>&1 &
+      printf "\nPress Enter to continue..."; read -r _
       ;;
     e|E) break ;;
   esac

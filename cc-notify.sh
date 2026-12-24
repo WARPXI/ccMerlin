@@ -44,15 +44,20 @@ write_json() {
   mv -f "${OUT_JSON}.tmp.$$" "$OUT_JSON" && chmod 644 "$OUT_JSON"
 }
 dispatch_event() {
-  MOD_PUSHOVER="0"; MOD_PORTAL_TAB="0"; [ -f "$ADDON_DIR/cc.conf" ] && . "$ADDON_DIR/cc.conf"
-  [ "$MOD_PUSHOVER" = "1" ] || [ "$MOD_PORTAL_TAB" = "1" ] || return 0
-  KIND="$1"; EMAC=$(printf '%s' "$2"|tr 'a-f' 'A-F'); EX_TGTS="$3"; TIT="$4"; MSG="$5"; PRIO="${6:-0}"
-  DEF_TK=$(get_def_tok); SENT_U="|"; FIRST_ID=$(awk -F'|' 'NF>=2{print $1;exit}' "$PO_DB")
+  MOD_PUSHOVER="0"; MOD_PORTAL_TAB="0"; MOD_EMAIL_TAB="0"
+  [ -f "$ADDON_DIR/cc.conf" ] && . "$ADDON_DIR/cc.conf"
+  KIND="$1"; EMAC=$(printf '%s' "$2"|tr 'a-f' 'A-F'); EX_TGTS="$3"
+  TIT="$4"; MSG="$5"; PRIO="${6:-0}"; FORCE_CH="${7:-}"
+  if [ "$FORCE_CH" = "em" ] && { [ "$MOD_EMAIL_TAB" = "1" ] || [ -f /jffs/addons/amtm/mail/email.conf ]; }; then
+    case ",$EX_TGTS," in *,admin,*|*,all,*|*,ALL,*) [ -f /jffs/addons/amtm/mail/email.conf ] && { . /jffs/addons/amtm/mail/email.conf; [ -n "$TO_ADDRESS" ] && send_email_one "$TO_ADDRESS" "$TIT" "$MSG"; } ;; esac
+  fi
+  [ "$MOD_PUSHOVER" = "1" ] || [ "$MOD_PORTAL_TAB" = "1" ] || [ "$FORCE_CH" = "em" ] || return 0
+  DEF_TK=$(get_def_tok); SENT_U="|"; SENT_E="|"; FIRST_ID=$(awk -F'|' 'NF>=2{print $1;exit}' "$PO_DB")
   while IFS='|' read -r PID PNM PUK PTK PPR PMC PUT PEM PCH PTSM; do
-    [ -z "$PID" ] || [ -z "$PUK" ] && continue
-    [ -z "$PPR" ] && PPR="wol,mon"; [ -z "$PUT" ] && PUT="wol,mon"
-    MATCH=0
-    IS_ADM=0; { [ "$PID" = "$FIRST_ID" ] || case ",$PPR," in *,admin,*) true ;; *) false ;; esac; } && IS_ADM=1
+    [ -z "$PID" ] && continue
+    [ -z "$PPR" ] && PPR="wol,mon"; [ -z "$PUT" ] && PUT="wol,mon,em_wol,em_mon"
+    MATCH=0; IS_ADM=0
+    { [ "$PID" = "$FIRST_ID" ] || case ",$PPR," in *,admin,*) true ;; *) false ;; esac; } && IS_ADM=1
     case ",$EX_TGTS," in *,all,*|*,ALL,*) MATCH=1 ;; *,admin,*) [ "$IS_ADM" = "1" ] && MATCH=1 ;; *,"$PID",*) MATCH=1 ;; esac
     [ -n "$EMAC" ] && case ",$PMC," in *,"$EMAC",*) MATCH=1 ;; esac
     [ "$MATCH" = "1" ] || continue
@@ -61,18 +66,27 @@ dispatch_event() {
       case ",$PUT," in *,"$KIND",*) ;; *) continue ;; esac
     fi
     [ -z "$PCH" ] && PCH="po"
-    if [ "$MOD_PUSHOVER" = "1" ] && [ -n "$PUK" ] && { [ "$PCH" = "po" ] || [ "$PCH" = "both" ] || [ "$IS_ADM" = "1" ]; }; then
+    DO_PO=0; DO_EM=0
+    if [ "$FORCE_CH" = "po" ]; then DO_PO=1
+    elif [ "$FORCE_CH" = "em" ]; then DO_EM=1
+    else
+      { [ "$PCH" = "po" ] || [ "$PCH" = "both" ] || [ "$IS_ADM" = "1" ]; } && DO_PO=1
+      { [ "$PCH" = "email" ] || [ "$PCH" = "both" ]; } && DO_EM=1
+    fi
+    if [ "$DO_PO" = "1" ] && [ "$MOD_PUSHOVER" = "1" ] && [ -n "$PUK" ]; then
       case "$SENT_U" in *"|${PUK}|"*) ;; *) SENT_U="${SENT_U}${PUK}|"; ETK="${PTK:-$DEF_TK}"; [ -n "$ETK" ] && send_one "$ETK" "$PUK" "$TIT" "$MSG" "$PRIO" & ;; esac
     fi
-    if [ -n "$PEM" ] && { [ "$PCH" = "email" ] || [ "$PCH" = "both" ]; }; then
-      send_email_one "$PEM" "$TIT" "$MSG"
+    if [ "$DO_EM" = "1" ] && [ -n "$PEM" ]; then
+      case "$SENT_E" in *"|${PEM}|"*) ;; *) SENT_E="${SENT_E}${PEM}|"; send_email_one "$PEM" "$TIT" "$MSG" ;; esac
     fi
   done < "$PO_DB"
 }
 save_conf() { printf 'PO_SYS_ALERTS="%s"\nPO_TS_BYPASS="%s"\nPO_REQ_TIME="%s"\nPO_APP_TOKEN="%s"\n' "$PO_SYS_ALERTS" "$PO_TS_BYPASS" "$PO_REQ_TIME" "$PO_APP_TOKEN" > "$PO_CONF"; chmod 600 "$PO_CONF"; }
 case "$1" in
   push) dispatch_event "raw" "" "$2" "$3" "$4" "$5" ;;
-  event) dispatch_event "$2" "$3" "$4" "$5" "$6" "$7" ;;
+  event) dispatch_event "$2" "$3" "$4" "$5" "$6" "$7" "" ;;
+  event_po) dispatch_event "$2" "$3" "$4" "$5" "$6" "$7" "po" ;;
+  event_em) dispatch_event "$2" "$3" "$4" "$5" "$6" "$7" "em" ;;
   sys) [ "$PO_SYS_ALERTS" = "1" ] && dispatch_event "raw" "" "admin" "$2" "$3" "${4:-1}" || dispatch_event "sys" "" "all" "$2" "$3" "${4:-1}" ;;
   ts_bypass) dispatch_event "raw" "$2" "${3:-admin}" "$4" "$5" "1" ;;
   req_time) [ "$PO_REQ_TIME" = "1" ] && dispatch_event "raw" "" "admin" "$2" "$3" "1" ;;

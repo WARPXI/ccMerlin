@@ -17,8 +17,23 @@ set_cfg() {
   touch "$CONF"; sed -i "/^$1=/d" "$CONF"
   printf '%s="%s"\n' "$1" "$2" >> "$CONF"
 }
-make_pw_hash() { _s=$(head -c 8 /dev/urandom | sha256sum | cut -c1-16); _h=$(printf '%s:%s' "$_s" "$1" | sha256sum | awk '{print $1}'); printf '%s$%s' "$_s" "$_h"; }
-verify_pw_hash() { _st="$1"; _in="$2"; case "$_st" in *\$*) _s="${_st%%\$*}"; _h="${_st#*\$}"; [ "$(printf '%s:%s' "$_s" "$_in" | sha256sum | awk '{print $1}')" = "$_h" ] ;; *) [ -n "$_st" ] && [ "$_in" = "$_st" ] ;; esac; }
+make_pw_hash() {
+  _s=$(head -c 16 /dev/urandom | sha256sum | cut -c1-32)
+  _h=$(awk -v s="$_s" -v p="$1" 'BEGIN{cmd="sha256sum"; h=s":"p; for(i=0;i<1000;i++){printf "%s",h |& cmd; close(cmd,"to"); cmd |& getline out; close(cmd); h=substr(out,1,64)} print h}' 2>/dev/null)
+  [ -z "$_h" ] && _h=$(printf '%s:%s' "$_s" "$1" | sha256sum | awk '{print $1}')
+  printf 'sha256iter$1000$%s$%s' "$_s" "$_h"
+}
+verify_pw_hash() {
+  _st="$1"; _in="$2"
+  case "$_st" in
+    sha256iter\$|pbkdf2\$*)
+      _it=$(printf '%s' "$_st" | cut -d'$' -f2); _s=$(printf '%s' "$_st" | cut -d'$' -f3); _h=$(printf '%s' "$_st" | cut -d'$' -f4)
+      _g=$(awk -v s="$_s" -v p="$_in" -v n="$_it" 'BEGIN{cmd="sha256sum"; h=s":"p; for(i=0;i<n;i++){printf "%s",h |& cmd; close(cmd,"to"); cmd |& getline out; close(cmd); h=substr(out,1,64)} print h}' 2>/dev/null)
+      [ -n "$_g" ] && [ "$_g" = "$_h" ] ;;
+    *\$*) _s="${_st%%\$*}"; _h="${_st#*\$}"; [ "$(printf '%s:%s' "$_s" "$_in" | sha256sum | awk '{print $1}')" = "$_h" ] ;;
+    *) [ -n "$_st" ] && [ "$_in" = "$_st" ] ;;
+  esac
+}
 urldecode() { cc_urldecode "$1"; }
 get_field() {
   printf '%s' "$1" | tr '&' '\n' | awk -F= -v k="$2" '$1==k{sub(/^[^=]*=/,""); print; exit}'
@@ -27,25 +42,25 @@ html_esc() { cc_html_esc "$1"; }
 admin_id() { awk -F'|' 'NF>=2{print $1; exit}' "$PO_DB" 2>/dev/null; }
 
 fw_clear() {
-  iptables -w -D INPUT -p tcp --dport "$PORTAL_PORT" -j CC_PORTAL 2>/dev/null
-  while iptables -w -S INPUT 2>/dev/null | grep -q " -j CC_PORTAL"; do
-    R=$(iptables -w -S INPUT | grep -m1 " -j CC_PORTAL" | sed 's/^-A /-D /')
+  iptables -D INPUT -p tcp --dport "$PORTAL_PORT" -j CC_PORTAL 2>/dev/null
+  while iptables -S INPUT 2>/dev/null | grep -q " -j CC_PORTAL"; do
+    R=$(iptables -S INPUT | grep -m1 " -j CC_PORTAL" | sed 's/^-A /-D /')
     iptables $R 2>/dev/null || break
   done
-  iptables -w -F CC_PORTAL 2>/dev/null; iptables -w -X CC_PORTAL 2>/dev/null
+  iptables -F CC_PORTAL 2>/dev/null; iptables -X CC_PORTAL 2>/dev/null
 }
 fw_apply() {
   fw_clear
   [ "$PORTAL_ENABLED" = "1" ] || [ "$MOD_PORTAL_TAB" = "1" ] || return 0
-  iptables -w -N CC_PORTAL 2>/dev/null; iptables -w -F CC_PORTAL 2>/dev/null
-  iptables -w -A CC_PORTAL -i br0 -j ACCEPT
-  iptables -w -A CC_PORTAL -i wgs+ -j ACCEPT
-  iptables -w -A CC_PORTAL -i tun+ -j ACCEPT
-  iptables -w -A CC_PORTAL -i ipsec+ -j ACCEPT
-  iptables -w -A CC_PORTAL -j DROP
-  iptables -w -I INPUT 1 -p tcp --dport "$PORTAL_PORT" -j CC_PORTAL || return 1
-  iptables -w -C INPUT -p tcp --dport "$PORTAL_PORT" -j CC_PORTAL 2>/dev/null || return 1
-  iptables -w -S CC_PORTAL 2>/dev/null | grep -q -- "-j DROP" || return 1
+  iptables -N CC_PORTAL 2>/dev/null; iptables -F CC_PORTAL 2>/dev/null
+  iptables -A CC_PORTAL -i br0 -j ACCEPT
+  iptables -A CC_PORTAL -i wgs+ -j ACCEPT
+  iptables -A CC_PORTAL -i tun+ -j ACCEPT
+  iptables -A CC_PORTAL -i ipsec+ -j ACCEPT
+  iptables -A CC_PORTAL -j DROP
+  iptables -I INPUT 1 -p tcp --dport "$PORTAL_PORT" -j CC_PORTAL || return 1
+  iptables -C INPUT -p tcp --dport "$PORTAL_PORT" -j CC_PORTAL 2>/dev/null || return 1
+  iptables -S CC_PORTAL 2>/dev/null | grep -q -- "-j DROP" || return 1
 }
 stop_daemon() {
   [ -f "$PID_F" ] && kill "$(cat "$PID_F" 2>/dev/null)" 2>/dev/null
@@ -54,6 +69,7 @@ stop_daemon() {
   fw_clear
 }
 start_daemon() {
+  exec 9>/tmp/cc_portal.fd; flock 9
   rm -f "$ADDON_DIR/cc_portal_paused"; stop_daemon
   [ "$PORTAL_ENABLED" = "1" ] || [ "$MOD_PORTAL_TAB" = "1" ] || { "$ADDON_DIR/cc-notify.sh" >/dev/null 2>&1; return 0; }
   SOCAT_BIN=""; for b in /usr/sbin/socat /opt/bin/socat $(command -v socat 2>/dev/null); do [ -x "$b" ] && { SOCAT_BIN="$b"; break; }; done
@@ -127,7 +143,7 @@ serve_http() {
       if [ -n "$RPID" ] && [ "$RPID" != "$(admin_id)" ] && [ -n "$RPW" ] && verify_pw_hash "$RPW" "$LP" && [ "$RPEN" = "0" ]; then
         FLASH="Your portal login profile is temporarily disabled."
       elif [ -n "$RPID" ] && [ "$RPID" != "$(admin_id)" ] && [ -n "$RPW" ] && verify_pw_hash "$RPW" "$LP"; then
-        case "$RPW" in *\$*) ;; *) set_auth "${RPID}|${LU}|${LP}" >/dev/null 2>&1 ;; esac
+        case "$RPW" in sha256iter\$|pbkdf2\$*) ;; *) set_auth "${RPID}|${LU}|${LP}" >/dev/null 2>&1 ;; esac
         rm -f "$F_FILE"; NS=$(head -c 16 /dev/urandom | sha256sum | cut -c1-32); CSRF_TOK=$(head -c 16 /dev/urandom | sha256sum | cut -c1-32)
         printf '%s|%s|%s\n' "$RPID" "$NOW" "$CSRF_TOK" > "$SESS_DIR/$NS"; AUTH_PID="$RPID"
         SET_CK="Set-Cookie: cc_psess=${NS}; Path=/; HttpOnly; SameSite=Strict$(printf '\r')"
@@ -179,8 +195,12 @@ serve_http() {
       elif [ -n "$CU" ]; then set_auth "${AUTH_PID}|${CU}|${NP}" >/dev/null 2>&1; FLASH="Portal password updated!"
       fi
     elif [ "$ACT" = "utog" ]; then
-      TW=$(get_field "$BODY" "twol"); TM=$(get_field "$BODY" "tmon"); TS=$(get_field "$BODY" "tsys"); NCH=$(get_field "$BODY" "chan" | tr -cd 'a-z'); NTG=""
-      [ "$TW" = "1" ] && NTG="wol"; [ "$TM" = "1" ] && NTG="${NTG:+$NTG,}mon"; [ "$TS" = "1" ] && NTG="${NTG:+$NTG,}sys"
+      TW=$(get_field "$BODY" "twol"); TM=$(get_field "$BODY" "tmon")
+      EW=$(get_field "$BODY" "ewol"); EM=$(get_field "$BODY" "emon")
+      TS=$(get_field "$BODY" "tsys"); NCH=$(get_field "$BODY" "chan" | tr -cd 'a-z'); NTG=""
+      [ "$TW" = "1" ] && NTG="wol"; [ "$TM" = "1" ] && NTG="${NTG:+$NTG,}mon"
+      [ "$EW" = "1" ] && NTG="${NTG:+$NTG,}em_wol"; [ "$EM" = "1" ] && NTG="${NTG:+$NTG,}em_mon"
+      [ "$TS" = "1" ] && NTG="${NTG:+$NTG,}sys"
       "$ADDON_DIR/cc-notify.sh" set_utog "${AUTH_PID}|${NTG:-none}|${NCH:-po}" >/dev/null 2>&1; FLASH="Notification preferences updated!"
     elif [ "$ACT" = "req_time" ]; then
       PPR=$(awk -F'|' -v id="$AUTH_PID" '$1==id{print $5;exit}' "$PO_DB"); PTSM=$(awk -F'|' -v id="$AUTH_PID" '$1==id{print $10;exit}' "$PO_DB")

@@ -1,5 +1,5 @@
 #!/bin/sh
-VERSION=$(sed -n 's/^VERSION="\([^"]*\)".*/\1/p' "${0%/*}/command-center.sh" 2>/dev/null); [ -z "$VERSION" ] && VERSION="1.2.0"
+VERSION=$(sed -n 's/^VERSION="\([^"]*\)".*/\1/p' "${0%/*}/command-center.sh" 2>/dev/null); [ -z "$VERSION" ] && VERSION="1.2.1"
 ADDON_DIR="$(cd "$(dirname "$0")" && pwd)"
 . "$ADDON_DIR/cc-lib.sh"
 [ -f ${ADDON_DIR}/dev_rules.conf ] && . ${ADDON_DIR}/dev_rules.conf
@@ -96,56 +96,73 @@ notify_wol_event() {
     [ -n "$LN" ] && [ "$LN" != "Unknown Device" ] && PNAME="$LN"
   fi
   [ -z "$PNAME" ] && PNAME="$PMAC"
-  COL=4; [ "$KIND" = "mon" ] && COL=5
-  TGTS=$(awk -F'|' -v m="$PMAC" -v c="$COL" 'toupper($1)==m{print $c;exit}' "$DEV_DB" 2>/dev/null)
+  PCOL=4; ECOL=6; [ "$KIND" = "mon" ] && { PCOL=5; ECOL=7; }
+  PTGTS=$(awk -F'|' -v m="$PMAC" -v c="$PCOL" 'toupper($1)==m{print $c;exit}' "$DEV_DB" 2>/dev/null)
+  ETGTS=$(awk -F'|' -v m="$PMAC" -v c="$ECOL" 'toupper($1)==m{print $c;exit}' "$DEV_DB" 2>/dev/null)
   HAS_PMAC=0
   [ -f "$ADDON_DIR/cc_pushover_profiles.db" ] && grep -qi "$PMAC" "$ADDON_DIR/cc_pushover_profiles.db" && HAS_PMAC=1
   if [ "$KIND" = "wol" ]; then
-    [ -z "$TGTS" ] || [ "$TGTS" = "0" ] || [ "$TGTS" = "off" ] && TGTS="admin"
+    { [ -z "$PTGTS" ] || [ "$PTGTS" = "0" ] || [ "$PTGTS" = "off" ]; } && PTGTS="admin"
   elif [ "$HAS_PMAC" = 0 ]; then
-    [ -z "$TGTS" ] || [ "$TGTS" = "0" ] || [ "$TGTS" = "off" ] && return 0
+    { [ -z "$PTGTS" ] || [ "$PTGTS" = "0" ] || [ "$PTGTS" = "off" ]; } && PTGTS=""
   fi
+  { [ "$ETGTS" = "0" ] || [ "$ETGTS" = "off" ]; } && ETGTS=""
+  [ -z "$PTGTS" ] && [ -z "$ETGTS" ] && return 0
   RTR=$(nvram get odmpid 2>/dev/null); [ -z "$RTR" ] && RTR=$(nvram get productid 2>/dev/null)
-  NOW_P=$(date '+%b %d, %Y %I:%M:%S %p')
-  SF_TXT="${PPEER}"
+  NOW_P=$(date '+%b %d, %Y %I:%M:%S %p'); SF_TXT="${PPEER}"
   if [ "$PSRC" = "ccMerlin WebUI" ] || [ "$PSRC" = "Stock ASUS WebUI" ] || [ "$PSRC" = "User Portal" ]; then
     SF_TXT="${PPEER}"; TM_LBL="Triggered"
   else
-    TM_LBL="Packet Sent"
-    SN_ONLY=$(lookup_sender "$PPEER" 2>/dev/null)
+    TM_LBL="Packet Sent"; SN_ONLY=$(lookup_sender "$PPEER" 2>/dev/null)
     NET_CLEAN=$(printf '%s' "$PSRC" | sed 's/ (.*//')
-    if [ -n "$SN_ONLY" ]; then SF_TXT="${SN_ONLY} (${PPEER} via ${NET_CLEAN})"
-    else SF_TXT="${PPEER} (via ${NET_CLEAN})"; fi
+    [ -n "$SN_ONLY" ] && SF_TXT="${SN_ONLY} (${PPEER} via ${NET_CLEAN})" || SF_TXT="${PPEER} (via ${NET_CLEAN})"
   fi
+  PRIO="0"
   if [ "$KIND" = "mon" ]; then
-    TIT="[${RTR:-ccMerlin}] 🟢 ${PNAME} Came Online (Manual Power-On)"
-    MSG=$(printf '• Device: %s (%s / %s)\n• Detected Online: %s\n• Trigger: Manual Power Button / OS Wake' \
-      "$PNAME" "${PIP:-LAN}" "$PMAC" "$NOW_P")
-    "$ADDON_DIR/cc-notify.sh" event "$KIND" "$PMAC" "$TGTS" "$TIT" "$MSG" "0"
+    TIT="[${RTR:-ccMerlin}] ${PNAME} Came Online (Manual Power-On)"
+    MSG=$(printf '• Device: %s (%s / %s)
+• Detected Online: %s
+• Trigger: Manual Power Button / OS Wake' "$PNAME" "${PIP:-LAN}" "$PMAC" "$NOW_P")
   elif [ "$PST" = "SUCCESS" ]; then
     ALR_TH="${DEV_WOL_ALREADY_ON_SEC:-5}"; EL_N=$(printf '%s' "$PEL" | tr -cd '0-9')
     if [ "${ALR_TH:-0}" -gt 0 ] && [ -n "$EL_N" ] && [ "$EL_N" -le "$ALR_TH" ]; then
-      TIT="[${RTR:-ccMerlin}] ℹ️ ${PNAME} Responded Immediately (${PEL} — Likely Already On)"
-      MSG=$(printf '%s responded in %s (<= %ss threshold) — computer was likely already powered on!\n• Device: %s (%s / %s)\n• %s: %s\n• Online Confirmed: %s (%s)\n• Sent From: %s\n• Method: %s' "$PNAME" "$PEL" "$ALR_TH" "$PNAME" "${PIP:-LAN}" "$PMAC" "$TM_LBL" "${PSENT:-$NOW_P}" "$NOW_P" "$PEL" "$SF_TXT" "$PMETH")
+      TIT="[${RTR:-ccMerlin}] ${PNAME} Responded Immediately (${PEL} — Likely Already On)"
+      MSG=$(printf '%s responded in %s (<= %ss threshold) — computer was likely already powered on!
+• Device: %s (%s / %s)
+• %s: %s
+• Online Confirmed: %s (%s)
+• Sent From: %s
+• Method: %s' "$PNAME" "$PEL" "$ALR_TH" "$PNAME" "${PIP:-LAN}" "$PMAC" "$TM_LBL" "${PSENT:-$NOW_P}" "$NOW_P" "$PEL" "$SF_TXT" "$PMETH")
     else
-      TIT="[${RTR:-ccMerlin}] ✅ ${PNAME} Woke Successfully (${PEL})"
-      MSG=$(printf '%s came online after Wake-on-LAN!\n• Device: %s (%s / %s)\n• %s: %s\n• Wake Detected: %s (%s)\n• Sent From: %s\n• Method: %s' "$PNAME" "$PNAME" "${PIP:-LAN}" "$PMAC" "$TM_LBL" "${PSENT:-$NOW_P}" "$NOW_P" "$PEL" "$SF_TXT" "$PMETH")
+      TIT="[${RTR:-ccMerlin}] ${PNAME} Woke Successfully (${PEL})"
+      MSG=$(printf '%s came online after Wake-on-LAN!
+• Device: %s (%s / %s)
+• %s: %s
+• Wake Detected: %s (%s)
+• Sent From: %s
+• Method: %s' "$PNAME" "$PNAME" "${PIP:-LAN}" "$PMAC" "$TM_LBL" "${PSENT:-$NOW_P}" "$NOW_P" "$PEL" "$SF_TXT" "$PMETH")
     fi
-    "$ADDON_DIR/cc-notify.sh" event "$KIND" "$PMAC" "$TGTS" "$TIT" "$MSG" "0"
   else
-    TIT="[${RTR:-ccMerlin}] ❌ ${PNAME} Failed to Wake"
-    MSG=$(printf '%s did NOT come online (%s).\n• Reason: %s\n• Device: %s (%s / %s)\n• %s: %s\n• Checked Until: %s\n• Sent From: %s\n• Method: %s' \
-      "$PNAME" "$PEL" "${PWHY:-Host did not respond to ping or ARP within timeout.}" "$PNAME" "${PIP:-Unassigned}" "$PMAC" "$TM_LBL" "${PSENT:-$NOW_P}" "$NOW_P" "$SF_TXT" "$PMETH")
-    "$ADDON_DIR/cc-notify.sh" event "$KIND" "$PMAC" "$TGTS" "$TIT" "$MSG" "1"
+    PRIO="1"; TIT="[${RTR:-ccMerlin}] ${PNAME} Failed to Wake"
+    MSG=$(printf '%s did NOT come online (%s).
+• Reason: %s
+• Device: %s (%s / %s)
+• %s: %s
+• Checked Until: %s
+• Sent From: %s
+• Method: %s' "$PNAME" "$PEL" "${PWHY:-Host did not respond to ping or ARP within timeout.}" "$PNAME" "${PIP:-Unassigned}" "$PMAC" "$TM_LBL" "${PSENT:-$NOW_P}" "$NOW_P" "$SF_TXT" "$PMETH")
   fi
+  [ -n "$PTGTS" ] && "$ADDON_DIR/cc-notify.sh" event_po "$KIND" "$PMAC" "$PTGTS" "$TIT" "$MSG" "$PRIO"
+  [ -n "$ETGTS" ] && "$ADDON_DIR/cc-notify.sh" event_em "em_${KIND}" "$PMAC" "$ETGTS" "$TIT" "$MSG" "$PRIO"
 }
 check_pc_monitor_passive() {
+  [ "$(cut -d. -f1 /proc/uptime 2>/dev/null)" -lt 180 ] 2>/dev/null && return 0
   { [ -f "$DEV_DB" ] && cat "$DEV_DB"; [ -f "$ADDON_DIR/cc_pushover_profiles.db" ] && awk -F'|' 'NR>1 && $6!=""{n=split($6,a,",");for(i=1;i<=n;i++)print a[i]"||"a[i]"|0|0"}' "$ADDON_DIR/cc_pushover_profiles.db"; } | awk -F'|' '$1!="" && !seen[toupper($1)]++' > /tmp/cc_mon_all.$$
   [ -s /tmp/cc_mon_all.$$ ] || { rm -f /tmp/cc_mon_all.$$; return 0; }
   [ -f "$MON_DB" ] || touch "$MON_DB"
   ON_SET=$( { [ -s /www/user/command_center_data.json ] && tr '{' '\n' < /www/user/command_center_data.json | awk -F'"' '/"mac":/ && !/"blocked":true/{for(i=1;i<=NF;i++)if($i=="mac")print toupper($(i+2))}'; ip neigh show 2>/dev/null | awk '($NF ~ /^(REACHABLE|DELAY|PROBE)$/) && $5 ~ /:/{print toupper($5)}'; } | sort -u )
   NOW_E=$(date +%s)
-  while IFS='|' read -r SMAC SIP SNAME PWOL PMON; do
+  while IFS='|' read -r SMAC SIP SNAME PWOL PMON EWOL EMON; do
     [ -z "$SMAC" ] && continue
     SMAC=$(echo "$SMAC" | tr 'a-f' 'A-F')
     CST="OFFLINE"; printf '%s\n' "$ON_SET" | grep -Fxq "$SMAC" && CST="CONNECTED"
@@ -443,7 +460,7 @@ collect_wol() {
     LISTENERS_JSON="${LISTENERS_JSON}{\"ip\":\"$(json_esc "$BIP")\",\"label\":\"$LBL\"}"
   done
   SAVED_JSON=""; FIRST_S=1
-  while IFS='|' read -r SMAC SIP SNAME PWOL PMON; do
+  while IFS='|' read -r SMAC SIP SNAME PWOL PMON EWOL EMON; do
     [ -z "$SMAC" ] && continue
     SMAC=$(echo "$SMAC" | tr 'a-f' 'A-F')
     SIP=$(sync_dhcp_ip "$SMAC" "$SIP")
@@ -451,13 +468,17 @@ collect_wol() {
       ST=$(grep -oE "\"mac\":\"${SMAC}\"[^}]*\"status\":\"[^\"]*\"" "$OUT_JSON" 2>/dev/null | sed -n 's/.*"status":"\([^"]*\)".*/\1/p' | head -n 1)
       [ -z "$ST" ] && ST="OFFLINE"
     else
-      ST="OFFLINE"; check_online "$SIP" && ST="CONNECTED"
+      ST="OFFLINE"
+      if check_online "$SIP"; then
+        _am=$(awk -v ip="$SIP" '$1==ip && $4!="00:00:00:00:00:00"{print toupper($4); exit}' /proc/net/arp 2>/dev/null)
+        [ -z "$_am" ] || [ "$_am" = "$SMAC" ] && ST="CONNECTED"
+      fi
     fi
     LWAKE=$(awk -F'|' -v m="$SMAC" 'toupper($1)==m {print $2; exit}' "$LWAKE_DB" 2>/dev/null)
     [ -z "$LWAKE" ] && LWAKE=$(awk -F'|' -v m="$SMAC" 'toupper($3)==m {if($7=="SENT") lw="Packet Sent via "$5" ("$1") (SENT)"; else if($7=="SUCCESS") lw="Woke "$1" ("$8") (SUCCESS)"; else lw=$7" ("$1")"} END{print lw}' "$HIST_LOG" 2>/dev/null)
     [ $FIRST_S -eq 0 ] && SAVED_JSON="${SAVED_JSON},"
     FIRST_S=0
-    SAVED_JSON="${SAVED_JSON}{\"mac\":\"$(json_esc "$SMAC")\",\"ip\":\"$(json_esc "$SIP")\",\"name\":\"$(json_esc "$SNAME")\",\"po_wol\":\"$(json_esc "${PWOL:-0}")\",\"po_mon\":\"$(json_esc "${PMON:-0}")\",\"status\":\"$ST\",\"last_wake\":\"$(json_esc "${LWAKE:-Never}")\"}"
+    SAVED_JSON="${SAVED_JSON}{\"mac\":\"$(json_esc "$SMAC")\",\"ip\":\"$(json_esc "$SIP")\",\"name\":\"$(json_esc "$SNAME")\",\"po_wol\":\"$(json_esc "${PWOL:-0}")\",\"po_mon\":\"$(json_esc "${PMON:-0}")\",\"em_wol\":\"$(json_esc "${EWOL:-0}")\",\"em_mon\":\"$(json_esc "${EMON:-0}")\",\"status\":\"$ST\",\"last_wake\":\"$(json_esc "${LWAKE:-Never}")\"}"
   done < "$DEV_DB"
 
   KNOWN_JSON=""
@@ -496,7 +517,8 @@ check_saved_fast() {
       ST="OFFLINE"
       if [ -n "$SIP" ]; then
         if ping -c 2 -W 1 "$SIP" >/dev/null 2>&1 || ip neigh show "$SIP" 2>/dev/null | grep -qE 'REACHABLE|PROBE'; then
-          ST="CONNECTED"
+          _am=$(awk -v ip="$SIP" '$1==ip && $4!="00:00:00:00:00:00"{print toupper($4); exit}' /proc/net/arp 2>/dev/null)
+          if [ -z "$_am" ] || [ "$_am" = "$SMAC" ]; then ST="CONNECTED"; else awk -F'|' -v OFS='|' -v m="$SMAC" '{if(toupper($1)==m) $2=""; print}' "$DEV_DB" > "${DEV_DB}.tmp" && mv -f "${DEV_DB}.tmp" "$DEV_DB"; fi
         else
           ARP_B=$(which arping 2>/dev/null)
           [ -n "$ARP_B" ] && "$ARP_B" -c 1 -w 1 -I br0 "$SIP" >/dev/null 2>&1 && ST="CONNECTED"
@@ -547,7 +569,9 @@ case "$1" in
       awk -F'|' -v m="$AMAC" 'toupper($1)!=m' "$DEV_DB" > "${DEV_DB}.tmp" 2>/dev/null
       OPW=$(awk -F'|' -v m="$AMAC" 'toupper($1)==m{print $4;exit}' "$DEV_DB" 2>/dev/null)
       OPM=$(awk -F'|' -v m="$AMAC" 'toupper($1)==m{print $5;exit}' "$DEV_DB" 2>/dev/null)
-      printf '%s|%s|%s|%s|%s\n' "$AMAC" "$AIP" "${ANAME:-PC}" "${OPW:-0}" "${OPM:-0}" >> "${DEV_DB}.tmp"
+      OEW=$(awk -F'|' -v m="$AMAC" 'toupper($1)==m{print $6;exit}' "$DEV_DB" 2>/dev/null)
+      OEM=$(awk -F'|' -v m="$AMAC" 'toupper($1)==m{print $7;exit}' "$DEV_DB" 2>/dev/null)
+      printf '%s|%s|%s|%s|%s|%s|%s\n' "$AMAC" "$AIP" "${ANAME:-PC}" "${OPW:-0}" "${OPM:-0}" "${OEW:-0}" "${OEM:-0}" >> "${DEV_DB}.tmp"
       mv -f "${DEV_DB}.tmp" "$DEV_DB"
       check_saved_fast
       collect_wol
@@ -561,6 +585,14 @@ case "$1" in
   clear_history) : > "$HIST_LOG"; CC_WOL_FAST=1 collect_wol; unset CC_WOL_FAST ;;
   refresh|"") run_watchdog; collect_wol ;;
   mon_check) check_pc_monitor_passive ;;
+  set_em)
+    printf '%s\n' "$2" | tr ';' '\n' | while IFS='|' read -r PMAC EWOL EMON; do
+      [ -z "$PMAC" ] && continue; PMAC=$(echo "$PMAC" | tr 'a-f' 'A-F')
+      EWOL=$(printf '%s' "$EWOL" | tr -cd 'A-Za-z0-9,_'); [ -z "$EWOL" ] && EWOL="0"
+      EMON=$(printf '%s' "$EMON" | tr -cd 'A-Za-z0-9,_'); [ -z "$EMON" ] && EMON="0"
+      awk -F'|' -v OFS='|' -v m="$PMAC" -v w="$EWOL" -v n="$EMON" '{if(toupper($1)==m){$6=w;$7=n} print}' "$DEV_DB" > "${DEV_DB}.tmp" && mv -f "${DEV_DB}.tmp" "$DEV_DB"
+    done
+    CC_WOL_FAST=1 collect_wol; unset CC_WOL_FAST ;;
   set_po)
     printf '%s\n' "$2" | tr ';' '\n' | while IFS='|' read -r PMAC PWOL PMON; do
       [ -z "$PMAC" ] && continue; PMAC=$(echo "$PMAC" | tr 'a-f' 'A-F')

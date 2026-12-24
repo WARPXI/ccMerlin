@@ -1,5 +1,5 @@
 #!/bin/sh
-VERSION=$(sed -n 's/^VERSION="\([^"]*\)".*/\1/p' "${0%/*}/command-center.sh" 2>/dev/null); [ -z "$VERSION" ] && VERSION="1.2.0"
+VERSION=$(sed -n 's/^VERSION="\([^"]*\)".*/\1/p' "${0%/*}/command-center.sh" 2>/dev/null); [ -z "$VERSION" ] && VERSION="1.2.1"
 ADDON_DIR="$(cd "$(dirname "$0")" && pwd)"
 DEV_DB="${ADDON_DIR}/cc_vpn_wol_devices.db"
 SEEN_DB="${ADDON_DIR}/device_seen.db"
@@ -14,46 +14,23 @@ mkdir -p "$ADDON_DIR" /www/user
 [ -f "$HIDE_DB" ] || touch "$HIDE_DB"
 
 scrub_asus_macs() {
+  return 0
   [ -s "$PURGE_DB" ] || return 0
-  nvram get custom_clientlist > /tmp/cc_ccl_pre_scrub.bak 2>/dev/null
-  if [ -s /tmp/cc_ccl_pre_scrub.bak ]; then
-    OLD_CNT=$(tr '<' '\n' < /tmp/cc_ccl_pre_scrub.bak | grep -c '>')
-    NEW_CCL=$(awk -v RS='<' -v ORS='<' -F'>' '
-      NR==FNR { pg[toupper($1)]=1; next }
-      NF>=2 && $2 ~ /:/ {
-        m=toupper($2); gsub(/^[ \t]+|[ \t]+$/,"",m)
-        if (pg[m]) next
-        print $0
-      }
-    ' "$PURGE_DB" /tmp/cc_ccl_pre_scrub.bak | sed 's/<$//')
-    NEW_CNT=$(printf '%s' "$NEW_CCL" | tr '<' '\n' | grep -c '>')
-    if [ -n "$NEW_CCL" ] && [ "$NEW_CNT" -le "$OLD_CNT" ] && [ "$((OLD_CNT - NEW_CNT))" -ge 1 ]; then
-      nvram set custom_clientlist="$NEW_CCL"
-      nvram commit
+  for SRC in NVRAM FILE; do
+    RAW=""; [ "$SRC" = "NVRAM" ] && RAW=$(nvram get custom_clientlist 2>/dev/null) || { [ -s /jffs/nvram/custom_clientlist ] && RAW=$(cat /jffs/nvram/custom_clientlist 2>/dev/null); }
+    [ -n "$RAW" ] || continue
+    OLD_CNT=$(printf "%s" "$RAW" | tr "<" "\n" | grep -c ">")
+    NEW_CCL=$(printf "%s" "$RAW" | tr "<" "\n" | awk -F">" 'NR==FNR{pg[toupper($1)]=1;next} NF>=2 && $2 ~ /:/ {m=toupper($2);gsub(/^[ \t]+|[ \t]+$/,"",m); if(pg[m])next; out=(out?out"<":"")$0} END{printf "%s",out}' "$PURGE_DB" -)
+    NEW_CNT=$(printf "%s" "$NEW_CCL" | tr "<" "\n" | grep -c ">")
+    if [ "$NEW_CNT" -lt "$OLD_CNT" ]; then
+      if [ "$SRC" = "NVRAM" ]; then nvram set custom_clientlist="$NEW_CCL"; nvram commit; else printf "%s" "$NEW_CCL" > /jffs/nvram/custom_clientlist; fi
     fi
-  fi
+  done
   if [ -s /jffs/nmp_cl_json.js ]; then
-    cp -f /jffs/nmp_cl_json.js /tmp/cc_nmp_pre_scrub.bak
-    sed 's/^{//; s/}$//; s/},"/}\n"/g' /jffs/nmp_cl_json.js | awk '
-      NR==FNR { pg[toupper($1)]=1; next }
-      {
-        line=$0; drop=0
-        for (m in pg) { if (index(toupper(line), "\"" m "\"") > 0) { drop=1; break } }
-        if (!drop && length(line) > 5) {
-          if (out != "") out = out "," line; else out = line
-        }
-      }
-      END { if (out != "") print "{" out "}" }
-    ' "$PURGE_DB" - > /tmp/cc_nmp_clean.$$
-    if [ -s /tmp/cc_nmp_clean.$$ ] && grep -q '^{.*}$' /tmp/cc_nmp_clean.$$; then
-      mv -f /tmp/cc_nmp_clean.$$ /jffs/nmp_cl_json.js
-    else
-      rm -f /tmp/cc_nmp_clean.$$
-    fi
+    sed 's/^{//; s/}$//; s/},"/}\n"/g' /jffs/nmp_cl_json.js | awk 'NR==FNR{pg[toupper($1)]=1;next} {line=$0;drop=0;for(m in pg)if(index(toupper(line),"\""m"\"")>0){drop=1;break} if(!drop&&length(line)>5)out=(out?out",":"")line} END{if(out!="")print "{"out"}"}' "$PURGE_DB" - > /tmp/cc_nmp_clean.$$
+    [ -s /tmp/cc_nmp_clean.$$ ] && grep -q '^{.*}$' /tmp/cc_nmp_clean.$$ && mv -f /tmp/cc_nmp_clean.$$ /jffs/nmp_cl_json.js || rm -f /tmp/cc_nmp_clean.$$
   fi
-  if [ -s "$OVR_DB" ]; then
-    awk -F'|' 'NR==FNR { pg[toupper($1)]=1; next } !pg[toupper($1)]' "$PURGE_DB" "$OVR_DB" > "${OVR_DB}.tmp.$$" && mv -f "${OVR_DB}.tmp.$$" "$OVR_DB"
-  fi
+  [ -s "$OVR_DB" ] && awk -F"|" 'NR==FNR{pg[toupper($1)]=1;next} !pg[toupper($1)]' "$PURGE_DB" "$OVR_DB" > "${OVR_DB}.tmp.$$" && mv -f "${OVR_DB}.tmp.$$" "$OVR_DB"
 }
 collect_historic() {
   UPD=$(date "+%b %d, %Y %I:%M:%S %p")

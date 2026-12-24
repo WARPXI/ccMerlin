@@ -1,5 +1,5 @@
 #!/bin/sh
-VERSION=$(sed -n 's/^VERSION="\([^"]*\)".*/\1/p' "${0%/*}/command-center.sh" 2>/dev/null); [ -z "$VERSION" ] && VERSION="1.2.0"
+VERSION=$(sed -n 's/^VERSION="\([^"]*\)".*/\1/p' "${0%/*}/command-center.sh" 2>/dev/null); [ -z "$VERSION" ] && VERSION="1.2.1"
 ADDON_DIR="$(cd "$(dirname "$0")" && pwd)"
 [ -f /tmp/cc_node_hex ] || exit 0
 HEX=$(tr -cd '0-9A-Fa-f' < /tmp/cc_node_hex)
@@ -8,6 +8,7 @@ rm -f /tmp/cc_node_hex
 STR=$(printf '%b' "$(echo "$HEX" | sed 's/../\\x&/g')")
 case "$STR" in
   wol_set_po\|*) /jffs/addons/command-center/cc-vpn_wol.sh set_po "${STR#wol_set_po|}"; exit 0 ;;
+  wol_set_em\|*) /jffs/addons/command-center/cc-vpn_wol.sh set_em "${STR#wol_set_em|}"; exit 0 ;;
   po_ptl_wd) /jffs/addons/command-center/cc-portal.sh start; exit 0 ;;
   po_ptl_pause) /jffs/addons/command-center/cc-portal.sh pause; exit 0 ;;
   po_ptl_gwifi\|*) /jffs/addons/command-center/cc-portal.sh set_gwifi "${STR#po_ptl_gwifi|}"; exit 0 ;;
@@ -40,12 +41,12 @@ EOP
     PAY="${STR#save_dev_rules|}"
     CONF="${ADDON_DIR}/dev_rules.conf"
     JOUT="/www/user/cc_dev_rules.json"
-    IK=$(printf '%s' "$PAY" | awk -F'|' '{print $1}' | tr -d '"\\`$')
-    IS=$(printf '%s' "$PAY" | awk -F'|' '{print $2}' | tr -d '"\\`$')
-    ID=$(printf '%s' "$PAY" | awk -F'|' '{print $3}' | tr -d '"\\`$')
-    WK=$(printf '%s' "$PAY" | awk -F'|' '{print $4}' | tr -d '"\\`$')
-    WB=$(printf '%s' "$PAY" | awk -F'|' '{print $5}' | tr -d '"\\`$')
-    WE=$(printf '%s' "$PAY" | awk -F'|' '{print $6}' | tr -d '"\\`$')
+    IK=$(printf '%s' "$PAY" | awk -F'|' '{print $1}' | tr -d '"\\`$\r\n')
+    IS=$(printf '%s' "$PAY" | awk -F'|' '{print $2}' | tr -d '"\\`$\r\n')
+    ID=$(printf '%s' "$PAY" | awk -F'|' '{print $3}' | tr -d '"\\`$\r\n')
+    WK=$(printf '%s' "$PAY" | awk -F'|' '{print $4}' | tr -d '"\\`$\r\n')
+    WB=$(printf '%s' "$PAY" | awk -F'|' '{print $5}' | tr -d '"\\`$\r\n')
+    WE=$(printf '%s' "$PAY" | awk -F'|' '{print $6}' | tr -d '"\\`$\r\n')
     WW=$(printf '%s' "$PAY" | awk -F'|' '{print $7}' | tr -cd '0-9'); [ -z "$WW" ] && WW=45
     WV=$(printf '%s' "$PAY" | awk -F'|' '{print $8}' | tr -cd '0-9'); [ -z "$WV" ] && WV=15
     NT=$(printf '%s' "$PAY" | awk -F'|' '{print $9}' | tr -cd '0-9'); [ -z "$NT" ] && NT=5

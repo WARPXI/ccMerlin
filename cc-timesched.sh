@@ -1,5 +1,5 @@
 #!/bin/sh
-VERSION=$(sed -n 's/^VERSION="\([^"]*\)".*/\1/p' "${0%/*}/command-center.sh" 2>/dev/null); [ -z "$VERSION" ] && VERSION="1.2.0"
+VERSION=$(sed -n 's/^VERSION="\([^"]*\)".*/\1/p' "${0%/*}/command-center.sh" 2>/dev/null); [ -z "$VERSION" ] && VERSION="1.2.1"
 # ccMerlin - Dynamic Time Scheduling Session Flusher & Monitor
 
 ADDON_DIR="$(cd "$(dirname "$0")" && pwd)"

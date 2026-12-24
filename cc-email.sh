@@ -55,6 +55,7 @@ can_alert() {
 build_and_run() {
   RUN_MODE="$1"; LAST_MSG="${2:-}"
   if [ "$RUN_MODE" = "check" ]; then
+    [ "$(cut -d. -f1 /proc/uptime 2>/dev/null)" -lt 120 ] 2>/dev/null && return 0
     [ "$EMAIL_ALERTS_EN" != "1" ] && return 0
     mkdir -p "$COOLDOWN_DIR"; NOW_E=$(date +%s); LCHK=$(cat "$COOLDOWN_DIR/.last_chk" 2>/dev/null || echo 0)
     [ $((NOW_E - LCHK)) -lt $((EMAIL_CHK_INT_MIN * 60 - 30)) ] && return 0
@@ -143,9 +144,9 @@ build_and_run() {
   NTP_S="Disabled"; [ "${MOD_NTP:-1}" = "1" ] && { ps w | grep -q "[s]ocat.*:123" && NTP_S="Running (UDP:123 Active)" || { NTP_S="ERROR (UDP:123 Stopped)"; CC_C_ERR=1; }; }
   AL_S="Disabled"
   if [ "${ADMIN_LOCK_ENABLED:-0}" = "1" ]; then
-    RC_A=$(iptables -S CC_ADMIN_LOCK 2>/dev/null | grep -c DROP)
-    RC_E=$(ebtables -L CC_ADMIN_LOCK 2>/dev/null | grep -c DROP)
-    RC_6=$(ip6tables -S CC_ADMIN_LOCK 2>/dev/null | grep -c DROP)
+    RC_A=$(iptables -S CC_ADMIN_LOCK 2>/dev/null | grep -cE 'DROP|REJECT')
+    RC_E=$(ebtables -L CC_ADMIN_LOCK 2>/dev/null | grep -cE 'DROP|REJECT')
+    RC_6=$(ip6tables -S CC_ADMIN_LOCK 2>/dev/null | grep -cE 'DROP|REJECT')
     RC_TOT=$(( ${RC_A:-0} + ${RC_E:-0} + ${RC_6:-0} ))
     [ "$RC_TOT" -gt 0 ] && AL_S="Active (${RC_A} IPv4 + ${RC_E} L2 + ${RC_6} IPv6 rules)" || { AL_S="ERROR (Chain Empty)"; CC_C_ERR=1; }
   fi
@@ -218,8 +219,11 @@ build_and_run() {
     printf '<tr><td style="background:%s;color:#ffffff;padding:16px 18px;"><div style="font-size:18px;font-weight:bold;letter-spacing:0.3px;">CCMERLIN ROUTER &amp; NODE HEALTH REPORT</div><div style="font-size:13px;opacity:0.95;margin-top:5px;">Router: %s &nbsp;|&nbsp; %s</div>%s</td></tr><tr><td style="padding:16px 18px;">' "$HCOL" "$RNAME" "$NOW_STR" "$([ -n "$DRV_LIST" ] && printf '<div style="font-size:13px;opacity:0.95;margin-top:4px;">Storage: %s</div>' "$DRV_LIST")"
     if [ -n "$ALERTS" ]; then
       SLOG_F="/tmp/syslog.log"; [ -s /opt/var/log/messages ] && SLOG_F="/opt/var/log/messages"
-      PAT="ccMerlin|VPN_WOL|socat"
-      echo "$ALERTS" | grep -qi "WoL\|NTP" && PAT="$PAT|vpnserver|openvpn|wireguard|restart_firewall|SIGTERM|killed"
+      PAT="ccMerlin"
+      echo "$ALERTS" | grep -qi "WoL" && PAT="VPN_WOL|ccMerlin_wol|RECVFROM:9"
+      echo "$ALERTS" | grep -qi "NTP" && PAT="ccMerlin_NTP|UDP[46]-LISTEN:123"
+      echo "$ALERTS" | grep -qi "Admin GUI/SSH Lock" && PAT="ccMerlin_ADMIN_LOCK|CC_ADMIN_LOCK|restart_firewall"
+      echo "$ALERTS" | grep -qi "User Portal" && PAT="ccMerlin_portal|CC_PORTAL|:8099"
       echo "$ALERTS" | grep -qi "Offline\|Failover" && PAT="$PAT|wanduck|failover|Link Down|cfg_server|disassociated"
       echo "$ALERTS" | grep -qi "RAM\|CPU\|Disk\|USB\|Ext4\|Read-Only" && PAT="$PAT|out of memory|ext4-fs|I/O error|usb.*disconnect|read-only"
       echo "$ALERTS" | grep -qi "DNS" && PAT="$PAT|unbound|dnsmasq|ipv6"
@@ -260,7 +264,7 @@ build_and_run() {
   } > "$B_FILE"
   if [ -n "$ALERTS" ] && [ "$ALERT_VIA_PUSHOVER" = "1" ] && [ -x "$ADDON_DIR/cc-notify.sh" ]; then
     PO_CLEAN=$(printf '%s' "$ALERTS" | sed 's/<li>/• /g; s/<\/li>/|/g; s/<[^>]*>//g; s/&deg;/C/g; s/&mdash;/-/g' | tr '|' '\n')
-    [ -n "$CAUSE_HINT" ] && PO_CLEAN=$(printf '%s• Cause: %s (%s)' "$PO_CLEAN" "$CAUSE_HINT" "${WHEN_TS:-now}")
+    [ -n "$CAUSE_HINT" ] && PO_CLEAN=$(printf '%s\n• Cause: %s (%s)' "$PO_CLEAN" "$CAUSE_HINT" "${WHEN_TS:-now}")
     "$ADDON_DIR/cc-notify.sh" sys "[${RNAME}] ${SBADGE}" "$PO_CLEAN" "$([ "$SEV" -ge 2 ] && echo 1 || echo 0)"
   fi
   if [ "$RUN_MODE" != "check" ] && [ "$RUN_MODE" != "test_email" ] && { [ "$DIGEST_VIA_PUSHOVER" = "1" ] || [ "$RUN_MODE" = "test_po" ]; } && [ -x "$ADDON_DIR/cc-notify.sh" ]; then
@@ -286,8 +290,8 @@ build_and_run() {
   . "$EMAIL_CONF"
   [ -z "$PASS" ] && [ -f /jffs/addons/amtm/mail/emailpw.enc ] && PASS=$(/usr/sbin/openssl aes-256-cbc $emailPwEnc -d -in /jffs/addons/amtm/mail/emailpw.enc -pass pass:ditbabot,isoi 2>/dev/null)
   TMP_M="/tmp/cc_mail_$$.eml"
-  SUBJ_B64=$(printf '%s %s[%s] Health Report: %s' "$ICN" "$TPFX" "$RNAME" "$SBADGE" | base64 | tr -d '\r\n')
-  { printf 'From: "%s (ccMerlin)" <%s>\r\nTo: <%s>\r\nSubject: =?UTF-8?B?%s?=\r\nMIME-Version: 1.0\r\nContent-Type: text/html; charset="UTF-8"\r\nContent-Transfer-Encoding: base64\r\n\r\n' "$RNAME" "$FROM_ADDRESS" "$TO_ADDRESS" "$SUBJ_B64"; cc_b64_encode "$B_FILE"; } > "$TMP_M"
+  SUBJ_B64=$(printf '%s %s[%s] Health Report: %s' "$ICN" "$TPFX" "$RNAME" "$SBADGE" | base64 | tr -d '\n')
+  { printf 'From: "%s (ccMerlin)" <%s>\nTo: <%s>\nSubject: =?UTF-8?B?%s?=\nMIME-Version: 1.0\nContent-Type: text/html; charset="UTF-8"\nContent-Transfer-Encoding: base64\n\n' "$RNAME" "$FROM_ADDRESS" "$TO_ADDRESS" "$SUBJ_B64"; cc_b64_mime "$B_FILE"; } > "$TMP_M"
   if /usr/sbin/curl --connect-timeout 15 --max-time 30 --retry 2 --retry-delay 4 --url "$PROTOCOL://$SMTP:$PORT" --mail-from "$FROM_ADDRESS" --mail-rcpt "$TO_ADDRESS" --upload-file "$TMP_M" --ssl-reqd --crlf --user "$USERNAME:$PASS" $SSL_FLAG >/tmp/cc_mail_err.$$ 2>&1; then
     LAST_MSG="Sent ($NOW_STR)"; logger -t "ccMerlin_email" "Sent $RUN_MODE email to $TO_ADDRESS"
   else

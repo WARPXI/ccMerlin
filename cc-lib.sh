@@ -102,13 +102,16 @@ cc_ssh_node() {
   HOME=/tmp/home/root DROPBEAR_PASSWORD="" timeout "$_nto" dbclient -i "$_sk" -y -p "$_sp" "${_su:+$_su@}${_nip}" "$_ncmd" </dev/null 2>/dev/null
 }
 cc_b64_encode() {
-  if command -v base64 >/dev/null 2>&1; then
+  if [ -x /usr/sbin/openssl ]; then
+    if [ -n "$1" ]; then /usr/sbin/openssl enc -base64 -A -in "$1" 2>/dev/null | tr -d '\r\n '; else /usr/sbin/openssl enc -base64 -A 2>/dev/null | tr -d '\r\n '; fi
+  elif command -v base64 >/dev/null 2>&1; then
     if [ -n "$1" ]; then base64 "$1" 2>/dev/null | tr -d '\r\n '; else base64 2>/dev/null | tr -d '\r\n '; fi
-  elif command -v openssl >/dev/null 2>&1; then
-    if [ -n "$1" ]; then openssl enc -base64 -A -in "$1" 2>/dev/null | tr -d '\r\n '; else openssl enc -base64 -A 2>/dev/null | tr -d '\r\n '; fi
   elif command -v jq >/dev/null 2>&1; then
     if [ -n "$1" ]; then jq -Rsr '@base64' < "$1" 2>/dev/null; else jq -Rsr '@base64' 2>/dev/null; fi
-  else
-    return 1
-  fi
+  else return 1; fi
+}
+cc_b64_mime() {
+  if [ -x /usr/sbin/openssl ]; then /usr/sbin/openssl enc -base64 -in "$1" 2>/dev/null
+  elif command -v base64 >/dev/null 2>&1; then base64 "$1" 2>/dev/null
+  else cc_b64_encode "$1"; fi
 }

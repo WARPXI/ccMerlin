@@ -47,6 +47,7 @@ write_status() {
 }
 
 stop_relays() {
+  iptables -t nat -D PREROUTING -i br+ -p udp --dport 123 -j REDIRECT --to-ports 123 2>/dev/null
   PIDS=$(ps w | awk '/[s]ocat/ && !/\/bin\/sh/ && /UDP[46]-LISTEN:123,/ {print $1}')
   PCNT=$(echo "$PIDS" | wc -w)
   if [ -n "$PIDS" ]; then

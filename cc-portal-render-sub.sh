@@ -14,18 +14,20 @@ tag "[form method=\"POST\" style=\"margin:0\"][input type=\"hidden\" name=\"act\
 tag "[form method=\"POST\" style=\"margin:0\"][input type=\"hidden\" name=\"act\" value=\"test_email\"][input type=\"hidden\" name=\"csrf\" value=\"$(esc "$CSRF_TOK")\"][button type=\"submit\" class=\"sec\"${DIS_E}]Send Test Email[/button][/form]"
 tag "[form method=\"POST\" style=\"margin:0\"][input type=\"hidden\" name=\"act\" value=\"clrkey\"][input type=\"hidden\" name=\"csrf\" value=\"$(esc "$CSRF_TOK")\"][button type=\"submit\" class=\"out\"${DIS_K}]Clear Saved Key[/button][/form]"
 pill_for test; pill_for test_email; pill_for clrkey; tag "[/div]"
-HAS_W=0; HAS_M=0; HAS_S=0; HAS_K=0; HAS_P=0; HAS_R=0; HAS_T=0
-case ",$PPR," in *,wol,*) HAS_W=1 ;; esac; case ",$PPR," in *,mon,*) HAS_M=1 ;; esac; case ",$PPR," in *,sys,*) HAS_S=1 ;; esac
-case ",$PPR," in *,wake,*) HAS_K=1 ;; esac; case ",$PPR," in *,chpw,*) HAS_P=1 ;; esac
-case ",$PPR," in *,req,*) HAS_R=1 ;; esac
-case ",$PPR," in *,ts,*) HAS_T=1 ;; esac
-if [ "$HAS_W" = "1" ] || [ "$HAS_M" = "1" ] || [ "$HAS_S" = "1" ]; then
+HAS_W=0; HAS_M=0; HAS_EW=0; HAS_EM=0; HAS_S=0; HAS_K=0; HAS_P=0; HAS_R=0; HAS_T=0
+case ",$PPR," in *,wol,*) HAS_W=1 ;; esac; case ",$PPR," in *,mon,*) HAS_M=1 ;; esac
+case ",$PPR," in *,em_wol,*) HAS_EW=1 ;; esac; case ",$PPR," in *,em_mon,*) HAS_EM=1 ;; esac
+case ",$PPR," in *,sys,*) HAS_S=1 ;; esac; case ",$PPR," in *,wake,*) HAS_K=1 ;; esac
+case ",$PPR," in *,chpw,*) HAS_P=1 ;; esac; case ",$PPR," in *,req,*) HAS_R=1 ;; esac; case ",$PPR," in *,ts,*) HAS_T=1 ;; esac
+if [ "$HAS_W" = "1" ] || [ "$HAS_M" = "1" ] || [ "$HAS_EW" = "1" ] || [ "$HAS_EM" = "1" ] || [ "$HAS_S" = "1" ]; then
   S_PO=""; S_EM=""; S_BT=""; case "$PCH" in email) S_EM=" selected" ;; both) S_BT=" selected" ;; *) S_PO=" selected" ;; esac
   tag "[div class=\"secbox\"][h3]My Notification Preferences[/h3][form method=\"POST\"][input type=\"hidden\" name=\"act\" value=\"utog\"][input type=\"hidden\" name=\"csrf\" value=\"$(esc "$CSRF_TOK")\"]"
   tag "[label]Delivery Channel[/label][select name=\"chan\" style=\"width:100%;background:#161b22;color:#f0f6fc;border:1px solid #48545a;border-radius:7px;padding:8px 10px;font-size:13.5px;margin-bottom:8px;\"]"
   tag "[option value=\"po\"${S_PO}]Pushover Only[/option][option value=\"email\"${S_EM}]Email Only[/option][option value=\"both\"${S_BT}]Both Pushover &amp; Email[/option][/select]"
-  if [ "$HAS_W" = "1" ]; then CW=""; case ",$PUT," in *,wol,*) CW=" checked" ;; esac; tag "[label class=\"chk\"][input type=\"checkbox\" name=\"twol\" value=\"1\"${CW}]Wake-on-LAN Result Alerts (SUCCESS / FAILED)[/label]"; fi
+  if [ "$HAS_W" = "1" ]; then CW=""; case ",$PUT," in *,wol,*) CW=" checked" ;; esac; tag "[label class=\"chk\"][input type=\"checkbox\" name=\"twol\" value=\"1\"${CW}]Pushover: Wake-on-LAN Result Alerts (SUCCESS / FAILED)[/label]"; fi
   if [ "$HAS_M" = "1" ]; then CM=""; case ",$PUT," in *,mon,*) CM=" checked" ;; esac; tag "[label class=\"chk\"][input type=\"checkbox\" name=\"tmon\" value=\"1\"${CM}]Manual PC Power-On Monitor Alerts[/label]"; fi
+  if [ "$HAS_EW" = "1" ]; then CEW=""; case ",$PUT," in *,em_wol,*) CEW=" checked" ;; esac; tag "[label class=\"chk\"][input type=\"checkbox\" name=\"ewol\" value=\"1\"${CEW}]Email: Wake-on-LAN Result Alerts (SUCCESS / FAILED)[/label]"; fi
+  if [ "$HAS_EM" = "1" ]; then CEM=""; case ",$PUT," in *,em_mon,*) CEM=" checked" ;; esac; tag "[label class=\"chk\"][input type=\"checkbox\" name=\"emon\" value=\"1\"${CEM}]Email: Manual PC Power-On Monitor Alerts[/label]"; fi
   if [ "$HAS_S" = "1" ]; then CS=""; case ",$PUT," in *,sys,*) CS=" checked" ;; esac; tag "[label class=\"chk\"][input type=\"checkbox\" name=\"tsys\" value=\"1\"${CS}]Critical Health &amp; Node/SSH Alerts[/label]"; fi
   tag "[div class=\"btns\"][button type=\"submit\" class=\"sec\"]Save Notification Preferences[/button]"; pill_for utog; tag "[/div][/form][/div]"
 fi

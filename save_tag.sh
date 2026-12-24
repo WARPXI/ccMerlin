@@ -1,5 +1,5 @@
 #!/bin/sh
-VERSION=$(sed -n 's/^VERSION="\([^"]*\)".*/\1/p' "${0%/*}/command-center.sh" 2>/dev/null); [ -z "$VERSION" ] && VERSION="1.2.0"
+VERSION=$(sed -n 's/^VERSION="\([^"]*\)".*/\1/p' "${0%/*}/command-center.sh" 2>/dev/null); [ -z "$VERSION" ] && VERSION="1.2.1"
 ADDON_DIR="$(cd "$(dirname "$0")" && pwd)"
 exec 9>/tmp/cc_save_tag.fd
 _w=0; while ! flock -n 9; do [ $_w -ge 15 ] && exit 0; sleep 1; _w=$((_w+1)); done
