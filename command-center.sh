@@ -1063,11 +1063,25 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
       clearbnd) rm -f /www/user/cc_dev_bundle.js ;;
       chkupdate)
         RVER=$(curl -fsSL --max-time 6 "${GITHUB_RAW}/command-center.sh" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1)
-        AVAIL="false"
+        AVAIL="false"; HOTFIX="false"; CHG=0
         if [ -n "$RVER" ]; then
           AVAIL=$(awk -v c="$VERSION" -v r="$RVER" 'BEGIN{split(c,a,".");split(r,b,".");for(i=1;i<=3;i++){if(b[i]+0>a[i]+0){print "true";exit}if(b[i]+0<a[i]+0){print "false";exit}}print "false"}')
+          if [ "$AVAIL" = "false" ] && [ "$RVER" = "$VERSION" ]; then
+            _RSUMS=$(curl -fsSL --max-time 6 "${GITHUB_RAW}/SHA256SUMS" 2>/dev/null)
+            if [ -n "$_RSUMS" ]; then
+              CHG=$(printf '%s
+' "$_RSUMS" | while read -r _rh _rf; do
+                [ -z "$_rh" ] || [ -z "$_rf" ] && continue
+                case "$_rf" in install.sh|README.md|SHA256SUMS) continue ;; esac
+                [ -f "${ADDON_DIR}/${_rf}" ] || { echo 1; continue; }
+                if command -v sha256sum >/dev/null 2>&1; then _lh=$(sha256sum "${ADDON_DIR}/${_rf}" | awk '{print $1}'); else _lh=$(/usr/sbin/openssl dgst -sha256 "${ADDON_DIR}/${_rf}" 2>/dev/null | awk '{print $NF}'); fi
+                [ -n "$_lh" ] && [ "$_lh" != "$_rh" ] && echo 1
+              done | wc -l | tr -d ' ')
+              [ "${CHG:-0}" -gt 0 ] && HOTFIX="true"
+            fi
+          fi
         fi
-        printf '{"cur":"%s","remote":"%s","avail":%s}\n' "$VERSION" "${RVER:-$VERSION}" "$AVAIL" > /www/user/cc_update_chk.json
+        printf '{"cur":"%s","remote":"%s","avail":%s,"hotfix":%s,"changed":%s}\n' "$VERSION" "${RVER:-$VERSION}" "$AVAIL" "$HOTFIX" "${CHG:-0}" > /www/user/cc_update_chk.json
         ;;
     esac
 }
@@ -1086,11 +1100,25 @@ case "$1" in
       clearbnd) rm -f /www/user/cc_dev_bundle.js ;;
       chkupdate)
         RVER=$(curl -fsSL --max-time 6 "${GITHUB_RAW}/command-center.sh" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1)
-        AVAIL="false"
+        AVAIL="false"; HOTFIX="false"; CHG=0
         if [ -n "$RVER" ]; then
           AVAIL=$(awk -v c="$VERSION" -v r="$RVER" 'BEGIN{split(c,a,".");split(r,b,".");for(i=1;i<=3;i++){if(b[i]+0>a[i]+0){print "true";exit}if(b[i]+0<a[i]+0){print "false";exit}}print "false"}')
+          if [ "$AVAIL" = "false" ] && [ "$RVER" = "$VERSION" ]; then
+            _RSUMS=$(curl -fsSL --max-time 6 "${GITHUB_RAW}/SHA256SUMS" 2>/dev/null)
+            if [ -n "$_RSUMS" ]; then
+              CHG=$(printf '%s
+' "$_RSUMS" | while read -r _rh _rf; do
+                [ -z "$_rh" ] || [ -z "$_rf" ] && continue
+                case "$_rf" in install.sh|README.md|SHA256SUMS) continue ;; esac
+                [ -f "${ADDON_DIR}/${_rf}" ] || { echo 1; continue; }
+                if command -v sha256sum >/dev/null 2>&1; then _lh=$(sha256sum "${ADDON_DIR}/${_rf}" | awk '{print $1}'); else _lh=$(/usr/sbin/openssl dgst -sha256 "${ADDON_DIR}/${_rf}" 2>/dev/null | awk '{print $NF}'); fi
+                [ -n "$_lh" ] && [ "$_lh" != "$_rh" ] && echo 1
+              done | wc -l | tr -d ' ')
+              [ "${CHG:-0}" -gt 0 ] && HOTFIX="true"
+            fi
+          fi
         fi
-        printf '{"cur":"%s","remote":"%s","avail":%s}\n' "$VERSION" "${RVER:-$VERSION}" "$AVAIL" > /www/user/cc_update_chk.json
+        printf '{"cur":"%s","remote":"%s","avail":%s,"hotfix":%s,"changed":%s}\n' "$VERSION" "${RVER:-$VERSION}" "$AVAIL" "$HOTFIX" "${CHG:-0}" > /www/user/cc_update_chk.json
         ;;
     reapply_blocks)
       [ -s "$BLOCK_DB" ] && while IFS="|" read -r m n ip r i s b md; do [ -n "$m" ] && block_mac_wl "$r" "$i" "$m" "$ip" "${md:-LAN & WAN}" >/dev/null 2>&1; done < "$BLOCK_DB"
@@ -1256,10 +1284,15 @@ REM_UNINST
           echo ""; echo "Checking GitHub for updates..."
           "$0" chkupdate
           AV=$(grep -o '"avail":true' /www/user/cc_update_chk.json 2>/dev/null)
+          HF=$(grep -o '"hotfix":true' /www/user/cc_update_chk.json 2>/dev/null)
+          CH=$(sed -n 's/.*"changed":\([0-9]*\).*/\1/p' /www/user/cc_update_chk.json 2>/dev/null)
           RV=$(sed -n 's/.*"remote":"\([^"]*\)".*/\1/p' /www/user/cc_update_chk.json 2>/dev/null)
           if [ -n "$AV" ]; then
             printf "New version v%s available (current: v%s). Install now? [y/N]: " "$RV" "$VERSION"
             read -r UY; case "$UY" in y|Y) "$0" amtmupdate ;; *) echo "Cancelled." ;; esac
+          elif [ -n "$HF" ]; then
+            printf "You are running v%s, and a same-version hotfix (%s file(s) updated) is available on GitHub.\nApply hotfix now? [y/N]: " "$VERSION" "${CH:-1}"
+            read -r UY; case "$UY" in y|Y) "$0" amtmupdate force ;; *) echo "Cancelled." ;; esac
           else
             echo "You are running the latest version (v${VERSION})."
           fi
@@ -1268,12 +1301,16 @@ REM_UNINST
           echo ""; echo "Checking GitHub version before reinstall..."
           "$0" chkupdate
           RV=$(sed -n 's/.*"remote":"\([^"]*\)".*/\1/p' /www/user/cc_update_chk.json 2>/dev/null)
+          HF=$(grep -o '"hotfix":true' /www/user/cc_update_chk.json 2>/dev/null)
+          CH=$(sed -n 's/.*"changed":\([0-9]*\).*/\1/p' /www/user/cc_update_chk.json 2>/dev/null)
           if [ -z "$RV" ]; then
             echo "[ERR] Could not reach GitHub."
           else
             IS_OLD=$(awk -v c="$VERSION" -v r="$RV" 'BEGIN{split(c,a,".");split(r,b,".");for(i=1;i<=3;i++){if(b[i]+0<a[i]+0){print "1";exit}if(b[i]+0>a[i]+0){print "0";exit}}print "0"}')
             if [ "$IS_OLD" = "1" ]; then
               printf "\033[1;33mWARNING: GitHub has an OLDER version (v%s) than installed (v%s)!\033[0m\nDowngrade to v%s anyway? [y/N]: " "$RV" "$VERSION" "$RV"
+            elif [ -n "$HF" ]; then
+              printf "Same-version hotfix detected on GitHub (%s file(s) updated under v%s).\nForce reinstall v%s now (preserves all settings & keys)? [y/N]: " "${CH:-1}" "$RV" "$RV"
             else
               printf "Force reinstall v%s from GitHub (preserves all settings & keys)? [y/N]: " "$RV"
             fi

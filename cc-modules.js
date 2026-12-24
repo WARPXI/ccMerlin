@@ -9069,3 +9069,155 @@ window.renderWolHistRow = function(h) {
     if (_oMdlFmt) _oMdlFmt(opts);
   };
 })();
+(function(){
+  function renderHotfixBanner(j) {
+    var btnForce = document.getElementById('btnForceUpd');
+    if (!btnForce) return;
+    var card = btnForce.closest ? (btnForce.closest('.cc-card') || btnForce.parentNode) : btnForce.parentNode;
+    if (!card) return;
+    var note = document.getElementById('ccHotfixNote');
+    if (j && j.hotfix && !j.avail) {
+      if (!note) {
+        note = document.createElement('div');
+        note.id = 'ccHotfixNote';
+        note.style.cssText = 'margin-top:10px;padding:8px 11px;border-radius:7px;background:rgba(227,179,65,0.12);border:1px solid rgba(227,179,65,0.45);color:#e3b341;font-size:12.5px;line-height:1.45;';
+        card.appendChild(note);
+      }
+      var cnt = j.changed || 1;
+      note.innerHTML = '<strong>&#9889; Same-Version Hotfix Available:</strong> ' + cnt + ' file' + (cnt === 1 ? '' : 's') + ' updated on GitHub under <strong>v' + String(j.cur || '1.3.0').replace(/[^0-9.]/g, '') + '</strong> &mdash; click <strong>Force Reinstall</strong> to apply.';
+    } else if (note && note.parentNode) {
+      note.parentNode.removeChild(note);
+    }
+  }
+
+  var _oChkHf = window.checkCcUpdate;
+  window.checkCcUpdate = function(btn) {
+    if (_oChkHf) _oChkHf(btn);
+    setTimeout(function() {
+      fetch('/user/cc_update_chk.json?t=' + Date.now(), {cache:'no-store'})
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(j){ if (j) renderHotfixBanner(j); })
+        .catch(function(){});
+    }, 1800);
+  };
+
+  var _hfAutoRan = false;
+  var _oShowTabHf = window.showMainTab;
+  window.showMainTab = function(tab) {
+    if (_oShowTabHf) _oShowTabHf(tab);
+    if (String(tab||'').toUpperCase() === 'SETTINGS' && !_hfAutoRan) {
+      _hfAutoRan = true;
+      pokeRouter('start_cc_d_chkupdate');
+      setTimeout(function() {
+        fetch('/user/cc_update_chk.json?t=' + Date.now(), {cache:'no-store'})
+          .then(function(r){ return r.ok ? r.json() : null; })
+          .then(function(j){ if (j) renderHotfixBanner(j); })
+          .catch(function(){});
+      }, 2200);
+    }
+  };
+})();
+(function(){
+  function showHfBanner(j) {
+    var bf = document.getElementById('btnForceUpd');
+    if (!bf) return;
+    var row = bf.parentNode && bf.parentNode.parentNode ? bf.parentNode.parentNode : bf.parentNode;
+    var card = row && row.parentNode ? row.parentNode : row;
+    if (!card) return;
+    var note = document.getElementById('ccHotfixNote');
+    if (j && j.hotfix && !j.avail) {
+      if (!note) {
+        note = document.createElement('div');
+        note.id = 'ccHotfixNote';
+        note.style.cssText = 'margin-top:10px;padding:8px 11px;border-radius:7px;background:rgba(227,179,65,0.12);border:1px solid rgba(227,179,65,0.45);color:#e3b341;font-size:12.5px;line-height:1.45;';
+        card.appendChild(note);
+      }
+      var cnt = j.changed || 1;
+      note.innerHTML = '<strong>&#9889; Same-Version Hotfix Available:</strong> ' + cnt + ' file' + (cnt === 1 ? '' : 's') + ' updated on GitHub under <strong>v' + String(j.cur || '1.3.0').replace(/[^0-9.]/g, '') + '</strong> &mdash; click <strong>Force Reinstall</strong> to apply.';
+    } else if (note && note.parentNode) {
+      note.parentNode.removeChild(note);
+    }
+  }
+
+  function pollHfJson(delayMs) {
+    setTimeout(function() {
+      fetch('/user/cc_update_chk.json?t=' + Date.now(), {cache:'no-store'})
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(j){ if (j) showHfBanner(j); })
+        .catch(function(){});
+    }, delayMs || 0);
+  }
+
+  pollHfJson(150);
+
+  ['showMainTab','openMainTab','switchMainTab','showTab'].forEach(function(fn) {
+    if (typeof window[fn] === 'function') {
+      var orig = window[fn];
+      window[fn] = function(t) {
+        var res = orig.apply(this, arguments);
+        if (String(t || '').toUpperCase().indexOf('SETTING') !== -1) {
+          pokeRouter('start_cc_d_chkupdate');
+          pollHfJson(2200);
+        }
+        return res;
+      };
+    }
+  });
+
+  var bSet = document.getElementById('mainTabSet') || document.getElementById('btnSettings');
+  if (bSet) {
+    bSet.addEventListener('click', function() {
+      pokeRouter('start_cc_d_chkupdate');
+      pollHfJson(2200);
+    });
+  }
+})();
+(function(){
+  function placeHfNote(j) {
+    var sub = document.getElementById('ccUpdSub');
+    var host = sub && sub.parentNode ? sub.parentNode : null;
+    if (!host) return;
+    var oldOuter = document.getElementById('ccHotfixNote');
+    if (oldOuter && oldOuter.parentNode !== host && oldOuter.parentNode) {
+      oldOuter.parentNode.removeChild(oldOuter);
+      oldOuter = null;
+    }
+    if (j && j.hotfix && !j.avail) {
+      if (!oldOuter) {
+        oldOuter = document.createElement('div');
+        oldOuter.id = 'ccHotfixNote';
+        oldOuter.style.cssText = 'margin-top:8px;padding:7px 10px;border-radius:6px;background:rgba(227,179,65,0.12);border:1px solid rgba(227,179,65,0.45);color:#e3b341;font-size:12px;line-height:1.4;';
+        host.appendChild(oldOuter);
+      }
+      var cnt = j.changed || 1;
+      var ver = String(j.cur || '1.3.0').replace(/[^0-9.]/g, '');
+      oldOuter.innerHTML = '<strong>&#9889; Same-Version Hotfix Available:</strong> ' + cnt + ' file' + (cnt === 1 ? '' : 's') + ' updated on GitHub under <strong>v' + ver + '</strong> &mdash; click <strong>Force Reinstall</strong> to apply.';
+    } else if (oldOuter && oldOuter.parentNode) {
+      oldOuter.parentNode.removeChild(oldOuter);
+    }
+  }
+
+  function syncHf() {
+    fetch('/user/cc_update_chk.json?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){ if (j) placeHfNote(j); })
+      .catch(function(){});
+  }
+
+  var tries = 0, bootTm = setInterval(function() {
+    tries++;
+    if (document.getElementById('ccUpdSub')) {
+      clearInterval(bootTm);
+      syncHf();
+    } else if (tries > 25) {
+      clearInterval(bootTm);
+    }
+  }, 200);
+
+  var _oChkSync = window.checkCcUpdate;
+  window.checkCcUpdate = function(btn) {
+    if (_oChkSync) _oChkSync(btn);
+    setTimeout(syncHf, 1800);
+    setTimeout(syncHf, 3200);
+  };
+})();
