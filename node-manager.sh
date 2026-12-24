@@ -416,12 +416,30 @@ while true; do
     5)
       echo "--------------------------------------------------------------------"
       if [ -z "$SAT_IPS" ]; then echo "  No configured nodes to repair."; printf "Press Enter..."; read -r _; continue; fi
-      for ip in $SAT_IPS; do echo "  * $ip"; done
-      printf "Node IP to repair/refresh SSH key (Enter = all, e = cancel): "; read -r RIP
-      case "$RIP" in e|E) continue ;; "") TLIST="$SAT_IPS" ;; *) TLIST="$RIP" ;; esac
+      _ridx=0; _RLIST=""
+      for ip in $SAT_IPS; do
+        _ridx=$((_ridx + 1))
+        RES=$(test_node_ssh "$ip")
+        ST=$(echo "$RES" | cut -d'|' -f1)
+        MD=$(echo "$RES" | cut -d'|' -f2)
+        echo "    [${_ridx}] ${ip}:${SAT_PORT:-22} (${MD:-Node}) : ${ST}"
+        _RLIST="${_RLIST}${_ridx}|${ip}
+"
+      done
+      echo "--------------------------------------------------------------------"
+      printf "Select [1-%s], enter IP, or Enter = all (e = cancel): " "$_ridx"; read -r RIP
+      RIP=$(printf "%s" "$RIP" | tr -cd "A-Za-z0-9._-")
+      case "$RIP" in
+        e|E) continue ;;
+        "") TLIST="$SAT_IPS" ;;
+        [1-9]|[1-9][0-9])
+          _pick=$(printf "%s" "$_RLIST" | awk -F'|' -v n="$RIP" '$1==n{print $2;exit}')
+          if [ -n "$_pick" ]; then TLIST="$_pick"; else echo "[ERR] Invalid selection: $RIP"; printf "Press Enter..."; read -r _; continue; fi ;;
+        *) TLIST="$RIP" ;;
+      esac
       ensure_key
       for tip in $TLIST; do
-        echo ""; echo "Refreshing SSH key on $tip (stripping old ccMerlin keys)..."
+        echo ""; echo "Refreshing SSH key on $tip (preserving existing keys)..."
         push_key_interactive "$tip" && test_node_ssh "$tip" && echo "[OK] $tip repaired & verified!"
       done
       ${ADDON_DIR}/command-center.sh refresh >/dev/null 2>&1 &

@@ -8884,3 +8884,35 @@ window.renderWolHistRow = function(h) {
     });
   };
 })();
+(function(){
+  var navIds = ['mainTabHlt','mainTabDev','mainTabNet','mainTabWol','mainTabAl','mainTabSched','mainTabPtl','mainTabScr','mainTabEm','mainTabMod'];
+  try {
+    var cached = JSON.parse(localStorage.getItem('cc_nav_vis_v1') || 'null');
+    if (cached && typeof cached === 'object') {
+      navIds.forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el && typeof cached[id] === 'boolean') {
+          el.style.setProperty('display', cached[id] ? 'inline-flex' : 'none', 'important');
+        }
+      });
+    }
+  } catch (e) {}
+
+  var sPre = document.getElementById('ccPreNavHide');
+  if (sPre && sPre.parentNode) sPre.parentNode.removeChild(sPre);
+  var nav = document.querySelector('.cc-nav-bar');
+  if (nav) nav.style.setProperty('visibility', 'visible', 'important');
+
+  var _oSyncFast = window._ccSyncMods;
+  window._ccSyncMods = function() {
+    if (_oSyncFast) _oSyncFast();
+    try {
+      var snap = {};
+      navIds.forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) snap[id] = (el.style.display !== 'none');
+      });
+      localStorage.setItem('cc_nav_vis_v1', JSON.stringify(snap));
+    } catch (e) {}
+  };
+})();

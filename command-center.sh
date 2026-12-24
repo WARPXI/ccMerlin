@@ -13,7 +13,7 @@ export_tar() {
   [ -f /jffs/addons/command-center/.devmode ] || return 0
   GH_R="/jffs/addons/command-center/.gh_root"
   mkdir -p "$GH_R"
-  _GHU="https://""raw.githubusercontent.com/WARPXI/ccMerlin/v1.2.0-test"
+  _GHU="https://""raw.githubusercontent.com/WARPXI/ccMerlin/main"
   [ -s "$GH_R/install.sh" ] || curl -fsSL "$_GHU/install.sh" -o "$GH_R/install.sh" 2>/dev/null
   [ -s "$GH_R/README.md" ] || curl -fsSL "$_GHU/README.md" -o "$GH_R/README.md" 2>/dev/null
   SAFE_TL=$(printf '%s' "$CC_TAGLINE" | sed 's/[&|]/\\&/g')

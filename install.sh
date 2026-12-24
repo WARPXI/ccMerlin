@@ -147,4 +147,6 @@ printf "  [ 75%%] Scanning initial client telemetry...\r"
 printf "  [ 90%%] Collecting router & addon health... \r"
 "${ADDON_DIR}/cc-health.sh" refresh >/dev/null 2>&1
 printf "  [100%%] Setup complete!                     \n\n"
-printf "${C_GRN}✔ ccMerlin v%s installed!${C_RST} Open ${C_WHT}Addons -> ccMerlin${C_RST} in the WebUI, or run ${C_WHT}ccmerlin${C_RST} / ${C_WHT}rcc${C_RST} in SSH.\n" "$VERSION"
+printf "${C_GRN}✔ ccMerlin v%s installed!${C_RST} Launching ccMerlin CLI menu...\n" "$VERSION"
+sleep 1
+exec "${ADDON_DIR}/command-center.sh" menu
