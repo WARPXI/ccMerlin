@@ -1185,6 +1185,7 @@ case "$1" in
                 if [ -d /opt/bin ]; then ln -sf "$ADDON_DIR/command-center.sh" /opt/bin/rcc; ln -sf "$ADDON_DIR/command-center.sh" /opt/bin/ccmerlin; [ -L /opt/bin/cc ] && readlink /opt/bin/cc 2>/dev/null | grep -q "command-center.sh" && rm -f /opt/bin/cc; fi; touch /jffs/configs/profile.add; sed -i "/command-center\.sh/d" /jffs/configs/profile.add; printf "alias ccmerlin='/jffs/addons/command-center/command-center.sh'\nalias rcc='/jffs/addons/command-center/command-center.sh'\n" >> /jffs/configs/profile.add
                 mount_webui
                 rm -rf "$TMP_U" "$TMP_BAK"
+                rm -f /www/user/cc_update_chk.json; "$0" chkupdate >/dev/null 2>&1 &
                 w_ustat "done" 100 "ccMerlin v${RVER} verified & installed! Reloading..." true true
                 echo "✔ ccMerlin ${RVER} amtmupdate complete"; exit 0
             else

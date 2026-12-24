@@ -9221,3 +9221,141 @@ window.renderWolHistRow = function(h) {
     setTimeout(syncHf, 3200);
   };
 })();
+(function(){
+  var _oSyncNPill = window.syncNetPortalCard;
+  function pinSaveWifiBtn() {
+    var gwCb = document.getElementById('chkNetPtlGwifi');
+    var bSv = document.getElementById('btnNetPtlGwSave');
+    var box = document.getElementById('netPtlGwifiBox');
+    if (!gwCb || !bSv) return;
+    var row = gwCb.parentNode && gwCb.parentNode.parentNode;
+    if (!row) return;
+    row.style.display = 'flex';
+    row.style.flexWrap = 'wrap';
+    row.style.alignItems = 'center';
+    row.style.gap = '10px';
+    if (gwCb.parentNode) gwCb.parentNode.style.flexShrink = '0';
+    if (box) {
+      box.style.flex = '1 1 220px';
+      box.style.minWidth = '0';
+    }
+    bSv.style.marginLeft = 'auto';
+    bSv.style.flexShrink = '0';
+    bSv.style.whiteSpace = 'nowrap';
+    if (bSv.parentNode === row && row.lastElementChild !== bSv) {
+      row.appendChild(bSv);
+    }
+  }
+  window.syncNetPortalCard = function(j) {
+    if (_oSyncNPill) _oSyncNPill(j);
+    pinSaveWifiBtn();
+  };
+  setTimeout(pinSaveWifiBtn, 160);
+
+  function liveCheckHotfix() {
+    var sub = document.getElementById('ccUpdSub');
+    if (!sub) return;
+    pokeRouter('start_cc_d_chkupdate');
+    var tries = 0, tm = setInterval(function() {
+      tries++;
+      fetch('/user/cc_update_chk.json?t=' + Date.now(), {cache:'no-store'})
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(j) {
+          if (j && j.remote) {
+            clearInterval(tm);
+            var host = sub.parentNode;
+            if (!host) return;
+            var note = document.getElementById('ccHotfixNote');
+            if (j.hotfix && !j.avail) {
+              if (!note) {
+                note = document.createElement('div');
+                note.id = 'ccHotfixNote';
+                note.style.cssText = 'margin-top:8px;padding:7px 10px;border-radius:6px;background:rgba(227,179,65,0.12);border:1px solid rgba(227,179,65,0.45);color:#e3b341;font-size:12px;line-height:1.4;';
+                host.appendChild(note);
+              }
+              var cnt = j.changed || 1;
+              var ver = String(j.cur || '1.3.0').replace(/[^0-9.]/g, '');
+              note.innerHTML = '<strong>&#9889; Same-Version Hotfix Available:</strong> ' + cnt + ' file' + (cnt === 1 ? '' : 's') + ' updated on GitHub under <strong>v' + ver + '</strong> &mdash; click <strong>Force Reinstall</strong> to apply.';
+            } else if (note && note.parentNode) {
+              note.parentNode.removeChild(note);
+            }
+          } else if (tries >= 14) {
+            clearInterval(tm);
+          }
+        }).catch(function(){});
+    }, 550);
+  }
+
+  var bSet = document.getElementById('mainTabSet');
+  if (bSet && !bSet.dataset.hfWired) {
+    bSet.dataset.hfWired = '1';
+    bSet.addEventListener('click', liveCheckHotfix);
+  }
+  var _oSwLiveHf = window.switchMainTab;
+  window.switchMainTab = function(t) {
+    if (_oSwLiveHf) _oSwLiveHf(t);
+    if (String(t || '').toUpperCase() === 'SETTINGS') liveCheckHotfix();
+  };
+  var _oForceLive = window.forceCcUpdate;
+  window.forceCcUpdate = function(btn) {
+    var note = document.getElementById('ccHotfixNote');
+    if (note && note.parentNode) note.parentNode.removeChild(note);
+    if (_oForceLive) _oForceLive(btn);
+  };
+})();
+(function(){
+  function paintHfBanner(j) {
+    var sub = document.getElementById('ccUpdSub');
+    var host = sub && sub.parentNode ? sub.parentNode : null;
+    if (!host) return;
+    var note = document.getElementById('ccHotfixNote');
+    if (j && j.hotfix && !j.avail) {
+      if (!note) {
+        note = document.createElement('div');
+        note.id = 'ccHotfixNote';
+        note.style.cssText = 'margin-top:8px;padding:7px 10px;border-radius:6px;background:rgba(227,179,65,0.12);border:1px solid rgba(227,179,65,0.45);color:#e3b341;font-size:12px;line-height:1.4;';
+        host.appendChild(note);
+      }
+      var cnt = j.changed || 1;
+      var ver = String(j.cur || '1.3.0').replace(/[^0-9.]/g, '');
+      note.innerHTML = '<strong>&#9889; Same-Version Hotfix Available:</strong> ' + cnt + ' file' + (cnt === 1 ? '' : 's') + ' updated on GitHub under <strong>v' + ver + '</strong> &mdash; click <strong>Force Reinstall</strong> to apply.';
+    } else if (note && note.parentNode) {
+      note.parentNode.removeChild(note);
+    }
+  }
+
+  function runFreshHfProbe() {
+    if (!document.getElementById('ccUpdSub')) return;
+    fetch('/user/cc_update_chk.json?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.ok ? (r.headers.get('Last-Modified') || '') : ''; })
+      .catch(function(){ return ''; })
+      .then(function(prevLm) {
+        pokeRouter('start_cc_d_chkupdate');
+        var tries = 0, tm = setInterval(function() {
+          tries++;
+          fetch('/user/cc_update_chk.json?t=' + Date.now(), {cache:'no-store'})
+            .then(function(r) {
+              if (!r.ok) return null;
+              var lm = r.headers.get('Last-Modified') || '';
+              return r.json().then(function(j){ return { j: j, lm: lm }; });
+            })
+            .then(function(res) {
+              if (!res || !res.j) return;
+              if ((res.lm && res.lm !== prevLm) || tries >= 12) {
+                clearInterval(tm);
+                paintHfBanner(res.j);
+              }
+            }).catch(function(){});
+        }, 550);
+      });
+  }
+
+  var _oSwFreshHf = window.switchMainTab;
+  window.switchMainTab = function(t) {
+    if (_oSwFreshHf) _oSwFreshHf(t);
+    if (String(t || '').toUpperCase() === 'SETTINGS') {
+      setTimeout(runFreshHfProbe, 120);
+    }
+  };
+  if (window.activeMainTab === 'SETTINGS') setTimeout(runFreshHfProbe, 250);
+})();

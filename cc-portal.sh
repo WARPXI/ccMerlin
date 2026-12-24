@@ -26,7 +26,7 @@ make_pw_hash() {
 verify_pw_hash() {
   _st="$1"; _in="$2"
   case "$_st" in
-    sha256iter\$|pbkdf2\$*)
+    sha256iter\$*|pbkdf2\$*)
       _it=$(printf '%s' "$_st" | cut -d'$' -f2); _s=$(printf '%s' "$_st" | cut -d'$' -f3); _h=$(printf '%s' "$_st" | cut -d'$' -f4)
       _g=$(awk -v s="$_s" -v p="$_in" -v n="$_it" 'BEGIN{cmd="sha256sum"; h=s":"p; for(i=0;i<n;i++){printf "%s",h |& cmd; close(cmd,"to"); cmd |& getline out; close(cmd); h=substr(out,1,64)} print h}' 2>/dev/null)
       [ -n "$_g" ] && [ "$_g" = "$_h" ] ;;
@@ -143,7 +143,7 @@ serve_http() {
       if [ -n "$RPID" ] && [ "$RPID" != "$(admin_id)" ] && [ -n "$RPW" ] && verify_pw_hash "$RPW" "$LP" && [ "$RPEN" = "0" ]; then
         FLASH="Your portal login profile is temporarily disabled."
       elif [ -n "$RPID" ] && [ "$RPID" != "$(admin_id)" ] && [ -n "$RPW" ] && verify_pw_hash "$RPW" "$LP"; then
-        case "$RPW" in sha256iter\$|pbkdf2\$*) ;; *) set_auth "${RPID}|${LU}|${LP}" >/dev/null 2>&1 ;; esac
+        case "$RPW" in sha256iter\$*|pbkdf2\$*) ;; *) set_auth "${RPID}|${LU}|${LP}" >/dev/null 2>&1 ;; esac
         rm -f "$F_FILE"; NS=$(head -c 16 /dev/urandom | sha256sum | cut -c1-32); CSRF_TOK=$(head -c 16 /dev/urandom | sha256sum | cut -c1-32)
         printf '%s|%s|%s\n' "$RPID" "$NOW" "$CSRF_TOK" > "$SESS_DIR/$NS"; AUTH_PID="$RPID"
         SET_CK="Set-Cookie: cc_psess=${NS}; Path=/; HttpOnly; SameSite=Strict$(printf '\r')"
