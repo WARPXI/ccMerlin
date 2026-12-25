@@ -9115,19 +9115,46 @@ window.renderWolHistRow = function(h) {
 (function(){
   function setHfBannerState(j) {
     var bForce = document.getElementById('btnForceUpd');
+    var bChk = document.getElementById('btnChkUpd');
+    var sub = document.getElementById('ccUpdSub');
     var card = bForce && bForce.parentNode ? bForce.parentNode.parentNode : null;
     if (!card || card.id === 'tabSettings') return;
     card.style.alignItems = 'flex-start';
     card.style.flexWrap = 'wrap';
     var note = document.getElementById('ccHotfixNote');
-    if (j && j.hotfix && !j.avail && (j.changed || 0) > 0 && window.activeMainTab === 'SETTINGS') {
+    if (j && j.avail && j.remote && window.activeMainTab === 'SETTINGS') {
+      var rVer = String(j.remote).replace(/[^0-9.]/g, '');
+      var cVer = String(j.cur || '1.3.0').replace(/[^0-9.]/g, '');
+      if (bChk) {
+        bChk.dataset.ready = '1';
+        bChk.dataset.rver = rVer;
+        bChk.disabled = false;
+        bChk.style.borderColor = '#3fb950';
+        bChk.style.color = '#3fb950';
+        bChk.innerText = 'Install v' + rVer;
+      }
+      if (sub) {
+        sub.innerHTML = 'New version <strong style="color:#3fb950;">v' + rVer + '</strong> is available (current: v' + cVer + ').';
+      }
+      if (!note) { note = document.createElement('div'); note.id = 'ccHotfixNote'; }
+      note.style.cssText = 'margin-top:8px;padding:7px 10px;border-radius:6px;background:rgba(63,185,80,0.14);border:1px solid rgba(63,185,80,0.45);color:#56d364;font-size:12px;line-height:1.4;flex-basis:100%;width:100%;box-sizing:border-box;';
+      note.innerHTML = '<strong>&#10004; New Version Available:</strong> ccMerlin <strong>v' + rVer + '</strong> is ready on GitHub (installed: v' + cVer + ') &mdash; click <strong>Install v' + rVer + '</strong> above to update.';
+      if (note.parentNode !== card) card.appendChild(note);
+    } else if (j && j.hotfix && !j.avail && (j.changed || 0) > 0 && window.activeMainTab === 'SETTINGS') {
       if (!note) { note = document.createElement('div'); note.id = 'ccHotfixNote'; }
       note.style.cssText = 'margin-top:8px;padding:7px 10px;border-radius:6px;background:rgba(227,179,65,0.12);border:1px solid rgba(227,179,65,0.45);color:#e3b341;font-size:12px;line-height:1.4;flex-basis:100%;width:100%;box-sizing:border-box;';
       var cnt = j.changed, ver = String(j.cur || '1.3.0').replace(/[^0-9.]/g, '');
       note.innerHTML = '<strong>&#9889; Same-Version Hotfix Available:</strong> ' + cnt + ' file' + (cnt === 1 ? '' : 's') + ' updated on GitHub under <strong>v' + ver + '</strong> &mdash; click <strong>Force Reinstall</strong> to apply.';
       if (note.parentNode !== card) card.appendChild(note);
-    } else if (note && note.parentNode) {
-      note.parentNode.removeChild(note);
+    } else {
+      if (note && note.parentNode) note.parentNode.removeChild(note);
+      if (j && !j.avail && bChk && bChk.dataset.ready === '1') {
+        bChk.dataset.ready = '';
+        bChk.dataset.rver = '';
+        bChk.style.borderColor = '#38bdf8';
+        bChk.style.color = '#79c0ff';
+        bChk.innerText = 'Check for Update';
+      }
     }
   }
 
