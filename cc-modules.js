@@ -9135,25 +9135,25 @@ window.renderWolHistRow = function(h) {
   function runSingleHfCheck() {
     if (_hfPollTmr) { clearInterval(_hfPollTmr); _hfPollTmr = null; }
     setHfBannerState(null);
-    var prevTs = window._ccLastHfTs || 0;
+    var sentAt = Date.now();
     pokeRouter('start_cc_d_chkupdate');
     var tries = 0;
     _hfPollTmr = setInterval(function() {
       tries++;
-      fetch('/user/cc_update_chk.js?t=' + Date.now(), {cache:'no-store'})
+      if (Date.now() - sentAt < 650) return;
+      fetch('/user/cc_update_chk.json?t=' + Date.now(), {cache:'no-store'})
         .then(function(r){ return r.ok ? r.json() : null; })
         .then(function(j) {
-          if (j && j.ts && j.ts > prevTs) {
+          if (j && j.pending === false) {
             clearInterval(_hfPollTmr);
             _hfPollTmr = null;
-            window._ccLastHfTs = j.ts;
             setHfBannerState(j);
-          } else if (tries >= 35) {
+          } else if (tries >= 36) {
             clearInterval(_hfPollTmr);
             _hfPollTmr = null;
           }
         }).catch(function(){});
-    }, 250);
+    }, 220);
   }
 
   var _oSwSingleHf = window.switchMainTab;

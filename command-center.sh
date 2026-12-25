@@ -1062,9 +1062,10 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
       cleardbg) rm -f /www/user/cc_debug_report.js ;;
       clearbnd) rm -f /www/user/cc_dev_bundle.js ;;
       chkupdate)
+        printf '{"pending":true}\n' > /www/user/cc_update_chk.json
         _t1="/tmp/cc_rv_$$" ; _t2="/tmp/cc_rs_$$"
-        curl -fsSL --max-time 6 "${GITHUB_RAW}/command-center.sh" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1 > "$_t1" &
-        curl -fsSL --max-time 6 "${GITHUB_RAW}/SHA256SUMS" 2>/dev/null > "$_t2" &
+        curl -fsSL --max-time 6 "${GITHUB_RAW}/command-center.sh?t=$(date +%s)" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1 > "$_t1" &
+        curl -fsSL --max-time 6 "${GITHUB_RAW}/SHA256SUMS?t=$(date +%s)" 2>/dev/null > "$_t2" &
         wait
         RVER=$(cat "$_t1" 2>/dev/null); _RSUMS=$(cat "$_t2" 2>/dev/null); rm -f "$_t1" "$_t2"
         AVAIL="false"; HOTFIX="false"; CHG=0
@@ -1081,7 +1082,7 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
             [ "${CHG:-0}" -gt 0 ] && HOTFIX="true"
           fi
         fi
-        printf '{"cur":"%s","remote":"%s","avail":%s,"hotfix":%s,"changed":%s,"ts":%s}\n' "$VERSION" "${RVER:-$VERSION}" "$AVAIL" "$HOTFIX" "${CHG:-0}" "$(date +%s)" > /www/user/cc_update_chk.js
+        printf '{"pending":false,"cur":"%s","remote":"%s","avail":%s,"hotfix":%s,"changed":%s}\n' "$VERSION" "${RVER:-$VERSION}" "$AVAIL" "$HOTFIX" "${CHG:-0}" > /www/user/cc_update_chk.json.tmp && mv -f /www/user/cc_update_chk.json.tmp /www/user/cc_update_chk.json
         ;;
     esac
 }
@@ -1099,9 +1100,10 @@ case "$1" in
       cleardbg) rm -f /www/user/cc_debug_report.js ;;
       clearbnd) rm -f /www/user/cc_dev_bundle.js ;;
       chkupdate)
+        printf '{"pending":true}\n' > /www/user/cc_update_chk.json
         _t1="/tmp/cc_rv_$$" ; _t2="/tmp/cc_rs_$$"
-        curl -fsSL --max-time 6 "${GITHUB_RAW}/command-center.sh" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1 > "$_t1" &
-        curl -fsSL --max-time 6 "${GITHUB_RAW}/SHA256SUMS" 2>/dev/null > "$_t2" &
+        curl -fsSL --max-time 6 "${GITHUB_RAW}/command-center.sh?t=$(date +%s)" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1 > "$_t1" &
+        curl -fsSL --max-time 6 "${GITHUB_RAW}/SHA256SUMS?t=$(date +%s)" 2>/dev/null > "$_t2" &
         wait
         RVER=$(cat "$_t1" 2>/dev/null); _RSUMS=$(cat "$_t2" 2>/dev/null); rm -f "$_t1" "$_t2"
         AVAIL="false"; HOTFIX="false"; CHG=0
@@ -1118,7 +1120,7 @@ case "$1" in
             [ "${CHG:-0}" -gt 0 ] && HOTFIX="true"
           fi
         fi
-        printf '{"cur":"%s","remote":"%s","avail":%s,"hotfix":%s,"changed":%s,"ts":%s}\n' "$VERSION" "${RVER:-$VERSION}" "$AVAIL" "$HOTFIX" "${CHG:-0}" "$(date +%s)" > /www/user/cc_update_chk.js
+        printf '{"pending":false,"cur":"%s","remote":"%s","avail":%s,"hotfix":%s,"changed":%s}\n' "$VERSION" "${RVER:-$VERSION}" "$AVAIL" "$HOTFIX" "${CHG:-0}" > /www/user/cc_update_chk.json.tmp && mv -f /www/user/cc_update_chk.json.tmp /www/user/cc_update_chk.json
         ;;
     reapply_blocks)
       [ -s "$BLOCK_DB" ] && while IFS="|" read -r m n ip r i s b md; do [ -n "$m" ] && block_mac_wl "$r" "$i" "$m" "$ip" "${md:-LAN & WAN}" >/dev/null 2>&1; done < "$BLOCK_DB"
