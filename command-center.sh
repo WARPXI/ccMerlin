@@ -890,9 +890,9 @@ run_diag() {
           grep -vi "^${CMAC}|" "$LDB" > "${LDB}.tmp" || true
           [ "$SVAL" != "AUTO" ] && echo "${CMAC}|${SVAL}" >> "${LDB}.tmp"
           mv -f "${LDB}.tmp" "$LDB"
-          collect_all; [ -x "$ADDON_DIR/cc-stability.sh" ] && "$ADDON_DIR/cc-stability.sh" >/dev/null 2>&1 & exit 0 ;;
+          collect_all; [ -x "$ADDON_DIR/cc-stability.sh" ] && "$ADDON_DIR/cc-stability.sh" >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-historic_devices.sh" ] && "$ADDON_DIR/cc-historic_devices.sh" refresh >/dev/null 2>&1 & exit 0 ;;
         esac
-if [ "$CMAC" = "DEL" ]; then touch "$CUSTOM_TAG_DB"; grep -Fxv "$NEW_TAG" "$CUSTOM_TAG_DB" > "${CUSTOM_TAG_DB}.tmp" || true; mv -f "${CUSTOM_TAG_DB}.tmp" "$CUSTOM_TAG_DB"; _NL=$(awk 'NF>0{if(c++)printf ",";printf "%c%s%c",34,$0,34}' "$CUSTOM_TAG_DB"); sed -i "s/\"custom_labels\":\[[^]]*\]/\"custom_labels\":\[$_NL\]/" "$DATA_OUT"; collect_all; [ -x "$ADDON_DIR/cc-stability.sh" ] && "$ADDON_DIR/cc-stability.sh" >/dev/null 2>&1 & break 2>/dev/null || exit 0; fi
+if [ "$CMAC" = "DEL" ]; then touch "$CUSTOM_TAG_DB"; grep -Fxv "$NEW_TAG" "$CUSTOM_TAG_DB" > "${CUSTOM_TAG_DB}.tmp" || true; mv -f "${CUSTOM_TAG_DB}.tmp" "$CUSTOM_TAG_DB"; _NL=$(awk 'NF>0{if(c++)printf ",";printf "%c%s%c",34,$0,34}' "$CUSTOM_TAG_DB"); sed -i "s/\"custom_labels\":\[[^]]*\]/\"custom_labels\":\[$_NL\]/" "$DATA_OUT"; collect_all; [ -x "$ADDON_DIR/cc-stability.sh" ] && "$ADDON_DIR/cc-stability.sh" >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-historic_devices.sh" ] && "$ADDON_DIR/cc-historic_devices.sh" refresh >/dev/null 2>&1 & break 2>/dev/null || exit 0; fi
             touch "$TAG_DB"
             awk -F'|' -v m="$MAC" 'toupper($1)!=toupper(m) && NF>0' "$TAG_DB" > "${TAG_DB}.tmp"
             [ -n "$NEW_TAG" ] && [ "$NEW_TAG" != "AUTO" ] && echo "${MAC}|${NEW_TAG}" >> "${TAG_DB}.tmp"
@@ -1088,7 +1088,7 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
 }
 
 case "$1" in
-    mount) mount_webui; [ -x "$ADDON_DIR/cc-health.sh" ] && "$ADDON_DIR/cc-health.sh" refresh >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" refresh >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" mon_check >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-portal.sh" ] && "$ADDON_DIR/cc-portal.sh" watchdog >/dev/null 2>&1 & if [ "${MOD_WOL_TAB:-0}" = "1" ] && ! ps w | grep -q "[c]c_wol_paused"; then /bin/sh -c 'while true; do [ -f /jffs/addons/command-center/cc_wol_paused ] && exit 0; [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi ;;
+    mount) mount_webui; [ -x "$ADDON_DIR/cc-health.sh" ] && "$ADDON_DIR/cc-health.sh" refresh >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-historic_devices.sh" ] && "$ADDON_DIR/cc-historic_devices.sh" refresh >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" refresh >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" mon_check >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-portal.sh" ] && "$ADDON_DIR/cc-portal.sh" watchdog >/dev/null 2>&1 & if [ "${MOD_WOL_TAB:-0}" = "1" ] && ! ps w | grep -q "[c]c_wol_paused"; then /bin/sh -c 'while true; do [ -f /jffs/addons/command-center/cc_wol_paused ] && exit 0; [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi ;;
     debug) generate_debug ;;
       devexport) export_code ;;
       devtar) export_tar ;;
@@ -1132,12 +1132,12 @@ case "$1" in
     cron_refresh)
       [ -f "$CC_CONF" ] && . "$CC_CONF"
       [ "${MOD_DEVICES_TAB:-1}" = "1" ] && collect_all
-      [ "${MOD_DEVICES_TAB:-1}" = "1" ] && [ -x "$ADDON_DIR/cc-stability.sh" ] && "$ADDON_DIR/cc-stability.sh" >/dev/null 2>&1 &
+      [ "${MOD_DEVICES_TAB:-1}" = "1" ] && [ -x "$ADDON_DIR/cc-stability.sh" ] && "$ADDON_DIR/cc-stability.sh" >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-historic_devices.sh" ] && "$ADDON_DIR/cc-historic_devices.sh" refresh >/dev/null 2>&1 &
       [ "${MOD_WOL_TAB:-0}" = "1" ] && [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" refresh >/dev/null 2>&1 &
       [ "${MOD_PUSHOVER:-0}" = "1" ] && [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" mon_check >/dev/null 2>&1 &
       { [ "${PORTAL_ENABLED:-0}" = "1" ] || [ "${MOD_PORTAL_TAB:-0}" = "1" ]; } && [ -x "$ADDON_DIR/cc-portal.sh" ] && "$ADDON_DIR/cc-portal.sh" watchdog >/dev/null 2>&1 &
       ;;
-    refresh) collect_all; [ -x "$ADDON_DIR/cc-stability.sh" ] && "$ADDON_DIR/cc-stability.sh" >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" refresh >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" mon_check >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-portal.sh" ] && "$ADDON_DIR/cc-portal.sh" watchdog >/dev/null 2>&1 & if [ "${MOD_WOL_TAB:-0}" = "1" ] && ! ps w | grep -q "[c]c_wol_paused"; then /bin/sh -c 'while true; do [ -f /jffs/addons/command-center/cc_wol_paused ] && exit 0; [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi ;;
+    refresh) collect_all; [ -x "$ADDON_DIR/cc-stability.sh" ] && "$ADDON_DIR/cc-stability.sh" >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-historic_devices.sh" ] && "$ADDON_DIR/cc-historic_devices.sh" refresh >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" refresh >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" mon_check >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-portal.sh" ] && "$ADDON_DIR/cc-portal.sh" watchdog >/dev/null 2>&1 & if [ "${MOD_WOL_TAB:-0}" = "1" ] && ! ps w | grep -q "[c]c_wol_paused"; then /bin/sh -c 'while true; do [ -f /jffs/addons/command-center/cc_wol_paused ] && exit 0; [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi ;;
     diag) run_diag "$2" ;;
     version) echo "$VERSION" ;;
     amtmupdate)
@@ -1329,7 +1329,7 @@ REM_UNINST
         RAW_EV="$3"; [ -z "$RAW_EV" ] && RAW_EV="$2"
         EV=$(echo "$RAW_EV" | sed 's/^start_//')
         case "$EV" in
-            command_center_refresh) collect_all; [ -x "$ADDON_DIR/cc-stability.sh" ] && "$ADDON_DIR/cc-stability.sh" >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" refresh >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" mon_check >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-portal.sh" ] && "$ADDON_DIR/cc-portal.sh" watchdog >/dev/null 2>&1 & if [ "${MOD_WOL_TAB:-0}" = "1" ] && ! ps w | grep -q "[c]c_wol_paused"; then /bin/sh -c 'while true; do [ -f /jffs/addons/command-center/cc_wol_paused ] && exit 0; [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi ;;
+            command_center_refresh) collect_all; [ -x "$ADDON_DIR/cc-stability.sh" ] && "$ADDON_DIR/cc-stability.sh" >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-historic_devices.sh" ] && "$ADDON_DIR/cc-historic_devices.sh" refresh >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" refresh >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-vpn_wol.sh" ] && "$ADDON_DIR/cc-vpn_wol.sh" mon_check >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-portal.sh" ] && "$ADDON_DIR/cc-portal.sh" watchdog >/dev/null 2>&1 & if [ "${MOD_WOL_TAB:-0}" = "1" ] && ! ps w | grep -q "[c]c_wol_paused"; then /bin/sh -c 'while true; do [ -f /jffs/addons/command-center/cc_wol_paused ] && exit 0; [ -x /jffs/addons/command-center/cc-vpn_wol.sh ] && /jffs/addons/command-center/cc-vpn_wol.sh watchdog >/dev/null 2>&1; I=$(cat /jffs/addons/command-center/cc_wol_interval 2>/dev/null | tr -cd 0-9); case $I in 5|15|30|60|120) ;; *) I=15 ;; esac; sleep $I; done # cc_wol_loop' >/dev/null 2>&1 & fi ;;
             command_center_uninstall) "$0" uninstall ;;
             command_center_diag_*) run_diag "${EV#command_center_diag_}" ;;
         cc_t0_*) echo "${EV#cc_t0_}" > /tmp/cc_tag_mac; : > /tmp/cc_tag_hex ;;
@@ -1352,7 +1352,7 @@ cc_d_deltag_*) H="${EV#cc_d_deltag_}"; T=$(echo "$H"|sed 's/../\x&/g'|xargs -0 p
             HEX=$(echo "$REST" | cut -d'_' -f2)
             MAC=$(echo "$CMAC" | sed 's/../&:/g; s/:$//' | tr 'a-z' 'A-Z')
             NEW_TAG=$(echo "$HEX" | sed 's/../\\x&/g' | xargs -0 printf "%b" 2>/dev/null | tr -cd 'A-Za-z0-9 &/_-')
-            if [ "$CMAC" = "DEL" ]; then touch "$CUSTOM_TAG_DB"; grep -Fxv "$NEW_TAG" "$CUSTOM_TAG_DB" > "${CUSTOM_TAG_DB}.tmp.$$" || true; mv -f "${CUSTOM_TAG_DB}.tmp.$$" "$CUSTOM_TAG_DB"; _NL=$(awk 'NF>0{if(c++)printf ",";printf "%c%s%c",34,$0,34}' "$CUSTOM_TAG_DB"); sed -i "s/\"custom_labels\":\[[^]]*\]/\"custom_labels\":[$_NL]/" "$DATA_OUT"; collect_all; [ -x "$ADDON_DIR/cc-stability.sh" ] && "$ADDON_DIR/cc-stability.sh" >/dev/null 2>&1 & break 2>/dev/null || exit 0; fi
+            if [ "$CMAC" = "DEL" ]; then touch "$CUSTOM_TAG_DB"; grep -Fxv "$NEW_TAG" "$CUSTOM_TAG_DB" > "${CUSTOM_TAG_DB}.tmp.$$" || true; mv -f "${CUSTOM_TAG_DB}.tmp.$$" "$CUSTOM_TAG_DB"; _NL=$(awk 'NF>0{if(c++)printf ",";printf "%c%s%c",34,$0,34}' "$CUSTOM_TAG_DB"); sed -i "s/\"custom_labels\":\[[^]]*\]/\"custom_labels\":[$_NL]/" "$DATA_OUT"; collect_all; [ -x "$ADDON_DIR/cc-stability.sh" ] && "$ADDON_DIR/cc-stability.sh" >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-historic_devices.sh" ] && "$ADDON_DIR/cc-historic_devices.sh" refresh >/dev/null 2>&1 & break 2>/dev/null || exit 0; fi
             touch "$TAG_DB"
             awk -F'|' -v m="$MAC" 'toupper($1)!=toupper(m) && NF>0' "$TAG_DB" > "${TAG_DB}.tmp"
             [ -n "$NEW_TAG" ] && [ "$NEW_TAG" != "AUTO" ] && echo "${MAC}|${NEW_TAG}" >> "${TAG_DB}.tmp"
@@ -1375,5 +1375,5 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
         cc_d_*) run_diag "${EV#cc_d_}" ;;
         esac
         ;;
-    *) mount_webui; [ -x "$ADDON_DIR/cc-health.sh" ] && "$ADDON_DIR/cc-health.sh" refresh >/dev/null 2>&1 & collect_all ;;
+    *) mount_webui; [ -x "$ADDON_DIR/cc-health.sh" ] && "$ADDON_DIR/cc-health.sh" refresh >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-historic_devices.sh" ] && "$ADDON_DIR/cc-historic_devices.sh" refresh >/dev/null 2>&1 & collect_all ;;
 esac
