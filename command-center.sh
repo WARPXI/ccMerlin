@@ -1062,7 +1062,7 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
       cleardbg) rm -f /www/user/cc_debug_report.js ;;
       clearbnd) rm -f /www/user/cc_dev_bundle.js ;;
       chkupdate)
-        printf '{"pending":true}\n' > /www/user/cc_update_chk.json
+        _REQ="${2:-cli}"
         _t1="/tmp/cc_rv_$$" ; _t2="/tmp/cc_rs_$$"
         curl -fsSL --max-time 6 "${GITHUB_RAW}/command-center.sh?t=$(date +%s)" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1 > "$_t1" &
         curl -fsSL --max-time 6 "${GITHUB_RAW}/SHA256SUMS?t=$(date +%s)" 2>/dev/null > "$_t2" &
@@ -1082,7 +1082,7 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
             [ "${CHG:-0}" -gt 0 ] && HOTFIX="true"
           fi
         fi
-        printf '{"pending":false,"cur":"%s","remote":"%s","avail":%s,"hotfix":%s,"changed":%s}\n' "$VERSION" "${RVER:-$VERSION}" "$AVAIL" "$HOTFIX" "${CHG:-0}" > /www/user/cc_update_chk.json.tmp && mv -f /www/user/cc_update_chk.json.tmp /www/user/cc_update_chk.json
+        printf '{"req":"%s","cur":"%s","remote":"%s","avail":%s,"hotfix":%s,"changed":%s}\n' "$_REQ" "$VERSION" "${RVER:-$VERSION}" "$AVAIL" "$HOTFIX" "${CHG:-0}" > /www/user/cc_update_chk.json.tmp.$$ && mv -f /www/user/cc_update_chk.json.tmp.$$ /www/user/cc_update_chk.json
         ;;
     esac
 }
@@ -1100,7 +1100,7 @@ case "$1" in
       cleardbg) rm -f /www/user/cc_debug_report.js ;;
       clearbnd) rm -f /www/user/cc_dev_bundle.js ;;
       chkupdate)
-        printf '{"pending":true}\n' > /www/user/cc_update_chk.json
+        _REQ="${2:-cli}"
         _t1="/tmp/cc_rv_$$" ; _t2="/tmp/cc_rs_$$"
         curl -fsSL --max-time 6 "${GITHUB_RAW}/command-center.sh?t=$(date +%s)" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1 > "$_t1" &
         curl -fsSL --max-time 6 "${GITHUB_RAW}/SHA256SUMS?t=$(date +%s)" 2>/dev/null > "$_t2" &
@@ -1120,7 +1120,7 @@ case "$1" in
             [ "${CHG:-0}" -gt 0 ] && HOTFIX="true"
           fi
         fi
-        printf '{"pending":false,"cur":"%s","remote":"%s","avail":%s,"hotfix":%s,"changed":%s}\n' "$VERSION" "${RVER:-$VERSION}" "$AVAIL" "$HOTFIX" "${CHG:-0}" > /www/user/cc_update_chk.json.tmp && mv -f /www/user/cc_update_chk.json.tmp /www/user/cc_update_chk.json
+        printf '{"req":"%s","cur":"%s","remote":"%s","avail":%s,"hotfix":%s,"changed":%s}\n' "$_REQ" "$VERSION" "${RVER:-$VERSION}" "$AVAIL" "$HOTFIX" "${CHG:-0}" > /www/user/cc_update_chk.json.tmp.$$ && mv -f /www/user/cc_update_chk.json.tmp.$$ /www/user/cc_update_chk.json
         ;;
     reapply_blocks)
       [ -s "$BLOCK_DB" ] && while IFS="|" read -r m n ip r i s b md; do [ -n "$m" ] && block_mac_wl "$r" "$i" "$m" "$ip" "${md:-LAN & WAN}" >/dev/null 2>&1; done < "$BLOCK_DB"
@@ -1338,6 +1338,8 @@ REM_UNINST
         cc_n0_*) : > /tmp/cc_node_hex ;;
         cc_n1_*) printf "%s" "${EV#cc_n1_}" >> /tmp/cc_node_hex ;;
         cc_n2_*) /jffs/addons/command-center/run_node_cmd.sh ;;
+        cc_d_chkupdate_*) ("$0" chkupdate "${EV#cc_d_chkupdate_}" >/dev/null 2>&1 &) ;;
+        cc_d_chkupdate) ("$0" chkupdate "cli" >/dev/null 2>&1 &) ;;
         cc_d_dev*|cc_d_clear*) ("$0" "${EV#cc_d_}" >/dev/null 2>&1 &) ;;
         cc_d_forceupdate) ("$0" amtmupdate force >/dev/null 2>&1 &) ;;
         cc_d_emcheck) (rm -f /tmp/cc_email_cd/.last_chk; /jffs/addons/command-center/cc-email.sh check >/dev/null 2>&1 &) ;;
@@ -1367,6 +1369,8 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
         KMAC=$(echo "${EV#cc_ts_kick_}" | sed "s/_/:/g" | tr "a-z" "A-Z")
         [ -x "$ADDON_DIR/cc-timesched.sh" ] && "$ADDON_DIR/cc-timesched.sh" kick "$KMAC"
         ;;
+        cc_d_chkupdate_*) ("$0" chkupdate "${EV#cc_d_chkupdate_}" >/dev/null 2>&1 &) ;;
+        cc_d_chkupdate) ("$0" chkupdate "cli" >/dev/null 2>&1 &) ;;
         cc_d_dev*|cc_d_clear*) ("$0" "${EV#cc_d_}" >/dev/null 2>&1 &) ;;
         cc_d_*) run_diag "${EV#cc_d_}" ;;
         esac

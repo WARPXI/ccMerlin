@@ -9131,41 +9131,42 @@ window.renderWolHistRow = function(h) {
     }
   }
 
-  var _hfPollTmr = null;
+  var _hfPollTmr = null, _activeRid = '';
   function runSingleHfCheck() {
     if (_hfPollTmr) { clearInterval(_hfPollTmr); _hfPollTmr = null; }
     setHfBannerState(null);
-    var sentAt = Date.now();
-    pokeRouter('start_cc_d_chkupdate');
+    var rid = 'u' + Date.now() + Math.floor(Math.random() * 900 + 100);
+    _activeRid = rid;
+    pokeRouter('start_cc_d_chkupdate_' + rid);
     var tries = 0;
     _hfPollTmr = setInterval(function() {
       tries++;
-      if (Date.now() - sentAt < 1600) return;
+      if (_activeRid !== rid) { clearInterval(_hfPollTmr); _hfPollTmr = null; return; }
       fetch('/user/cc_update_chk.json?t=' + Date.now(), {cache:'no-store'})
         .then(function(r){ return r.ok ? r.json() : null; })
         .then(function(j) {
-          if (j && j.pending === false) {
+          if (j && j.req === rid) {
             clearInterval(_hfPollTmr);
             _hfPollTmr = null;
             setHfBannerState(j);
-          } else if (tries >= 30) {
+          } else if (tries >= 35) {
             clearInterval(_hfPollTmr);
             _hfPollTmr = null;
           }
         }).catch(function(){});
-    }, 300);
+    }, 250);
   }
 
   var _oSwSingleHf = window.switchMainTab;
   window.switchMainTab = function(t) {
-    if (String(t || '').toUpperCase() !== 'SETTINGS') {
+    var isSet = (String(t || '').toUpperCase() === 'SETTINGS');
+    if (!isSet) {
+      _activeRid = '';
       if (_hfPollTmr) { clearInterval(_hfPollTmr); _hfPollTmr = null; }
       setHfBannerState(null);
     }
     if (_oSwSingleHf) _oSwSingleHf(t);
-    if (String(t || '').toUpperCase() === 'SETTINGS') {
-      setTimeout(runSingleHfCheck, 60);
-    }
+    if (isSet) setTimeout(runSingleHfCheck, 40);
   };
 
   var _oForceSingle = window.forceCcUpdate;
@@ -9173,4 +9174,11 @@ window.renderWolHistRow = function(h) {
     setHfBannerState(null);
     if (_oForceSingle) _oForceSingle(btn);
   };
+
+  var _bootCheck = setInterval(function() {
+    if (document.getElementById('btnForceUpd')) {
+      clearInterval(_bootCheck);
+      if (window.activeMainTab === 'SETTINGS') runSingleHfCheck();
+    }
+  }, 120);
 })();

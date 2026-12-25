@@ -4042,6 +4042,6 @@ function renderWolUI() {
 </div>
 <div id="footer"></div>
 <script id="ccUiPluginsIsolated" src="/user/cc-ui_plugins.js?v=148"></script>
-<script id="ccModulesIsolated" src="/user/cc-modules.js?v=383"></script>
+<script id="ccModulesIsolated" src="/user/cc-modules.js?v=384"></script>
 </body>
 </html>
