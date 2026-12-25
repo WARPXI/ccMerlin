@@ -4053,7 +4053,7 @@ window.renderWolHistRow = function(h) {
                   }
                 }).catch(function(){});
             }, 450);
-          }, 220);
+          }, 300);
         }
       })(0);
     };
@@ -7944,7 +7944,7 @@ window.renderWolHistRow = function(h) {
                 }
               }).catch(function(){});
           }, 450);
-        }, 220);
+        }, 300);
       }
     })(0);
   }
@@ -9140,7 +9140,7 @@ window.renderWolHistRow = function(h) {
     var tries = 0;
     _hfPollTmr = setInterval(function() {
       tries++;
-      if (Date.now() - sentAt < 650) return;
+      if (Date.now() - sentAt < 1600) return;
       fetch('/user/cc_update_chk.json?t=' + Date.now(), {cache:'no-store'})
         .then(function(r){ return r.ok ? r.json() : null; })
         .then(function(j) {
@@ -9148,12 +9148,12 @@ window.renderWolHistRow = function(h) {
             clearInterval(_hfPollTmr);
             _hfPollTmr = null;
             setHfBannerState(j);
-          } else if (tries >= 36) {
+          } else if (tries >= 30) {
             clearInterval(_hfPollTmr);
             _hfPollTmr = null;
           }
         }).catch(function(){});
-    }, 220);
+    }, 300);
   }
 
   var _oSwSingleHf = window.switchMainTab;
