@@ -71,7 +71,7 @@ clear_chains() {
   ip6tables -F CC_ADMIN_LOCK 2>/dev/null; ip6tables -X CC_ADMIN_LOCK 2>/dev/null
 }
 apply_lockdown() {
-  exec 9>/tmp/cc_admin_lock.fd; flock 9
+  exec 9>/tmp/cc_admin_lock.fd; flock -n 9 || exit 0; sleep 2
 
   clear_chains
   HP=$(nvram get http_lanport 2>/dev/null); [ -z "$HP" ] && HP=80
