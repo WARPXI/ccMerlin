@@ -116,7 +116,7 @@ collect_historic() {
         dup_why=(on_nm[lnm] ? "Name matches online device" : (nm_cnt[lnm] > 1 ? "Name shared by " nm_cnt[lnm] " cached MACs" : ""))
         is_auto=(!is_dup && (is_rand || is_unnamed || lseen=="Unknown (Old Cache)"))?"true":"false"
         is_hid=(hd[m])?"true":"false"
-        gsub(/\\/,"\\\\",nm); gsub(/"/,"\\\"",nm)
+        gsub(/[\\"]/, "", nm)
         gsub(/\\/,"\\\\",lseen); gsub(/"/,"\\\"",lseen)
         printf "%s{\"mac\":\"%s\",\"ip\":\"%s\",\"name\":\"%s\",\"status\":\"%s\",\"last_seen\":\"%s\",\"auto_hide\":%s,\"hidden\":%s,\"dup\":%s,\"dup_why\":\"%s\",\"rand\":%s,\"wifi\":%s}",(cnt++?",":""),m,ip,nm,s,lseen,is_auto,is_hid,(is_dup?"true":"false"),dup_why,(is_rand?"true":"false"),(wf[m]?"true":"false")
       }
