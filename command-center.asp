@@ -1137,7 +1137,7 @@ function dlDebugReport() {
   var box = document.getElementById('ccDebugBox');
   if (!box || !box.value) return;
   var a = document.createElement('a'); a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(box.value);
-  var _v = ((document.getElementById('ccVerBadge')||{}).innerText||'v1.2.0').trim().replace(/[^A-Za-z0-9._-]/g,''); a.download = 'ccMerlin-' + _v + '-debug-' + ccExportStamp() + '.txt'; document.body.appendChild(a); a.click(); setTimeout(function(){ document.body.removeChild(a); }, 1000);
+  var _v = ((document.getElementById('ccVerBadge')||{}).innerText||'v1.2.0').trim().replace(/[^A-Za-z0-9._-]/g,''); a.download = 'ccMerlin-' + _v + '-debug-' + ccExportStamp() + '.txt'; document.body.appendChild(a); a.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window})); setTimeout(function(){ document.body.removeChild(a); }, 1000);
 }
 function dlUserScriptsTar() {
   var btn = document.getElementById("btnDevUsTar");
@@ -1155,7 +1155,7 @@ function dlUserScriptsTar() {
           var raw = atob(txt.trim()), arr = new Uint8Array(raw.length);
           for (var i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
           var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([arr], {type: "application/gzip"}));
-          a.download = "ccMerlin-user-scripts-" + ccExportStamp() + ".tar.gz"; document.body.appendChild(a); a.click(); setTimeout(function(){ document.body.removeChild(a); }, 1000);
+          a.download = "ccMerlin-user-scripts-" + ccExportStamp() + ".tar.gz"; document.body.appendChild(a); a.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window})); setTimeout(function(){ document.body.removeChild(a); }, 1000);
           if (typeof pokeRouter === "function") pokeRouter("cc_d_clearustar");
         } else if (tries >= 34) {
           clearInterval(pollUs);
@@ -1182,7 +1182,7 @@ function dlDevTar() {
           var raw = atob(txt.trim()), arr = new Uint8Array(raw.length);
           for (var i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
           var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([arr], {type: "application/gzip"}));
-          var v=(document.getElementById("ccVerBadge")||{}).innerText||"v1.2.0";a.download = "ccMerlin-" + v.trim().replace(/[^A-Za-z0-9._-]/g,"") + "-github-files-" + ccExportStamp() + ".tar.gz"; document.body.appendChild(a); a.click(); setTimeout(function(){ document.body.removeChild(a); }, 1000);
+          var v=(document.getElementById("ccVerBadge")||{}).innerText||"v1.2.0";a.download = "ccMerlin-" + v.trim().replace(/[^A-Za-z0-9._-]/g,"") + "-github-files-" + ccExportStamp() + ".tar.gz"; document.body.appendChild(a); a.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window})); setTimeout(function(){ document.body.removeChild(a); }, 1000);
           if (typeof pokeRouter === "function") pokeRouter("cc_d_cleartar");
         } else if (tries >= 34) {
           clearInterval(pollTar);
@@ -1209,7 +1209,7 @@ function dlDevBundle() {
           var bin = atob(txt.trim()), bytes = new Uint8Array(bin.length);
           for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
           var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([bytes], {type: 'text/plain;charset=utf-8'}));
-          var _v = ((document.getElementById('ccVerBadge')||{}).innerText||'v1.2.0').trim().replace(/[^A-Za-z0-9._-]/g,''); a.download = 'ccMerlin-' + _v + '-full-code-bundle-' + ccExportStamp() + '.txt'; document.body.appendChild(a); a.click(); setTimeout(function(){ document.body.removeChild(a); }, 1000);
+          var _v = ((document.getElementById('ccVerBadge')||{}).innerText||'v1.2.0').trim().replace(/[^A-Za-z0-9._-]/g,''); a.download = 'ccMerlin-' + _v + '-full-code-bundle-' + ccExportStamp() + '.txt'; document.body.appendChild(a); a.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window})); setTimeout(function(){ document.body.removeChild(a); }, 1000);
           if (typeof pokeRouter === 'function') pokeRouter('cc_d_clearbnd');
         } else if (tries >= 34) {
           clearInterval(pollBnd);
@@ -1704,7 +1704,7 @@ function dlTimeSchedLog() {
   var a = document.createElement('a');
   a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent('=== ccMerlin Dynamic Time Scheduling Log (' + new Date().toLocaleString() + ') ===\n\n' + txt + '\n');
   a.download = 'ccMerlin-timesched-log-' + ccExportStamp() + '.txt';
-  a.click();
+  a.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window}));
 }
 function dlWolHistoryLog() {
   var hs = (window.lastWolData && window.lastWolData.history) || [];
@@ -1717,7 +1717,7 @@ function dlWolHistoryLog() {
   var a = document.createElement('a');
   a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(lines.join('\n') + '\n');
   a.download = 'ccMerlin-wol-history-' + ccExportStamp() + '.txt';
-  a.click();
+  a.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window}));
 }
 function dlCronList() {
   var cl = document.getElementById('hltCronList');
@@ -1726,7 +1726,7 @@ function dlCronList() {
   var a = document.createElement('a');
   a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent('=== ccMerlin Active Cron Jobs (' + new Date().toLocaleString() + ') ===\n\n' + txt + '\n');
   a.download = 'ccMerlin-cron-jobs-' + ccExportStamp() + '.txt';
-  a.click();
+  a.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window}));
 }
 function switchMainTab(t){
   try{localStorage.setItem('cc_active_tab',t);}catch(e){}
@@ -2206,7 +2206,7 @@ function dlInspectBoxLog(btn, title) {
   var a = document.createElement("a");
   a.href = "data:text/plain;charset=utf-8," + encodeURIComponent("=== ccMerlin " + (title || "Diagnostic Log") + " (" + new Date().toLocaleString() + ") ===\n\n" + txt + "\n");
   a.download = "ccMerlin-" + slug + "-" + ccExportStamp() + ".txt";
-  a.click();
+  a.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window}));
 }
 function ccRenderLogBox(title, logsText, clearJs, emptyLabel) {
   var has = !!(logsText && String(logsText).trim());
@@ -2550,7 +2550,7 @@ function dlSingleScript(idx, e) {
     if (typeof b64 !== 'string') { alert('Script not cached yet. Click Refresh Now first.'); return; }
     var txt = b64 ? atob(b64) : '';
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], {type: 'text/plain;charset=utf-8'}));
-        var d1 = fn.lastIndexOf('.'), fn1 = (d1 > 0) ? (fn.slice(0, d1) + '-' + ccExportStamp() + fn.slice(d1)) : (fn + '-' + ccExportStamp() + '.txt'); a.download = fn1; document.body.appendChild(a); a.click(); setTimeout(function(){ document.body.removeChild(a); }, 1000);
+        var d1 = fn.lastIndexOf('.'), fn1 = (d1 > 0) ? (fn.slice(0, d1) + '-' + ccExportStamp() + fn.slice(d1)) : (fn + '-' + ccExportStamp() + '.txt'); a.download = fn1; document.body.appendChild(a); a.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window})); setTimeout(function(){ document.body.removeChild(a); }, 1000);
   }).catch(function(){});
 }
 function dlAllScriptsBundle() {
@@ -2570,7 +2570,7 @@ function dlAllScriptsBundle() {
       out.push(txt);
     }
     var a = document.createElement('a'); a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(out.join('\n'));
-        a.download = 'ccMerlin-scripts-bundle-' + ccExportStamp() + '.txt'; document.body.appendChild(a); a.click(); setTimeout(function(){ document.body.removeChild(a); }, 1000);
+        a.download = 'ccMerlin-scripts-bundle-' + ccExportStamp() + '.txt'; document.body.appendChild(a); a.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window})); setTimeout(function(){ document.body.removeChild(a); }, 1000);
   }).catch(function(){ if (btn) btn.innerText = 'Download All (.txt)'; });
 }
 function promptNewScript() {
@@ -4042,6 +4042,6 @@ function renderWolUI() {
 </div>
 <div id="footer"></div>
 <script id="ccUiPluginsIsolated" src="/user/cc-ui_plugins.js?v=148"></script>
-<script id="ccModulesIsolated" src="/user/cc-modules.js?v=377"></script>
+<script id="ccModulesIsolated" src="/user/cc-modules.js?v=379"></script>
 </body>
 </html>

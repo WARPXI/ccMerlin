@@ -9056,7 +9056,6 @@ window.renderWolHistRow = function(h) {
   };
 })();
 (function(){
-(function(){
   var _oForceFmt = window.forceCcUpdate;
   var _oMdlFmt = window.ccShowStyledConfirm;
   window.ccShowStyledConfirm = function(opts) {
@@ -9070,6 +9069,7 @@ window.renderWolHistRow = function(h) {
     if (_oMdlFmt) _oMdlFmt(opts);
   };
 })();
+(function(){
   var _oSyncUCol = window.syncNetPortalCard;
   function wirePtlUsersCollapse() {
     var uCard = document.getElementById('ptlUsersCard');

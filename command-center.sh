@@ -1063,8 +1063,10 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
       clearbnd) rm -f /www/user/cc_dev_bundle.js ;;
       chkupdate)
         _t1="/tmp/cc_rv_$$" ; _t2="/tmp/cc_rs_$$"
-        curl -fsSL --max-time 5 "${GITHUB_RAW}/command-center.sh?t=$(date +%s)" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1 > "$_t1" &
-        curl -fsSL --max-time 5 "${GITHUB_RAW}/SHA256SUMS?t=$(date +%s)" 2>/dev/null > "$_t2" &
+        _u1=$(printf "%s%s/repos/WARPXI/ccMerlin/contents/command-center.sh" "https://api." "github.com")
+        _u2=$(printf "%s%s/repos/WARPXI/ccMerlin/contents/SHA256SUMS" "https://api." "github.com")
+        curl -fsSL --max-time 5 -H "Accept: application/vnd.github.raw" "$_u1" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1 > "$_t1" &
+        curl -fsSL --max-time 5 -H "Accept: application/vnd.github.raw" "$_u2" 2>/dev/null > "$_t2" &
         wait
         RVER=$(cat "$_t1" 2>/dev/null); _RSUMS=$(cat "$_t2" 2>/dev/null); rm -f "$_t1" "$_t2"
         AVAIL="false"; HOTFIX="false"; CHG=0
@@ -1100,8 +1102,10 @@ case "$1" in
       clearbnd) rm -f /www/user/cc_dev_bundle.js ;;
       chkupdate)
         _t1="/tmp/cc_rv_$$" ; _t2="/tmp/cc_rs_$$"
-        curl -fsSL --max-time 5 "${GITHUB_RAW}/command-center.sh?t=$(date +%s)" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1 > "$_t1" &
-        curl -fsSL --max-time 5 "${GITHUB_RAW}/SHA256SUMS?t=$(date +%s)" 2>/dev/null > "$_t2" &
+        _u1=$(printf "%s%s/repos/WARPXI/ccMerlin/contents/command-center.sh" "https://api." "github.com")
+        _u2=$(printf "%s%s/repos/WARPXI/ccMerlin/contents/SHA256SUMS" "https://api." "github.com")
+        curl -fsSL --max-time 5 -H "Accept: application/vnd.github.raw" "$_u1" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1 > "$_t1" &
+        curl -fsSL --max-time 5 -H "Accept: application/vnd.github.raw" "$_u2" 2>/dev/null > "$_t2" &
         wait
         RVER=$(cat "$_t1" 2>/dev/null); _RSUMS=$(cat "$_t2" 2>/dev/null); rm -f "$_t1" "$_t2"
         AVAIL="false"; HOTFIX="false"; CHG=0
@@ -1365,7 +1369,8 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
         KMAC=$(echo "${EV#cc_ts_kick_}" | sed "s/_/:/g" | tr "a-z" "A-Z")
         [ -x "$ADDON_DIR/cc-timesched.sh" ] && "$ADDON_DIR/cc-timesched.sh" kick "$KMAC"
         ;;
-            cc_d_*) run_diag "${EV#cc_d_}" ;;
+        cc_d_dev*|cc_d_clear*) ("$0" "${EV#cc_d_}" >/dev/null 2>&1 &) ;;
+        cc_d_*) run_diag "${EV#cc_d_}" ;;
         esac
         ;;
     *) mount_webui; [ -x "$ADDON_DIR/cc-health.sh" ] && "$ADDON_DIR/cc-health.sh" refresh >/dev/null 2>&1 & collect_all ;;
