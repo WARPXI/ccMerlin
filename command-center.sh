@@ -1205,7 +1205,7 @@ case "$1" in
         rm -rf /tmp/cc_vpn_wol_debounce.d /tmp/cc_portal_sess /tmp/cc_portal_fail /tmp/cc_ts_req_cd /tmp/cc_ts_byp_cd /tmp/cc_email_cd /tmp/cc_wol_p_* /tmp/cc_pre_* /tmp/cc_portal.pid 2>/dev/null
         rmdir /tmp/cc_timesched.lock /tmp/cc_wol_start.lock /tmp/cc_save_tag.lock /tmp/cc_hist_purge.lock 2>/dev/null
         [ -L /opt/bin/cc ] && readlink /opt/bin/cc 2>/dev/null | grep -q "command-center.sh" && rm -f /opt/bin/cc
-        kill $(ps w | awk '/[c]c_wol_loop|cc-vpn_wol|cc-timesched|cc-ntp|cc-portal|socat.*RECVFROM:9|socat.*:123,|socat.*:8099,/ {print $1}') 2>/dev/null
+        kill $(ps w | awk '/[c]c_wol_paused|[c]c_wol_loop|cc-vpn_wol|cc-timesched|cc-ntp|cc-portal|socat.*RECVFROM:9|socat.*:123,|socat.*:8099,/ {print $1}') 2>/dev/null
         if [ -s "$ADDON_DIR/cc_timesched_grants.db" ]; then
           while IFS='|' read -r _gm _rest; do
             [ -n "$_gm" ] && { while iptables -D PControls -m mac --mac-source "$_gm" -j ACCEPT 2>/dev/null; do :; done; while ip6tables -D PControls -m mac --mac-source "$_gm" -j ACCEPT 2>/dev/null; do :; done; }
