@@ -882,11 +882,11 @@ function selectDevice(idx, keepOpen) {
         selectedClient.mac + ' | ' + selectedClient.router + ' &bull; ' + (selectedClient.band || '') + ' (' + selectedClient.iface + ')' + blkTag;
     var isWired = (selectedClient.band === 'Wired');
     var kBtn = document.getElementById('btnKickWifi');
-    if (kBtn) kBtn.style.display = isWired ? 'none' : 'inline-block';
+    if (kBtn) kBtn.style.setProperty('display', isWired ? 'none' : 'inline-flex', 'important');
     var rBtn = document.getElementById('btnRfWifi');
-    if (rBtn) rBtn.style.display = isWired ? 'none' : 'inline-block';
-  var sBtn = document.getElementById('selWiredSpeed');
-  if (sBtn) { sBtn.style.display = isWired ? 'inline-block' : 'none'; sBtn.value = ''; }
+    if (rBtn) rBtn.style.setProperty('display', isWired ? 'none' : 'inline-flex', 'important');
+    var sBtn = document.getElementById('selWiredSpeed');
+    if (sBtn) { sBtn.style.setProperty('display', isWired ? 'inline-flex' : 'none', 'important'); sBtn.value = ''; }
     var bBtn = document.getElementById('btnBlockToggle');
     var wBtn = document.getElementById('btnBlockWan');
     var lBtn = document.getElementById('btnBlockLan');
@@ -914,7 +914,7 @@ function selectDevice(idx, keepOpen) {
             bBtn.style.borderColor = 'rgba(248,81,73,0.45)';
             if (wBtn) wBtn.style.display = 'inline-block';
             if (lBtn) lBtn.style.display = 'inline-block';
-            if (wfBtn) wfBtn.style.display = isWired ? 'none' : 'inline-block';
+            if (wfBtn) wfBtn.style.setProperty('display', isWired ? 'none' : 'inline-flex', 'important');
         }
     }
     document.getElementById('diagOutput').innerText =
