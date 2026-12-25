@@ -1062,26 +1062,26 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
       cleardbg) rm -f /www/user/cc_debug_report.js ;;
       clearbnd) rm -f /www/user/cc_dev_bundle.js ;;
       chkupdate)
-        RVER=$(curl -fsSL --max-time 6 "${GITHUB_RAW}/command-center.sh?t=$(date +%s)" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1)
+        _t1="/tmp/cc_rv_$$" ; _t2="/tmp/cc_rs_$$"
+        curl -fsSL --max-time 5 "${GITHUB_RAW}/command-center.sh?t=$(date +%s)" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1 > "$_t1" &
+        curl -fsSL --max-time 5 "${GITHUB_RAW}/SHA256SUMS?t=$(date +%s)" 2>/dev/null > "$_t2" &
+        wait
+        RVER=$(cat "$_t1" 2>/dev/null); _RSUMS=$(cat "$_t2" 2>/dev/null); rm -f "$_t1" "$_t2"
         AVAIL="false"; HOTFIX="false"; CHG=0
         if [ -n "$RVER" ]; then
           AVAIL=$(awk -v c="$VERSION" -v r="$RVER" 'BEGIN{split(c,a,".");split(r,b,".");for(i=1;i<=3;i++){if(b[i]+0>a[i]+0){print "true";exit}if(b[i]+0<a[i]+0){print "false";exit}}print "false"}')
-          if [ "$AVAIL" = "false" ] && [ "$RVER" = "$VERSION" ]; then
-            _RSUMS=$(curl -fsSL --max-time 6 "${GITHUB_RAW}/SHA256SUMS?t=$(date +%s)" 2>/dev/null)
-            if [ -n "$_RSUMS" ]; then
-              CHG=$(printf '%s
-' "$_RSUMS" | while read -r _rh _rf; do
-                [ -z "$_rh" ] || [ -z "$_rf" ] && continue
-                case "$_rf" in install.sh|README.md|SHA256SUMS) continue ;; esac
-                [ -f "${ADDON_DIR}/${_rf}" ] || { echo 1; continue; }
-                if command -v sha256sum >/dev/null 2>&1; then _lh=$(sha256sum "${ADDON_DIR}/${_rf}" | awk '{print $1}'); else _lh=$(/usr/sbin/openssl dgst -sha256 "${ADDON_DIR}/${_rf}" 2>/dev/null | awk '{print $NF}'); fi
-                [ -n "$_lh" ] && [ "$_lh" != "$_rh" ] && echo 1
-              done | wc -l | tr -d ' ')
-              [ "${CHG:-0}" -gt 0 ] && HOTFIX="true"
-            fi
+          if [ "$AVAIL" = "false" ] && [ "$RVER" = "$VERSION" ] && [ -n "$_RSUMS" ]; then
+            CHG=$(printf '%s\n' "$_RSUMS" | while read -r _rh _rf; do
+              [ -z "$_rh" ] || [ -z "$_rf" ] && continue
+              case "$_rf" in install.sh|README.md|SHA256SUMS) continue ;; esac
+              [ -f "${ADDON_DIR}/${_rf}" ] || { echo 1; continue; }
+              if command -v sha256sum >/dev/null 2>&1; then _lh=$(sha256sum "${ADDON_DIR}/${_rf}" | awk '{print $1}'); else _lh=$(/usr/sbin/openssl dgst -sha256 "${ADDON_DIR}/${_rf}" 2>/dev/null | awk '{print $NF}'); fi
+              [ -n "$_lh" ] && [ "$_lh" != "$_rh" ] && echo 1
+            done | wc -l | tr -d ' ')
+            [ "${CHG:-0}" -gt 0 ] && HOTFIX="true"
           fi
         fi
-        printf '{"cur":"%s","remote":"%s","avail":%s,"hotfix":%s,"changed":%s}\n' "$VERSION" "${RVER:-$VERSION}" "$AVAIL" "$HOTFIX" "${CHG:-0}" > /www/user/cc_update_chk.json
+        printf '{"cur":"%s","remote":"%s","avail":%s,"hotfix":%s,"changed":%s,"ts":%s}\n' "$VERSION" "${RVER:-$VERSION}" "$AVAIL" "$HOTFIX" "${CHG:-0}" "$(date +%s)" > /www/user/cc_update_chk.js
         ;;
     esac
 }
@@ -1099,26 +1099,26 @@ case "$1" in
       cleardbg) rm -f /www/user/cc_debug_report.js ;;
       clearbnd) rm -f /www/user/cc_dev_bundle.js ;;
       chkupdate)
-        RVER=$(curl -fsSL --max-time 6 "${GITHUB_RAW}/command-center.sh?t=$(date +%s)" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1)
+        _t1="/tmp/cc_rv_$$" ; _t2="/tmp/cc_rs_$$"
+        curl -fsSL --max-time 5 "${GITHUB_RAW}/command-center.sh?t=$(date +%s)" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1 > "$_t1" &
+        curl -fsSL --max-time 5 "${GITHUB_RAW}/SHA256SUMS?t=$(date +%s)" 2>/dev/null > "$_t2" &
+        wait
+        RVER=$(cat "$_t1" 2>/dev/null); _RSUMS=$(cat "$_t2" 2>/dev/null); rm -f "$_t1" "$_t2"
         AVAIL="false"; HOTFIX="false"; CHG=0
         if [ -n "$RVER" ]; then
           AVAIL=$(awk -v c="$VERSION" -v r="$RVER" 'BEGIN{split(c,a,".");split(r,b,".");for(i=1;i<=3;i++){if(b[i]+0>a[i]+0){print "true";exit}if(b[i]+0<a[i]+0){print "false";exit}}print "false"}')
-          if [ "$AVAIL" = "false" ] && [ "$RVER" = "$VERSION" ]; then
-            _RSUMS=$(curl -fsSL --max-time 6 "${GITHUB_RAW}/SHA256SUMS?t=$(date +%s)" 2>/dev/null)
-            if [ -n "$_RSUMS" ]; then
-              CHG=$(printf '%s
-' "$_RSUMS" | while read -r _rh _rf; do
-                [ -z "$_rh" ] || [ -z "$_rf" ] && continue
-                case "$_rf" in install.sh|README.md|SHA256SUMS) continue ;; esac
-                [ -f "${ADDON_DIR}/${_rf}" ] || { echo 1; continue; }
-                if command -v sha256sum >/dev/null 2>&1; then _lh=$(sha256sum "${ADDON_DIR}/${_rf}" | awk '{print $1}'); else _lh=$(/usr/sbin/openssl dgst -sha256 "${ADDON_DIR}/${_rf}" 2>/dev/null | awk '{print $NF}'); fi
-                [ -n "$_lh" ] && [ "$_lh" != "$_rh" ] && echo 1
-              done | wc -l | tr -d ' ')
-              [ "${CHG:-0}" -gt 0 ] && HOTFIX="true"
-            fi
+          if [ "$AVAIL" = "false" ] && [ "$RVER" = "$VERSION" ] && [ -n "$_RSUMS" ]; then
+            CHG=$(printf '%s\n' "$_RSUMS" | while read -r _rh _rf; do
+              [ -z "$_rh" ] || [ -z "$_rf" ] && continue
+              case "$_rf" in install.sh|README.md|SHA256SUMS) continue ;; esac
+              [ -f "${ADDON_DIR}/${_rf}" ] || { echo 1; continue; }
+              if command -v sha256sum >/dev/null 2>&1; then _lh=$(sha256sum "${ADDON_DIR}/${_rf}" | awk '{print $1}'); else _lh=$(/usr/sbin/openssl dgst -sha256 "${ADDON_DIR}/${_rf}" 2>/dev/null | awk '{print $NF}'); fi
+              [ -n "$_lh" ] && [ "$_lh" != "$_rh" ] && echo 1
+            done | wc -l | tr -d ' ')
+            [ "${CHG:-0}" -gt 0 ] && HOTFIX="true"
           fi
         fi
-        printf '{"cur":"%s","remote":"%s","avail":%s,"hotfix":%s,"changed":%s}\n' "$VERSION" "${RVER:-$VERSION}" "$AVAIL" "$HOTFIX" "${CHG:-0}" > /www/user/cc_update_chk.json
+        printf '{"cur":"%s","remote":"%s","avail":%s,"hotfix":%s,"changed":%s,"ts":%s}\n' "$VERSION" "${RVER:-$VERSION}" "$AVAIL" "$HOTFIX" "${CHG:-0}" "$(date +%s)" > /www/user/cc_update_chk.js
         ;;
     reapply_blocks)
       [ -s "$BLOCK_DB" ] && while IFS="|" read -r m n ip r i s b md; do [ -n "$m" ] && block_mac_wl "$r" "$i" "$m" "$ip" "${md:-LAN & WAN}" >/dev/null 2>&1; done < "$BLOCK_DB"
@@ -1185,7 +1185,7 @@ case "$1" in
                 if [ -d /opt/bin ]; then ln -sf "$ADDON_DIR/command-center.sh" /opt/bin/rcc; ln -sf "$ADDON_DIR/command-center.sh" /opt/bin/ccmerlin; [ -L /opt/bin/cc ] && readlink /opt/bin/cc 2>/dev/null | grep -q "command-center.sh" && rm -f /opt/bin/cc; fi; touch /jffs/configs/profile.add; sed -i "/command-center\.sh/d" /jffs/configs/profile.add; printf "alias ccmerlin='/jffs/addons/command-center/command-center.sh'\nalias rcc='/jffs/addons/command-center/command-center.sh'\n" >> /jffs/configs/profile.add
                 mount_webui
                 rm -rf "$TMP_U" "$TMP_BAK"
-                rm -f /www/user/cc_update_chk.json; "$0" chkupdate >/dev/null 2>&1 &
+                rm -f /www/user/cc_update_chk.js; "$0" chkupdate >/dev/null 2>&1 &
                 w_ustat "done" 100 "ccMerlin v${RVER} verified & installed! Reloading..." true true
                 echo "✔ ccMerlin ${RVER} amtmupdate complete"; exit 0
             else
@@ -1284,10 +1284,10 @@ REM_UNINST
         u|U)
           echo ""; echo "Checking GitHub for updates..."
           "$0" chkupdate
-          AV=$(grep -o '"avail":true' /www/user/cc_update_chk.json 2>/dev/null)
-          HF=$(grep -o '"hotfix":true' /www/user/cc_update_chk.json 2>/dev/null)
-          CH=$(sed -n 's/.*"changed":\([0-9]*\).*/\1/p' /www/user/cc_update_chk.json 2>/dev/null)
-          RV=$(sed -n 's/.*"remote":"\([^"]*\)".*/\1/p' /www/user/cc_update_chk.json 2>/dev/null)
+          AV=$(grep -o '"avail":true' /www/user/cc_update_chk.js 2>/dev/null)
+          HF=$(grep -o '"hotfix":true' /www/user/cc_update_chk.js 2>/dev/null)
+          CH=$(sed -n 's/.*"changed":\([0-9]*\).*/\1/p' /www/user/cc_update_chk.js 2>/dev/null)
+          RV=$(sed -n 's/.*"remote":"\([^"]*\)".*/\1/p' /www/user/cc_update_chk.js 2>/dev/null)
           if [ -n "$AV" ]; then
             printf "New version v%s available (current: v%s). Install now? [y/N]: " "$RV" "$VERSION"
             read -r UY; case "$UY" in y|Y) "$0" amtmupdate ;; *) echo "Cancelled." ;; esac
@@ -1301,9 +1301,9 @@ REM_UNINST
         f|F)
           echo ""; echo "Checking GitHub version before reinstall..."
           "$0" chkupdate
-          RV=$(sed -n 's/.*"remote":"\([^"]*\)".*/\1/p' /www/user/cc_update_chk.json 2>/dev/null)
-          HF=$(grep -o '"hotfix":true' /www/user/cc_update_chk.json 2>/dev/null)
-          CH=$(sed -n 's/.*"changed":\([0-9]*\).*/\1/p' /www/user/cc_update_chk.json 2>/dev/null)
+          RV=$(sed -n 's/.*"remote":"\([^"]*\)".*/\1/p' /www/user/cc_update_chk.js 2>/dev/null)
+          HF=$(grep -o '"hotfix":true' /www/user/cc_update_chk.js 2>/dev/null)
+          CH=$(sed -n 's/.*"changed":\([0-9]*\).*/\1/p' /www/user/cc_update_chk.js 2>/dev/null)
           if [ -z "$RV" ]; then
             echo "[ERR] Could not reach GitHub."
           else
