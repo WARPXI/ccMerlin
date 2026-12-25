@@ -1063,10 +1063,8 @@ touch "$CUSTOM_TAG_DB"; case "$NEW_TAG" in ""|AUTO|NONE|"TV & Streaming"|"Smart 
       clearbnd) rm -f /www/user/cc_dev_bundle.js ;;
       chkupdate)
         _t1="/tmp/cc_rv_$$" ; _t2="/tmp/cc_rs_$$"
-        _u1=$(printf "%s%s/repos/WARPXI/ccMerlin/contents/command-center.sh" "https://api." "github.com")
-        _u2=$(printf "%s%s/repos/WARPXI/ccMerlin/contents/SHA256SUMS" "https://api." "github.com")
-        curl -fsSL --max-time 5 -H "Accept: application/vnd.github.raw" "$_u1" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1 > "$_t1" &
-        curl -fsSL --max-time 5 -H "Accept: application/vnd.github.raw" "$_u2" 2>/dev/null > "$_t2" &
+        curl -fsSL --max-time 6 "${GITHUB_RAW}/command-center.sh" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1 > "$_t1" &
+        curl -fsSL --max-time 6 "${GITHUB_RAW}/SHA256SUMS" 2>/dev/null > "$_t2" &
         wait
         RVER=$(cat "$_t1" 2>/dev/null); _RSUMS=$(cat "$_t2" 2>/dev/null); rm -f "$_t1" "$_t2"
         AVAIL="false"; HOTFIX="false"; CHG=0
@@ -1102,10 +1100,8 @@ case "$1" in
       clearbnd) rm -f /www/user/cc_dev_bundle.js ;;
       chkupdate)
         _t1="/tmp/cc_rv_$$" ; _t2="/tmp/cc_rs_$$"
-        _u1=$(printf "%s%s/repos/WARPXI/ccMerlin/contents/command-center.sh" "https://api." "github.com")
-        _u2=$(printf "%s%s/repos/WARPXI/ccMerlin/contents/SHA256SUMS" "https://api." "github.com")
-        curl -fsSL --max-time 5 -H "Accept: application/vnd.github.raw" "$_u1" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1 > "$_t1" &
-        curl -fsSL --max-time 5 -H "Accept: application/vnd.github.raw" "$_u2" 2>/dev/null > "$_t2" &
+        curl -fsSL --max-time 6 "${GITHUB_RAW}/command-center.sh" 2>/dev/null | sed -n 's/^VERSION="\([^"]*\)".*/\1/p' | head -n 1 > "$_t1" &
+        curl -fsSL --max-time 6 "${GITHUB_RAW}/SHA256SUMS" 2>/dev/null > "$_t2" &
         wait
         RVER=$(cat "$_t1" 2>/dev/null); _RSUMS=$(cat "$_t2" 2>/dev/null); rm -f "$_t1" "$_t2"
         AVAIL="false"; HOTFIX="false"; CHG=0
