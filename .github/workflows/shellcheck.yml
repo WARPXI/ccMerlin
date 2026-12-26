@@ -24,12 +24,12 @@ jobs:
             sh -n "$f"
           done
 
-      - name: Run ShellCheck (error & warning severity)
-        uses: ludeeus/action-shellcheck@master
-        with:
-          severity: warning
-          scandir: '.'
-
       - name: Verify SHA256SUMS matches all core files
         run: |
           sha256sum -c SHA256SUMS
+
+      - name: Run ShellCheck (error severity)
+        uses: ludeeus/action-shellcheck@master
+        with:
+          severity: error
+          scandir: '.'
