@@ -1211,7 +1211,7 @@ case "$1" in
             [ -n "$_gm" ] && { while iptables -D PControls -m mac --mac-source "$_gm" -j ACCEPT 2>/dev/null; do :; done; while ip6tables -D PControls -m mac --mac-source "$_gm" -j ACCEPT 2>/dev/null; do :; done; }
           done < "$ADDON_DIR/cc_timesched_grants.db"
         fi
-        sed -i "/command-center\.sh/d" /jffs/configs/profile.add 2>/dev/null; rm -f "/www/user/$WEBUI_PAGE" "/www/user/${WEBUI_PAGE%.asp}.title" /www/user/command_center_* /www/user/cc_* /tmp/cc_* /opt/bin/rcc /opt/bin/ccmerlin /opt/bin/rccmerlin
+        sed -i "/command-center\.sh/d" /jffs/configs/profile.add 2>/dev/null; grep -q "tabDevices" "/www/user/$WEBUI_PAGE" 2>/dev/null && rm -f "/www/user/$WEBUI_PAGE" "/www/user/${WEBUI_PAGE%.asp}.title"; rm -f /www/user/command_center_* /www/user/cc_* /tmp/cc_* /opt/bin/rcc /opt/bin/ccmerlin /opt/bin/rccmerlin
         if [ -f /tmp/menuTree.js ]; then umount /www/require/modules/menuTree.js 2>/dev/null; sed -i '/tabName: *"ccMerlin/d' /tmp/menuTree.js; mount -o bind /tmp/menuTree.js /www/require/modules/menuTree.js 2>/dev/null; rmdir /tmp/cc_mt.lk 2>/dev/null; fi
         printf "  [ 35%%] Unmounting WebUI & removing cron jobs...  \r"
         for CJ in ccMerlin ccMerlin_telemetry ccMerlin_health ccMerlin_timesched ccMerlin_ntp ccMerlin_email ccMerlin_alertchk ccMerlin_wol; do cru d "$CJ" 2>/dev/null; done
@@ -1236,7 +1236,7 @@ for EC in CC_ADMIN_LOCK CC_AL_PORTS; do ebtables -F "$EC" 2>/dev/null; ebtables 
 ebtables -t broute -F CC_ADMIN_LOCK_BR 2>/dev/null; ebtables -t broute -X CC_ADMIN_LOCK_BR 2>/dev/null
 iptables -F CC_ADMIN_LOCK 2>/dev/null; iptables -X CC_ADMIN_LOCK 2>/dev/null; ip6tables -F CC_ADMIN_LOCK 2>/dev/null; ip6tables -X CC_ADMIN_LOCK 2>/dev/null
 for _f in /jffs/scripts/services-start /jffs/scripts/service-event-end; do
-  [ -f "$_f" ] && awk '/^# \[ccMerlin\] /{h=$0;if(getline n>0){if(n~/command-center/)next;print h;print n;next}} /command-center|# ccMerlin/{next} {print}' "$_f" > /tmp/cc_ap_hk && cat /tmp/cc_ap_hk > "$_f"
+  [ -f "$_f" ] && awk '/^# \[ccMerlin\] /{h=$0;if(getline n>0){if(n~/\/jffs\/addons\/command-center\//)next;print h;print n;next}} /\/jffs\/addons\/command-center\//{next} {print}' "$_f" > /tmp/cc_ap_hk && cat /tmp/cc_ap_hk > "$_f"
 done; rm -f /tmp/cc_ap_hk
 [ -f /jffs/addons/command-center/.orig_hw_accel ] && { . /jffs/addons/command-center/.orig_hw_accel; [ "$ORIG_FC" = "1" ] && fc enable 2>/dev/null; [ "$ORIG_RN" = "1" ] && runner enable 2>/dev/null; }
 rm -rf /jffs/addons/command-center 2>/dev/null
