@@ -892,7 +892,7 @@ run_diag() {
           mv -f "${LDB}.tmp" "$LDB"
           collect_all; [ -x "$ADDON_DIR/cc-stability.sh" ] && "$ADDON_DIR/cc-stability.sh" >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-historic_devices.sh" ] && "$ADDON_DIR/cc-historic_devices.sh" refresh >/dev/null 2>&1 & exit 0 ;;
         esac
-if [ "$CMAC" = "DEL" ]; then touch "$CUSTOM_TAG_DB"; grep -Fxv "$NEW_TAG" "$CUSTOM_TAG_DB" > "${CUSTOM_TAG_DB}.tmp" || true; mv -f "${CUSTOM_TAG_DB}.tmp" "$CUSTOM_TAG_DB"; _NL=$(awk 'NF>0{if(c++)printf ",";printf "%c%s%c",34,$0,34}' "$CUSTOM_TAG_DB"); sed -i "s/\"custom_labels\":\[[^]]*\]/\"custom_labels\":\[$_NL\]/" "$DATA_OUT"; collect_all; [ -x "$ADDON_DIR/cc-stability.sh" ] && "$ADDON_DIR/cc-stability.sh" >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-historic_devices.sh" ] && "$ADDON_DIR/cc-historic_devices.sh" refresh >/dev/null 2>&1 & break 2>/dev/null || exit 0; fi
+if [ "$CMAC" = "DEL" ]; then touch "$CUSTOM_TAG_DB"; grep -Fxv "$NEW_TAG" "$CUSTOM_TAG_DB" > "${CUSTOM_TAG_DB}.tmp" || true; mv -f "${CUSTOM_TAG_DB}.tmp" "$CUSTOM_TAG_DB"; _NL=$(awk 'NF>0{if(c++)printf ",";printf "%c%s%c",34,$0,34}' "$CUSTOM_TAG_DB"); sed -i "s/\"custom_labels\":\[[^]]*\]/\"custom_labels\":\[$_NL\]/" "$DATA_OUT"; collect_all; [ -x "$ADDON_DIR/cc-stability.sh" ] && "$ADDON_DIR/cc-stability.sh" >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-historic_devices.sh" ] && "$ADDON_DIR/cc-historic_devices.sh" refresh >/dev/null 2>&1 & return 0; fi
             touch "$TAG_DB"
             awk -F'|' -v m="$MAC" 'toupper($1)!=toupper(m) && NF>0' "$TAG_DB" > "${TAG_DB}.tmp"
             [ -n "$NEW_TAG" ] && [ "$NEW_TAG" != "AUTO" ] && echo "${MAC}|${NEW_TAG}" >> "${TAG_DB}.tmp"
@@ -1352,7 +1352,7 @@ cc_d_deltag_*) H="${EV#cc_d_deltag_}"; T=$(echo "$H"|sed 's/../\x&/g'|xargs -0 p
             HEX=$(echo "$REST" | cut -d'_' -f2)
             MAC=$(echo "$CMAC" | sed 's/../&:/g; s/:$//' | tr 'a-z' 'A-Z')
             NEW_TAG=$(echo "$HEX" | sed 's/../\\x&/g' | xargs -0 printf "%b" 2>/dev/null | tr -cd 'A-Za-z0-9 &/_-')
-            if [ "$CMAC" = "DEL" ]; then touch "$CUSTOM_TAG_DB"; grep -Fxv "$NEW_TAG" "$CUSTOM_TAG_DB" > "${CUSTOM_TAG_DB}.tmp.$$" || true; mv -f "${CUSTOM_TAG_DB}.tmp.$$" "$CUSTOM_TAG_DB"; _NL=$(awk 'NF>0{if(c++)printf ",";printf "%c%s%c",34,$0,34}' "$CUSTOM_TAG_DB"); sed -i "s/\"custom_labels\":\[[^]]*\]/\"custom_labels\":[$_NL]/" "$DATA_OUT"; collect_all; [ -x "$ADDON_DIR/cc-stability.sh" ] && "$ADDON_DIR/cc-stability.sh" >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-historic_devices.sh" ] && "$ADDON_DIR/cc-historic_devices.sh" refresh >/dev/null 2>&1 & break 2>/dev/null || exit 0; fi
+            if [ "$CMAC" = "DEL" ]; then touch "$CUSTOM_TAG_DB"; grep -Fxv "$NEW_TAG" "$CUSTOM_TAG_DB" > "${CUSTOM_TAG_DB}.tmp.$$" || true; mv -f "${CUSTOM_TAG_DB}.tmp.$$" "$CUSTOM_TAG_DB"; _NL=$(awk 'NF>0{if(c++)printf ",";printf "%c%s%c",34,$0,34}' "$CUSTOM_TAG_DB"); sed -i "s/\"custom_labels\":\[[^]]*\]/\"custom_labels\":[$_NL]/" "$DATA_OUT"; collect_all; [ -x "$ADDON_DIR/cc-stability.sh" ] && "$ADDON_DIR/cc-stability.sh" >/dev/null 2>&1 & [ -x "$ADDON_DIR/cc-historic_devices.sh" ] && "$ADDON_DIR/cc-historic_devices.sh" refresh >/dev/null 2>&1 & exit 0; fi
             touch "$TAG_DB"
             awk -F'|' -v m="$MAC" 'toupper($1)!=toupper(m) && NF>0' "$TAG_DB" > "${TAG_DB}.tmp"
             [ -n "$NEW_TAG" ] && [ "$NEW_TAG" != "AUTO" ] && echo "${MAC}|${NEW_TAG}" >> "${TAG_DB}.tmp"
