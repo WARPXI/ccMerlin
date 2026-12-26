@@ -20,14 +20,14 @@ body:
     attributes:
       label: Router & Node Model(s)
       description: List your primary router and any AiMesh nodes or Standalone APs.
-      placeholder: GT-AXE16000 (Primary) + ZenWiFi ET8 (AP Mode)
+      placeholder: RT-AX86U Pro (Primary) + RT-AX58U (AiMesh / AP Mode)
     validations:
       required: true
   - type: input
     id: firmware
     attributes:
       label: Asuswrt-Merlin Firmware Version
-      placeholder: 3006.102.10_0
+      placeholder: 3004.388.8_4
     validations:
       required: true
   - type: textarea
