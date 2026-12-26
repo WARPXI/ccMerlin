@@ -9209,16 +9209,3 @@ window.renderWolHistRow = function(h) {
     }
   }, 120);
 })();
-(function(){
-  if (window._ccCacheBustReload) return;
-  window._ccCacheBustReload = true;
-  if (window.location.search.indexOf('v=') !== -1) {
-    ['ccUiPluginsIsolated','ccModulesIsolated'].forEach(function(id){
-      var s = document.getElementById(id);
-      if (!s) return;
-      var n = document.createElement('script');
-      n.src = s.src.split('?')[0] + '?v=' + Date.now();
-      document.head.appendChild(n);
-    });
-  }
-})();
