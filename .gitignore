@@ -1,0 +1,31 @@
+# Local ccMerlin runtime state & configs
+cc.conf
+dev_rules.conf
+cc_pushover*
+*.db
+*.log
+.devmode
+.gh_root/
+.orig_hw_accel
+cc_wol_*
+cc_ntp_paused
+cc_portal_paused
+
+# Backups & temporary files
+backups/
+*.bak
+*.bak.*
+*.golden
+*.tmp
+*.tmp.*
+*.tar.gz
+
+# SSH keys & secrets
+id_dropbear*
+*.key
+*.pem
+
+# OS & editor clutter
+.DS_Store
+Thumbs.db
+*.swp
