@@ -1,0 +1,9 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Setup Help & Q&A
+    url: https://github.com
+    about: Ask questions about router/node pairing, VPN Wake-on-LAN, Admin Lock, or Pushover setup.
+  - name: Feature Requests & Ideas
+    url: https://github.com
+    about: Suggest enhancements or new modules for future ccMerlin releases.
+    
