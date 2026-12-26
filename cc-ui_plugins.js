@@ -330,165 +330,120 @@
   else mountCfgBakCard();
 })();
 (function(){
-  window.restoreCcSettingsBak = function(inp) {
-    var f = inp && inp.files && inp.files[0]; if (!f) return;
-    if (!/\.tar\.gz$|\.tgz$/i.test(f.name) || f.size < 60 || f.size > 131072) {
-      inp.value = '';
-      alert('Invalid file: Please select a valid ccMerlin settings backup (.tar.gz).');
-      return;
-    }
-    var rd = new FileReader();
-    rd.onload = function() {
-      var u8 = new Uint8Array(rd.result);
-      if (u8.length < 4 || u8[0] !== 0x1f || u8[1] !== 0x8b) {
-        inp.value = '';
-        alert('Invalid backup file: Not a valid GZIP (.tar.gz) archive.');
-        return;
+  if (window._ccOfflineDurationPlugin) return;
+  window._ccOfflineDurationPlugin = true;
+  window._ccResMacSet = window._ccResMacSet || {};
+  function refreshReservedSet() {
+    fetch('/user/cc_admin_lock.json?t=' + Date.now(), {cache:'no-store'})
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){
+        if (!j || !Array.isArray(j.nvram_clients)) return;
+        var m = {};
+        j.nvram_clients.forEach(function(c){
+          if (c.mac && c.ip) m[String(c.mac).toUpperCase()] = true;
+        });
+        window._ccResMacSet = m;
+        if (typeof activeFilter !== 'undefined' && activeFilter === 'OFFLINE' && typeof renderTable === 'function') renderTable();
+      }).catch(function(){});
+  }
+  function parseOffTs(ls) {
+    if (!ls || ls === 'Unknown' || ls === 'Active Now' || ls.indexOf('Unknown') === 0) return 0;
+    var ds = String(ls).replace(/^([A-Za-z]+\s+\d+)\s+(\d+:\d+),\s*(\d+)$/, '$1, $3 $2');
+    var t = Date.parse(ds);
+    return isNaN(t) ? 0 : t;
+  }
+  function fmtOffDur(ts) {
+    if (!ts || ts <= 0) return 'Offline';
+    var ms = Date.now() - ts;
+    if (isNaN(ms) || ms <= 0) return 'Offline';
+    var mins = Math.floor(ms / 60000), hrs = Math.floor(mins / 60), days = Math.floor(hrs / 24);
+    if (days > 0) return days + 'd ' + (hrs % 24) + 'h';
+    if (hrs > 0) return hrs + 'h ' + (mins % 60) + 'm';
+    return Math.max(1, mins) + 'm';
+  }
+  function wireOfflineEnhance() {
+    if (typeof window.renderTable !== 'function' || window.renderTable._ccOffWrapped) return;
+    refreshReservedSet();
+    var origRender = window.renderTable;
+    var wrapped = function() {
+      var isOff = (typeof activeFilter !== 'undefined' && activeFilter === 'OFFLINE');
+      var th4 = document.getElementById('devTh4');
+      var th4Sel = th4 ? th4.querySelector('select') : null;
+      var th4Lbl = (th4 && th4.parentNode) ? th4.parentNode.querySelector('.cc-th-lbl') : null;
+      if (th4Sel && !isOff && th4Sel.dataset.mode === 'off' && th4Sel.dataset.origOpts) {
+        th4Sel.dataset.mode = 'std';
+        th4Sel.innerHTML = th4Sel.dataset.origOpts;
+        devSort = {col:3, key:'rssi', dir:'desc'};
+        th4Sel.value = 'fail';
+        if (th4Lbl) th4Lbl.textContent = 'Fails';
       }
-      var ov = document.getElementById('ccRestoreModal');
-      if (!ov) {
-        ov = document.createElement('div');
-        ov.id = 'ccRestoreModal';
-        ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.78);'
-          + 'z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;';
-        ov.innerHTML = '<div style="background:#1c2430;border:1px solid #38bdf8;'
-          + 'border-radius:12px;max-width:440px;width:100%;padding:20px 22px;'
-          + 'box-shadow:0 12px 32px rgba(0,0,0,0.75);color:#e6edf3;text-align:center;">'
-          + '<div id="ccRstMdlTitle" style="font-size:16px;font-weight:700;color:#fff;'
-          + 'margin-bottom:6px;">Verifying &amp; Restoring Settings</div>'
-          + '<div id="ccRstMdlTxt" style="font-size:13.5px;color:#cbd5e1;'
-          + 'margin-bottom:14px;">Inspecting backup archive...</div>'
-          + '<div id="ccRstMdlWarnBox" style="display:none;text-align:left;'
-          + 'background:rgba(210,153,34,0.12);border:1px solid #d29922;border-radius:8px;'
-          + 'padding:10px 12px;margin-bottom:14px;font-size:12.5px;color:#e3b341;'
-          + 'line-height:1.45;"></div>'
-          + '<div id="ccRstMdlBarWrap" style="height:8px;width:100%;'
-          + 'background:rgba(0,0,0,0.45);border-radius:999px;overflow:hidden;'
-          + 'border:1px solid #30363d;">'
-          + '<div id="ccRstMdlBar" style="height:100%;width:5%;'
-          + 'background:linear-gradient(90deg,#38bdf8,#3fb950);transition:width 0.2s;"></div>'
-          + '</div>'
-          + '<div id="ccRstMdlSub" style="font-size:11.5px;color:#94a3b8;margin-top:10px;">'
-          + 'Please wait &mdash; do not close or refresh this page.</div>'
-          + '<div id="ccRstMdlBtns" style="display:none;gap:10px;justify-content:center;'
-          + 'margin-top:14px;">'
-          + '<button id="ccRstMdlProceed" type="button" class="cc-btn" '
-          + 'style="padding:6px 16px;font-size:13px;border-color:#3fb950;color:#3fb950;">'
-          + 'Proceed Anyway</button>'
-          + '<button id="ccRstMdlCancel" type="button" class="cc-btn" '
-          + 'style="padding:6px 16px;font-size:13px;">Cancel</button></div>'
-          + '<button id="ccRstMdlClose" type="button" class="cc-btn" '
-          + 'style="display:none;margin:14px auto 0;padding:6px 18px;font-size:13px;">'
-          + 'Close</button></div>';
-        document.body.appendChild(ov);
-      }
-      ov.style.display = 'flex';
-      var mTit = document.getElementById('ccRstMdlTitle');
-      var mTxt = document.getElementById('ccRstMdlTxt');
-      var mWrn = document.getElementById('ccRstMdlWarnBox');
-      var mBarW = document.getElementById('ccRstMdlBarWrap');
-      var mBar = document.getElementById('ccRstMdlBar');
-      var mSub = document.getElementById('ccRstMdlSub');
-      var mBtns = document.getElementById('ccRstMdlBtns');
-      var mProc = document.getElementById('ccRstMdlProceed');
-      var mCanc = document.getElementById('ccRstMdlCancel');
-      var mCls = document.getElementById('ccRstMdlClose');
-      if (mTit) mTit.textContent = 'Verifying & Restoring Settings';
-      if (mTxt) { mTxt.style.color = '#cbd5e1'; mTxt.textContent = 'Uploading & verifying backup archive...'; }
-      if (mWrn) mWrn.style.setProperty('display', 'none', 'important');
-      if (mBarW) mBarW.style.display = '';
-      if (mBar) { mBar.style.width = '5%'; mBar.style.background = 'linear-gradient(90deg,#38bdf8,#3fb950)'; }
-      if (mSub) mSub.style.display = '';
-      if (mBtns) mBtns.style.setProperty('display', 'none', 'important');
-      if (mCls) { mCls.style.setProperty('display', 'none', 'important'); mCls.onclick = function() { ov.style.display = 'none'; }; }
-      function showErr(msg) {
-        inp.value = '';
-        if (mBarW) mBarW.style.display = '';
-        if (mBar) { mBar.style.width = '100%'; mBar.style.background = '#da3633'; }
-        if (mTxt) { mTxt.style.color = '#ff7b72'; mTxt.textContent = msg; }
-        if (mSub) mSub.style.display = 'none';
-        if (mBtns) mBtns.style.setProperty('display', 'none', 'important');
-        if (mCls) mCls.style.setProperty('display', 'inline-block', 'important');
-      }
-      var hex = '';
-      for (var i = 0; i < u8.length; i++) hex += ('0' + u8[i].toString(16)).slice(-2);
-      var rid = 'b' + (Date.now() % 10000), chks = [];
-      for (var j = 0; j < hex.length; j += 96) chks.push(hex.slice(j, j + 96));
-      function applyStaged() {
-        if (mTit) mTit.textContent = 'Restoring ccMerlin Settings';
-        if (mWrn) mWrn.style.setProperty('display', 'none', 'important');
-        if (mBtns) mBtns.style.setProperty('display', 'none', 'important');
-        if (mBarW) mBarW.style.display = '';
-        if (mSub) mSub.style.display = '';
-        if (mTxt) { mTxt.style.color = '#cbd5e1'; mTxt.textContent = 'Applying settings & re-mounting modules...'; }
-        if (mBar) mBar.style.width = '92%';
-        pokeRouter('start_cc_h_cfgapply_' + rid);
-        var tr2 = 0, tm2 = setInterval(function() {
-          tr2++;
-          fetch('/user/cc_script_io.json?t=' + Date.now(), {cache:'no-store'})
-            .then(function(r){ return r.ok ? r.json() : null; })
-            .then(function(res2) {
-              if ((res2 && res2.req === rid && res2.stage !== 'checked') || tr2 >= 30) {
-                clearInterval(tm2); inp.value = '';
-                if (res2 && res2.ok) {
-                  if (mBar) mBar.style.width = '100%';
-                  if (mTxt) { mTxt.style.color = '#3fb950'; mTxt.textContent = res2.msg || 'Settings restored! Reloading...'; }
-                  setTimeout(function(){ location.reload(); }, 1000);
-                } else {
-                  showErr((res2 && res2.msg) || 'Restore timed out.');
-                }
-              }
-            }).catch(function(){});
-        }, 450);
-      }
-      (function snd(idx) {
-        if (idx < chks.length) {
-          var pct = Math.min(80, Math.round(((idx + 1) / chks.length) * 78));
-          if (mTxt) mTxt.textContent = 'Verifying backup (' + (idx + 1) + ' / ' + chks.length + ')...';
-          if (mBar) mBar.style.width = pct + '%';
-          pokeRouter('start_cc_h_chunk_' + rid + '_' + idx + '_' + chks[idx])
-            .finally(function(){ setTimeout(function(){ snd(idx + 1); }, 12); });
+      origRender();
+      if (th4Sel) {
+        if (isOff) {
+          if (!th4Sel.dataset.origOpts) th4Sel.dataset.origOpts = th4Sel.innerHTML;
+          if (th4Sel.dataset.mode !== 'off') {
+            th4Sel.dataset.mode = 'off';
+            th4Sel.innerHTML = '<option value="offtime">Offline Time</option><option value="flaps">24h Disconnects</option>';
+            devSort = {col:4, key:'offtime', dir:'desc'};
+          }
+          th4Sel.value = (devSort.key === 'flaps') ? 'flaps' : 'offtime';
+          if (typeof syncSortUI === 'function') syncSortUI('dev', 4, devSort);
         } else {
-          if (mTxt) mTxt.textContent = 'Checking backup metadata & router dependencies...';
-          if (mBar) mBar.style.width = '85%';
-          setTimeout(function() {
-            pokeRouter('start_cc_h_cfgchk_' + rid + '_' + chks.length);
-            var tr = 0, tm = setInterval(function() {
-              tr++;
-              fetch('/user/cc_script_io.json?t=' + Date.now(), {cache:'no-store'})
-                .then(function(r){ return r.ok ? r.json() : null; })
-                .then(function(res) {
-                  if ((res && res.req === rid) || tr >= 25) {
-                    clearInterval(tm);
-                    if (!res || !res.ok) { showErr((res && res.msg) || 'Backup validation failed.'); return; }
-                    if (res.warn) {
-                      var items = res.warn.split('|').filter(Boolean);
-                      if (mTit) mTit.textContent = 'Backup Verified With Warnings';
-                      if (mTxt) mTxt.textContent = 'The following items will be skipped if you proceed:';
-                      if (mWrn) {
-                        mWrn.innerHTML = items.map(function(w){
-                          return '<div style="margin-bottom:4px;">&bull; ' + w.replace(/</g,'&lt;') + '</div>';
-                        }).join('');
-                        mWrn.style.setProperty('display', 'block', 'important');
-                      }
-                      if (mBarW) mBarW.style.display = 'none';
-                      if (mSub) mSub.style.display = 'none';
-                      if (mBtns) mBtns.style.setProperty('display', 'flex', 'important');
-                      if (mProc) mProc.onclick = function() { applyStaged(); };
-                      if (mCanc) mCanc.onclick = function() {
-                        inp.value = ''; ov.style.display = 'none';
-                        pokeRouter('start_cc_h_cfgcancel_' + rid);
-                      };
-                      return;
-                    }
-                    applyStaged();
-                  }
-                }).catch(function(){});
-            }, 450);
-          }, 220);
+          if (typeof syncSortUI === 'function') syncSortUI('dev', 4, devSort);
+          if (devSort.col !== 4) th4Sel.value = 'fail';
         }
-      })(0);
+      }
+      if (th4Lbl) th4Lbl.textContent = isOff ? 'Offline / 24h' : 'Fails';
+      if (!isOff) return;
+      var C = window.CC_COL || {sr:10}, fMap = window._ccFlapMap || {}, rMap = window._ccResMacSet || {};
+      var q = ((document.getElementById('searchBox') || {}).value || '').toLowerCase();
+      var list = (window._ccOffList || []).slice();
+      var dirMul = (devSort && devSort.dir === 'asc') ? 1 : -1;
+      var modeKey = (devSort && devSort.key === 'flaps') ? 'flaps' : 'offtime';
+      if (modeKey === 'flaps') {
+        list.sort(function(a, b) {
+          var fa = Number(fMap[(a.mac || '').toUpperCase()] || 0);
+          var fb = Number(fMap[(b.mac || '').toUpperCase()] || 0);
+          return (fa - fb) * dirMul;
+        });
+      } else {
+        list.sort(function(a, b) {
+          var ta = parseOffTs(a.last_seen), tb = parseOffTs(b.last_seen);
+          var da = ta ? (Date.now() - ta) : 0, db = tb ? (Date.now() - tb) : 0;
+          return (da - db) * dirMul;
+        });
+      }
+      var tbody = document.getElementById('clientRows'), h = '';
+      for (var j = 0; j < list.length; j++) {
+        var d = list[j];
+        var hay = ((d.name || '') + ' ' + (d.ip || '') + ' ' + (d.mac || '')).toLowerCase();
+        if (q && hay.indexOf(q) === -1) continue;
+        var uMac = (d.mac || '').toUpperCase();
+        var fl2 = Number(fMap[uMac] || 0);
+        var durTxt = fmtOffDur(parseOffTs(d.last_seen));
+        var discShort = fl2 + 'x / 24h';
+        var flCol = '';
+        if (modeKey === 'flaps') {
+          var topC = (fl2 >= C.sr) ? '#ff7b72' : '#79c0ff';
+          flCol = '<span style="color:' + topC + ';font-weight:700;font-size:13px !important;">' + (fl2 >= C.sr ? '&#9888; ' : '') + discShort + '</span><br><span style="color:#c2ccd0;font-size:11.5px !important;">' + durTxt + '</span>';
+        } else {
+          var subDisc = (fl2 >= C.sr)
+            ? ('<span style="color:#ff7b72;font-weight:700;font-size:11.5px !important;">&#9888; ' + discShort + '</span>')
+            : ('<span style="color:#c2ccd0;font-size:11.5px !important;">' + discShort + '</span>');
+          flCol = '<span style="color:#79c0ff;font-weight:700;font-size:13px !important;">' + durTxt + '</span><br>' + subDisc;
+        }
+        var linkInfo = d.wifi ? 'Wi-Fi Client' : 'LAN / Cached';
+        var subInfo = d.rand ? 'Randomized MAC' : (rMap[uMac] ? 'DHCP Reserved' : (d.ip && d.ip !== 'No IP' ? 'DHCP Lease' : 'Historical Cache'));
+        h += '<tr><td><strong>' + escHtml(d.name || 'Unknown') + '</strong><br><span style="color:#c2ccd0;font-size:11px;">' + escHtml(d.ip || 'No IP') + '<br>' + escHtml(d.mac || '') + '</span></td>'
+          + '<td><span class="badge" style="background:rgba(148,163,184,0.16);color:#94a3b8;border:1px solid #64748b;">OFFLINE</span><br><span style="color:#c2ccd0;font-size:11px;">Last Seen: ' + escHtml(d.last_seen || 'Unknown') + '</span></td>'
+          + '<td><span style="color:#c2ccd0;font-weight:700;font-size:13px;">' + linkInfo + '</span><br><span style="color:#8b949e;font-size:11px;">' + subInfo + '</span></td>'
+          + '<td style="text-align:right;white-space:nowrap;">' + flCol + '</td></tr>';
+      }
+      if (tbody) tbody.innerHTML = h || '<tr><td colspan="4" style="text-align:center;color:#c2ccd0;padding:16px;">No offline devices found.</td></tr>';
     };
-    rd.readAsArrayBuffer(f);
-  };
+    wrapped._ccOffWrapped = true;
+    window.renderTable = wrapped;
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(wireOfflineEnhance, 50); });
+  else setTimeout(wireOfflineEnhance, 50);
 })();

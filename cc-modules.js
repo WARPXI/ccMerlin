@@ -7097,7 +7097,7 @@ window.renderWolHistRow = function(h) {
               if (b2) b2.disabled = false;
               if (st.ok) {
                 if (m) m.style.color = '#3fb950';
-                setTimeout(function() { location.reload(); }, 2000);
+                setTimeout(function() { window.location.replace(window.location.pathname + "?v=" + Date.now()); }, 2000);
               } else {
                 if (b) { b.style.width = '100%'; b.style.background = '#da3633'; }
                 if (m) m.style.color = '#ff7b72';
@@ -8964,7 +8964,7 @@ window.renderWolHistRow = function(h) {
               if (b2) b2.disabled = false;
               if (st.ok) {
                 if (m) m.style.color = '#3fb950';
-                setTimeout(function() { location.reload(); }, 2000);
+                setTimeout(function() { window.location.replace(window.location.pathname + "?v=" + Date.now()); }, 2000);
               } else {
                 if (b) { b.style.width = '100%'; b.style.background = '#da3633'; }
                 if (m) m.style.color = '#ff7b72';
@@ -8977,7 +8977,7 @@ window.renderWolHistRow = function(h) {
             if (b1) b1.disabled = false;
             if (b2) b2.disabled = false;
             if (m) { m.style.color = '#e3b341'; m.textContent = 'Update finished — reloading page...'; }
-            setTimeout(function() { location.reload(); }, 2000);
+            setTimeout(function() { window.location.replace(window.location.pathname + "?v=" + Date.now()); }, 2000);
           }
         }).catch(function(){});
     }, 450);
@@ -9208,4 +9208,17 @@ window.renderWolHistRow = function(h) {
       if (window.activeMainTab === 'SETTINGS') runSingleHfCheck();
     }
   }, 120);
+})();
+(function(){
+  if (window._ccCacheBustReload) return;
+  window._ccCacheBustReload = true;
+  if (window.location.search.indexOf('v=') !== -1) {
+    ['ccUiPluginsIsolated','ccModulesIsolated'].forEach(function(id){
+      var s = document.getElementById(id);
+      if (!s) return;
+      var n = document.createElement('script');
+      n.src = s.src.split('?')[0] + '?v=' + Date.now();
+      document.head.appendChild(n);
+    });
+  }
 })();
