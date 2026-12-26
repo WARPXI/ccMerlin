@@ -423,7 +423,7 @@
         if (!j) return;
         var sig = JSON.stringify(j); if (sig === window._lastPoSig) return; window._lastPoSig = sig;
         window._lastPoUpd = j.updated || '';
-        window._lastPoJson = j;
+        window._lastPoJson = j; if (typeof j.mod_po === "boolean") window._modPoOn = !!j.mod_po;
         var dp = window._ccPoDelPin || {}, nowP = Date.now();
         window._ccPoProfiles = (j.profiles || new Array()).filter(function(x){ return !(dp[x.id] && dp[x.id] > nowP); });
         window._ccPoFlags = {sys:!!j.sys_alerts, byp:!!j.ts_bypass, cm:!!j.cm_avail};
@@ -651,7 +651,7 @@
   window.buildWolPoSelect = function(mac, curVal, kind) {
     var pin = (window._wolPoPin || {})[(mac || '').toUpperCase()];
     if (pin && Date.now() < pin.until) curVal = (kind === 'mon') ? pin.mon : pin.wol;
-    if (!window._modPoOn) return '';
+    if (!window._modPoOn && !(window._lastPoJson && window._lastPoJson.mod_po)) return '';
     var v = (curVal || '0'), lbl = (kind === 'mon') ? 'Power-On Monitor:' : 'WoL:';
     var opts = '<option value="0"' + ((v==='0'||v==='off'||!v)?' selected':'') + '>Off</option><option value="admin"' + (v==='admin'?' selected':'') + '>All Admin</option>';
     (window._ccPoProfiles || new Array()).forEach(function(p) {
@@ -2926,7 +2926,7 @@ window.renderWolHistRow = function(h) {
 (function(){
   var _oBldTs = window.buildTsPoSelect;
   window.buildTsPoSelect = function(mac, curVal) {
-    if (!window._modPoOn) return '';
+    if (!window._modPoOn && !(window._lastPoJson && window._lastPoJson.mod_po)) return '';
     return _oBldTs ? _oBldTs(mac, curVal) : '';
   };
 })();
