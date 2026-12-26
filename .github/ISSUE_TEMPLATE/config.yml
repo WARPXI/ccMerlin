@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Discussions & General Questions
-    url: https://github.com
+    url: https://github.com/WARPXI/ccMerlin/discussions
     about: Ask questions, share setups, or discuss ideas before opening an issue
   - name: Code of Conduct
-    url: https://github.com
+    url: https://github.com/WARPXI/ccMerlin/blob/main/CODE_OF_CONDUCT.md
     about: Please keep all feedback constructive and focused on technical merit
