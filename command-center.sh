@@ -493,7 +493,7 @@ mount_webui() {
     fi
     echo "$TAB_TITLE" > "/www/user/${WEBUI_PAGE%.asp}.title"
   [ -f "$ADDON_DIR/cc.conf" ] && . "$ADDON_DIR/cc.conf"
-  for _jf in cc-modules.js cc-ui_plugins.js cc-rich.js; do [ -f "$ADDON_DIR/$_jf" ] && cp -f "$ADDON_DIR/$_jf" "/www/user/$_jf" && chmod 644 "/www/user/$_jf"; done
+  _vts=$(date +%s); sed -i "s/cc-ui_plugins\.js?v=[0-9]*/cc-ui_plugins.js?v=${_vts}/g; s/cc-modules\.js?v=[0-9]*/cc-modules.js?v=${_vts}/g" "/www/user/$WEBUI_PAGE"; for _jf in cc-modules.js cc-ui_plugins.js cc-rich.js; do [ -f "$ADDON_DIR/$_jf" ] && cp -f "$ADDON_DIR/$_jf" "/www/user/$_jf" && chmod 644 "/www/user/$_jf"; done
   [ -x "$ADDON_DIR/node-manager.sh" ] && "$ADDON_DIR/node-manager.sh" pub_key >/dev/null 2>&1 &
   [ -x "$ADDON_DIR/cc-tab_mods.sh" ] && "$ADDON_DIR/cc-tab_mods.sh" >/dev/null 2>&1
   mount_pctrl_link
