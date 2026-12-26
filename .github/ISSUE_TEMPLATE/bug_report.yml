@@ -1,0 +1,46 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in ccMerlin
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: >
+        Thanks for reporting a bug! For setup questions or feature ideas, please use the Discussions tab instead.
+  - type: input
+    id: cc_version
+    attributes:
+      label: ccMerlin Version
+      description: Found in the top-right pill of the ccMerlin WebUI or by running ccmerlin in SSH.
+      placeholder: v1.3.0
+    validations:
+      required: true
+  - type: input
+    id: router_model
+    attributes:
+      label: Router & Node Model(s)
+      description: List your primary router and any AiMesh nodes or Standalone APs.
+      placeholder: GT-AXE16000 (Primary) + ZenWiFi ET8 (AP Mode)
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Asuswrt-Merlin Firmware Version
+      placeholder: 3006.102.10_0
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the Issue
+      description: What happened, and what did you expect to happen?
+      placeholder: Describe the steps to reproduce the issue...
+    validations:
+      required: true
+  - type: textarea
+    id: debug_report
+    attributes:
+      label: Scrubbed Debug Report (Optional but Recommended)
+      description: Generate via ccMerlin -> Settings -> Debug Report (automatically strips IPs, MACs, SSIDs, and keys).
+      render: text
