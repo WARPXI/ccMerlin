@@ -2700,7 +2700,7 @@ window.renderWolHistRow = function(h) {
     if (!cur.length) pills.appendChild(el('span', {style:'font-size:12px;color:var(--cc-subtext);font-style:italic;'}, 'No Time Scheduling devices assigned yet.'));
     cur.forEach(function(m) {
       var ch = el('span', {style:'display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:12px;background:rgba(56,189,248,0.14);border:1px solid #38bdf8;color:#f0f6fc;'});
-      ch.appendChild(el('strong', null, nM[m] || m));
+      ch.appendChild(el('strong', null, escHtml(nM[m] || m)));
       ch.appendChild(el('span', {style:'color:#94a3b8;font-family:monospace;'}, '(' + m + ')'));
       var xb = el('span', {style:'cursor:pointer;color:#ff7b72;font-weight:700;padding-left:2px;'}, '✕');
       xb.onclick = function() { ip.value = cur.filter(function(x){ return x !== m; }).join(', '); window.renderSecTsPicker(); };
@@ -5510,7 +5510,7 @@ window.renderWolHistRow = function(h) {
         var inf = document.createElement('div');
         var selfTag = (myMac && m === myMac) ? ' <span style="color:#3fb950;font-weight:800;">(This Device)</span>' : '';
         inf.innerHTML = '<div style="font-size:13px;font-weight:700;color:#f0f6fc;">' + escHtml(nM[m] || 'Trusted Device') + selfTag + '</div>'
-          + '<div style="font-size:11.5px;color:#79c0ff;font-family:monospace;margin-top:2px;">' + m + (iM[m] ? ' &bull; ' + escHtml(iM[m]) : '') + '</div>';
+          + '<div style="font-size:11.5px;color:#79c0ff;font-family:monospace;margin-top:2px;">' + escHtml(m) + (iM[m] ? ' &bull; ' + escHtml(iM[m]) : '') + '</div>';
         var rm = document.createElement('button'); rm.type = 'button'; rm.className = 'cc-btn';
         rm.style.cssText = 'padding:3px 9px;font-size:11px;background:rgba(248,81,73,0.16);border-color:rgba(248,81,73,0.42);color:#ff7b72;flex-shrink:0;';
         rm.textContent = 'Remove';
