@@ -1,0 +1,28 @@
+name: Build Release Archive
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Package & Publish Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout tag
+        uses: actions/checkout@v4
+
+      - name: Build release tarball
+        run: |
+          mkdir -p dist
+          tar --exclude='.git*' --exclude='dist' -czf "dist/ccMerlin-${GITHUB_REF_NAME}.tar.gz" .
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/ccMerlin-*.tar.gz
+          generate_release_notes: true
