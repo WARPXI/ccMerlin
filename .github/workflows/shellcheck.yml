@@ -1,0 +1,35 @@
+name: ShellCheck & Checksum Validation
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-shell:
+    name: ShellCheck, Syntax & SHA256SUMS
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify POSIX sh -n syntax on all .sh scripts
+        run: |
+          for f in *.sh; do
+            echo "Checking syntax: $f"
+            sh -n "$f"
+          done
+
+      - name: Run ShellCheck (error & warning severity)
+        uses: ludeeus/action-shellcheck@master
+        with:
+          severity: warning
+          scandir: '.'
+
+      - name: Verify SHA256SUMS matches all core files
+        run: |
+          sha256sum -c SHA256SUMS
