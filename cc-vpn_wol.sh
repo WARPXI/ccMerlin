@@ -471,7 +471,7 @@ collect_wol() {
       ST="OFFLINE"
       if check_online "$SIP"; then
         _am=$(awk -v ip="$SIP" '$1==ip && $4!="00:00:00:00:00:00"{print toupper($4); exit}' /proc/net/arp 2>/dev/null)
-        [ -z "$_am" ] || [ "$_am" = "$SMAC" ] && ST="CONNECTED"
+        [ "$_am" = "$SMAC" ] && ST="CONNECTED"
       fi
     fi
     LWAKE=$(awk -F'|' -v m="$SMAC" 'toupper($1)==m {print $2; exit}' "$LWAKE_DB" 2>/dev/null)
@@ -518,7 +518,7 @@ check_saved_fast() {
       if [ -n "$SIP" ]; then
         if ping -c 2 -W 1 "$SIP" >/dev/null 2>&1 || ip neigh show "$SIP" 2>/dev/null | grep -qE 'REACHABLE|PROBE'; then
           _am=$(awk -v ip="$SIP" '$1==ip && $4!="00:00:00:00:00:00"{print toupper($4); exit}' /proc/net/arp 2>/dev/null)
-          if [ -z "$_am" ] || [ "$_am" = "$SMAC" ]; then ST="CONNECTED"; else awk -F'|' -v OFS='|' -v m="$SMAC" '{if(toupper($1)==m) $2=""; print}' "$DEV_DB" > "${DEV_DB}.tmp" && mv -f "${DEV_DB}.tmp" "$DEV_DB"; fi
+          if [ "$_am" = "$SMAC" ]; then ST="CONNECTED"; else awk -F'|' -v OFS='|' -v m="$SMAC" '{if(toupper($1)==m) $2=""; print}' "$DEV_DB" > "${DEV_DB}.tmp" && mv -f "${DEV_DB}.tmp" "$DEV_DB"; fi
         else
           ARP_B=$(which arping 2>/dev/null)
           [ -n "$ARP_B" ] && "$ARP_B" -c 1 -w 1 -I br0 "$SIP" >/dev/null 2>&1 && ST="CONNECTED"
