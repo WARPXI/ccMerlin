@@ -352,6 +352,16 @@
     var t = Date.parse(ds);
     return isNaN(t) ? 0 : t;
   }
+  function fmtLastSeen12(ls, ts) {
+    if (!ts || ts <= 0) return ls || 'Unknown';
+    var d = new Date(ts);
+    if (isNaN(d.getTime())) return ls || 'Unknown';
+    var mos = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    var h = d.getHours(), m = d.getMinutes();
+    var ap = h >= 12 ? 'PM' : 'AM';
+    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    return mos[d.getMonth()] + ' ' + d.getDate() + ', ' + d.getFullYear() + ' ' + h12 + ':' + (m < 10 ? '0' : '') + m + ' ' + ap;
+  }
   function fmtOffDur(ts) {
     if (!ts || ts <= 0) return 'Offline';
     var ms = Date.now() - ts;
@@ -420,7 +430,9 @@
         if (q && hay.indexOf(q) === -1) continue;
         var uMac = (d.mac || '').toUpperCase();
         var fl2 = Number(fMap[uMac] || 0);
-        var durTxt = fmtOffDur(parseOffTs(d.last_seen));
+        var offTs = parseOffTs(d.last_seen);
+        var durTxt = fmtOffDur(offTs);
+        var ls12 = fmtLastSeen12(d.last_seen, offTs);
         var discShort = fl2 + 'x / 24h';
         var flCol = '';
         if (modeKey === 'flaps') {
@@ -435,7 +447,7 @@
         var linkInfo = d.wifi ? 'Wi-Fi Client' : 'LAN / Cached';
         var subInfo = d.rand ? 'Randomized MAC' : (rMap[uMac] ? 'DHCP Reserved' : (d.ip && d.ip !== 'No IP' ? 'DHCP Lease' : 'Historical Cache'));
         h += '<tr><td><strong>' + escHtml(d.name || 'Unknown') + '</strong><br><span style="color:#c2ccd0;font-size:11px;">' + escHtml(d.ip || 'No IP') + '<br>' + escHtml(d.mac || '') + '</span></td>'
-          + '<td><span class="badge" style="background:rgba(148,163,184,0.16);color:#94a3b8;border:1px solid #64748b;">OFFLINE</span><br><span style="color:#c2ccd0;font-size:11px;">Last Seen: ' + escHtml(d.last_seen || 'Unknown') + '</span></td>'
+          + '<td><span class="badge" style="background:rgba(148,163,184,0.16);color:#94a3b8;border:1px solid #64748b;">OFFLINE</span><br><span style="color:#c2ccd0;font-size:11px;">Last Seen: ' + escHtml(ls12) + '</span></td>'
           + '<td><span style="color:#c2ccd0;font-weight:700;font-size:13px;">' + linkInfo + '</span><br><span style="color:#8b949e;font-size:11px;">' + subInfo + '</span></td>'
           + '<td style="text-align:right;white-space:nowrap;">' + flCol + '</td></tr>';
       }

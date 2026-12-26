@@ -57,7 +57,7 @@ collect_historic() {
       [ -n "$FDT" ] && echo "LS|$DM|$FDT"
     done
     for SL in /tmp/syslog.log-1 /tmp/syslog.log; do
-      [ -s "$SL" ] && grep -oiE '^[A-Z][a-z]{2}[[:space:]]+[0-9]+[[:space:]]+[0-9:]+.*([0-9a-f]{2}:){5}[0-9a-f]{2}' "$SL" | awk '{m=""; for(i=4;i<=NF;i++) if($i ~ /^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/){m=toupper($i);break} if(m!="") seen[m]=$1" "$2" "substr($3,1,5)} END{yr=strftime("%Y"); for(k in seen) print "LS|"k"|"seen[k]", "yr}'
+      [ -s "$SL" ] && grep -oiE '^[A-Z][a-z]{2}[[:space:]]+[0-9]+[[:space:]]+[0-9:]+.*([0-9a-f]{2}:){5}[0-9a-f]{2}' "$SL" | awk '{m=""; for(i=4;i<=NF;i++) if($i ~ /^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/){m=toupper($i);break} if(m!="") split($3,t,":"); h=t[1]+0; ap=(h>=12?"PM":"AM"); h12=h%12; if(h12==0)h12=12; seen[m]=sprintf("%s %02d, %s %02d:%s %s",$1,$2,strftime("%Y"),h12,t[2],ap)} END{for(k in seen) print "LS|"k"|"seen[k]}'
     done
     [ -s /www/user/command_center_data.json ] && grep -oE '"mac":"[^"]+","name":"[^"]+"' /www/user/command_center_data.json | awk -F'"' '{print "ON|"toupper($4)"|"$8}'
     [ -s "$SEEN_DB" ] && awk -F'|' '{print "LS|"toupper($1)"|"$2}' "$SEEN_DB"
