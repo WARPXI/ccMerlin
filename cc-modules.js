@@ -1746,7 +1746,7 @@
       gwCb.parentNode.parentNode.appendChild(sel);
     }
     var list=j.gwifi_list||[];
-    sel.innerHTML=list.length?list.map(function(g){return '<option value="'+g.id+'">'+g.ssid+' ('+g.id+')</option>';}).join(''):'<option value="">No active Guest Wi-Fi detected</option>';
+    sel.innerHTML=list.length?list.map(function(g){return '<option value="'+escHtml(g.id)+'">'+escHtml(g.ssid)+' ('+escHtml(g.id)+')</option>';}).join(''):'<option value="">No active Guest Wi-Fi detected</option>';
     if(j.portal_gwifi_id)sel.value=j.portal_gwifi_id;
     sel.disabled=!gwCb.checked||!list.length;
     sel.style.opacity=(gwCb.checked&&list.length)?'1':'0.42';
@@ -4035,7 +4035,7 @@ window.renderWolHistRow = function(h) {
                       if (mTxt) mTxt.textContent = 'The following items will be skipped if you proceed:';
                       if (mWrn) {
                         mWrn.innerHTML = items.map(function(w){
-                          return '<div style="margin-bottom:4px;">&bull; ' + w.replace(/</g,'&lt;') + '</div>';
+                          return '<div style="margin-bottom:4px;">&bull; ' + escHtml(w) + '</div>';
                         }).join('');
                         mWrn.style.setProperty('display', 'block', 'important');
                       }
