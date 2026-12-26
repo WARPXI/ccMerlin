@@ -1,0 +1,42 @@
+name: Feature Request
+description: Suggest a new module, UI enhancement, or diagnostic tool for ccMerlin
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: category
+    attributes:
+      label: Target Area / Module
+      options:
+        - Health & Hardware Telemetry
+        - Wi-Fi & LAN Devices
+        - Network Services (NTP / DNS)
+        - VPN Wake on LAN
+        - Admin Lock / Security
+        - Time Scheduling
+        - User Portal & Pushover
+        - Scripts, Configs & Logs
+        - Notifications & Alerts
+        - New Optional Module / CLI
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or Use Case
+      description: What router/network task are you trying to solve or simplify?
+      placeholder: e.g., When managing multiple AP nodes, I'd like to see...
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: How should it look or work in the ccMerlin WebUI or CLI?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Additional Context or Mockups (Optional)
+      description: Any examples, screenshots, or Merlin CLI commands that would help
