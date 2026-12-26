@@ -2701,7 +2701,7 @@ window.renderWolHistRow = function(h) {
     cur.forEach(function(m) {
       var ch = el('span', {style:'display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:12px;background:rgba(56,189,248,0.14);border:1px solid #38bdf8;color:#f0f6fc;'});
       var _st = el('strong'); _st.textContent = (nM[m] || m); ch.appendChild(_st);
-      ch.appendChild(el('span', {style:'color:#94a3b8;font-family:monospace;'}, '(' + m + ')'));
+      var _sp = el('span', {style:'color:#94a3b8;font-family:monospace;'}); _sp.textContent = '(' + m + ')'; ch.appendChild(_sp);
       var xb = el('span', {style:'cursor:pointer;color:#ff7b72;font-weight:700;padding-left:2px;'}, '✕');
       xb.onclick = function() { ip.value = cur.filter(function(x){ return x !== m; }).join(', '); window.renderSecTsPicker(); };
       ch.appendChild(xb); pills.appendChild(ch);
