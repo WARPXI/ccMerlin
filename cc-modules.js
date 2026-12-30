@@ -9209,3 +9209,25 @@ window.renderWolHistRow = function(h) {
     }
   }, 120);
 })();
+(function(){
+  var _oSwAlLive = window.switchMainTab;
+  window.switchMainTab = function(t) {
+    if (_oSwAlLive) _oSwAlLive(t);
+    if (t === 'ADMINLOCK' && typeof pokeRouter === 'function') {
+      var prevU = window._lastAlUpd || '';
+      var tries = 0, tm = setInterval(function() {
+        tries++;
+        fetch('/user/cc_admin_lock.json?t=' + Date.now(), {cache:'no-store'})
+          .then(function(r){ return r.ok ? r.json() : null; })
+          .then(function(j) {
+            if ((j && j.updated && j.updated !== prevU) || tries >= 14) {
+              clearInterval(tm);
+              if (j && j.updated !== prevU && typeof window.loadAdminLockStatus === 'function') {
+                window.loadAdminLockStatus();
+              }
+            }
+          }).catch(function(){});
+      }, 450);
+    }
+  };
+})();

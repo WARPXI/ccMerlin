@@ -77,6 +77,13 @@ set_last_wake() {
   printf '%s|%s\n' "$WM" "$WMSG" >> "${LWAKE_DB}.tmp.$$"
   mv -f "${LWAKE_DB}.tmp.$$" "$LWAKE_DB"
 }
+mark_wol_online() {
+  WM=$(echo "$1" | tr 'a-f' 'A-F'); [ -z "$WM" ] && return 0
+  [ -f "$MON_DB" ] || touch "$MON_DB"
+  awk -F'|' -v m="$WM" 'toupper($1)!=m && NF>0' "$MON_DB" > "${MON_DB}.tmp.$$" 2>/dev/null
+  printf '%s|CONNECTED|%s\n' "$WM" "$(date +%s)" >> "${MON_DB}.tmp.$$"
+  mv -f "${MON_DB}.tmp.$$" "$MON_DB"
+}
 mark_wol_attempt() {
   WM=$(echo "$1" | tr 'a-f' 'A-F'); [ -z "$WM" ] && return 0
   [ -f "$MON_DB" ] || touch "$MON_DB"
@@ -302,6 +309,7 @@ handle_packet() {
             append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "SUCCESS" "$DISP_EL"
             set_last_wake "$MAC" "Woke $(date '+%b %d, %Y %I:%M:%S %p') (${DISP_EL:-${ELAPSED}s}) (SUCCESS)"
             notify_wol_event "wol" "$MAC" "$TNAME" "$TIP" "$VPN_SRC" "$PEER_IP" "Direct LAN (Broadcast)" "SUCCESS" "~${ELAPSED}s" "$SENT_TS" ""
+          mark_wol_online "${MAC:-$TMAC}"
           elif [ "$ONLINE" -eq 2 ]; then
             logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Direct broadcast via $VPN_SRC ($PEER_IP) for $TNAME ($MAC), no IP after ${DEV_WOL_WAIT_SEC:-45}s."
             append_hist "$TNAME" "$MAC" "Unassigned" "$VPN_SRC" "$PEER_IP" "FAILED" "No IP / No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
@@ -366,6 +374,7 @@ handle_packet() {
           append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "SUCCESS" "$DISP_EL"
           M_S="socat Relay (${PKT_MODE})"; [ "$PKT_MODE" = "Direct LAN Broadcast" ] && M_S="Direct LAN (Broadcast)"
           notify_wol_event "wol" "$MAC" "$TNAME" "$TIP" "$VPN_SRC" "$PEER_IP" "$M_S" "SUCCESS" "~${ELAPSED}s" "$SENT_TS" ""
+          mark_wol_online "${MAC:-$TMAC}"
           set_last_wake "$MAC" "Woke $(date '+%b %d, %Y %I:%M:%S %p') (${DISP_EL:-${ELAPSED}s}) (SUCCESS)"
         elif [ "$ONLINE" -eq 2 ]; then
           logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Magic packet sent via $VPN_SRC ($PEER_IP) for $TNAME ($MAC), no IP registered after ${DEV_WOL_WAIT_SEC:-45}s."
@@ -432,6 +441,7 @@ wake_local() {
       append_hist "$TNAME" "$TMAC" "$TIP" "$WSRC_LBL" "$WWHO_LBL" "SUCCESS" "$DISP_EL"
       set_last_wake "$TMAC" "Woke $(date '+%b %d, %Y %I:%M:%S %p') (${DISP_EL:-${ELAPSED}s}) (SUCCESS)"
       notify_wol_event "wol" "$TMAC" "$TNAME" "$TIP" "$WSRC_LBL" "$WWHO_LBL" "$WMETH_LBL" "SUCCESS" "~${ELAPSED}s" "$SENT_TS" ""
+          mark_wol_online "${MAC:-$TMAC}"
     elif [ "$ONLINE" -eq 2 ]; then
       logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - WebUI wake sent for $TNAME ($TMAC), no IP registered after ${DEV_WOL_WAIT_SEC:-45}s."
       append_hist "$TNAME" "$TMAC" "Unassigned" "$WSRC_LBL" "$WWHO_LBL" "FAILED" "No IP / No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
