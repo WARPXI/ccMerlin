@@ -756,3 +756,75 @@
     if (_oPopWol) _oPopWol();
   };
 })();
+(function(){
+  window.checkCcUpdate = function(btn) {
+    if (btn && btn.dataset.ready === '1') {
+      var rv = btn.dataset.rver || '';
+      var boxCss = 'width:100%;max-width:100%;box-sizing:border-box;padding:10px 12px;border-radius:8px;margin-bottom:10px;background:rgba(63,185,80,0.12);border:1px solid #3fb950;color:#56d364;overflow-wrap:anywhere;word-break:break-word;';
+      var html = '<div style="' + boxCss + '"><strong>Ready to Install v' + escHtml(rv) + ':</strong> Downloads all core files from GitHub with full <code>SHA256SUMS</code> and <code>sh -n</code> syntax verification.</div>'
+        + 'All saved settings, profiles, device labels, and SSH keys are preserved.';
+      if (typeof window.ccShowStyledConfirm === 'function') {
+        window.ccShowStyledConfirm({
+          title: 'Install ccMerlin v' + rv + '?', borderColor: '#38bdf8', html: html,
+          buttons: [{ text: 'Install v' + rv, refresh: true, onClick: function() {
+            var ov = document.getElementById('ccUpdProgModal');
+            if (typeof pokeRouter === 'function') pokeRouter('start_cc_d_amtmupdate');
+            if (ov) ov.style.display = 'flex';
+            setTimeout(function() { window.location.replace(window.location.pathname + '?v=' + Date.now()); }, 6500);
+          }}]
+        });
+      }
+      return;
+    }
+
+    if (window._ccManualUpdChk) return;
+    window._ccManualUpdChk = true;
+    var rid = 'm' + Date.now() + Math.floor(Math.random() * 900 + 100);
+    if (btn) {
+      if (typeof lockBtnW === 'function') lockBtnW(btn);
+      btn.disabled = true;
+      btn.innerText = 'Checking...';
+    }
+    var bForce = document.getElementById('btnForceUpd');
+    if (bForce) bForce.disabled = true;
+
+    pokeRouter('start_cc_d_chkupdate_' + rid);
+    var tries = 0;
+    var tm = setInterval(function() {
+      tries++;
+      fetch('/user/cc_update_chk.json?t=' + Date.now(), {cache:'no-store'})
+        .then(function(r){ return r.ok ? r.json() : null; })
+        .then(function(j) {
+          if ((j && j.req === rid) || tries >= 28) {
+            clearInterval(tm);
+            window._ccManualUpdChk = false;
+            if (bForce) bForce.disabled = false;
+            var sub = document.getElementById('ccUpdSub');
+            if (j && j.req === rid && j.avail) {
+              if (btn) {
+                btn.dataset.ready = '1';
+                btn.dataset.rver = j.remote;
+                btn.disabled = false;
+                btn.style.borderColor = '#3fb950';
+                btn.style.color = '#3fb950';
+                btn.innerText = 'Install v' + j.remote;
+              }
+              if (sub) sub.innerHTML = 'New version <strong style="color:#3fb950;">v' + escHtml(j.remote) + '</strong> is available (current: v' + escHtml(j.cur) + ').';
+            } else {
+              if (btn) {
+                btn.disabled = true;
+                btn.innerText = 'Up to Date';
+                setTimeout(function() {
+                  if (btn && btn.dataset.ready !== '1') {
+                    btn.disabled = false;
+                    btn.innerText = 'Check for Update';
+                  }
+                }, 4000);
+              }
+              if (sub && j) sub.innerText = 'You are running the latest version (v' + j.cur + ').';
+            }
+          }
+        }).catch(function(){});
+    }, 300);
+  };
+})();

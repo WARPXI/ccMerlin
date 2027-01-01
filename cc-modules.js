@@ -7204,8 +7204,8 @@ window.renderWolHistRow = function(h) {
       lb.style.pointerEvents = isLocked ? 'none' : '';
       lb.style.cursor = isLocked ? 'not-allowed' : 'pointer';
     });
-    if (!isLocked) { var b1 = document.getElementById('btnForceUpd'); if (b1 && b1.innerText === 'Up to Date') b1.disabled = true;
-      var b1 = document.getElementById('btnForceUpd');
+    if (!isLocked) { var b1 = document.getElementById('btnChkUpd'); if (b1 && b1.innerText === 'Up to Date') b1.disabled = true;
+      var b1 = document.getElementById('btnChkUpd');
       
     } else {
       root._setLockTmr = setTimeout(function() {
@@ -7223,7 +7223,7 @@ window.renderWolHistRow = function(h) {
       window.ccLockSettingsPage(true);
       var t = 0, tm = setInterval(function() {
         t++;
-        var b1 = document.getElementById('btnForceUpd');
+        var b1 = document.getElementById('btnChkUpd');
         if ((b1 && b1.innerText !== 'Checking...') || t >= 24) {
           clearInterval(tm);
           window.ccLockSettingsPage(false);
