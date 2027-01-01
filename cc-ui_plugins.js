@@ -579,3 +579,180 @@
     }, 150);
   };
 })();
+(function(){
+  window.wolPickPcItem = function(mac, name) {
+    var sel = document.getElementById('wolPcSelect'),
+        lbl = document.getElementById('wolPcDdLbl'),
+        menu = document.getElementById('wolPcDdMenu'),
+        mIn = document.getElementById('wolInMac'),
+        nIn = document.getElementById('wolInName');
+    if (sel) sel.value = mac || '';
+    if (lbl) lbl.textContent = mac ? ((name || mac) + ' (' + mac + ')') : 'Pick PC / Laptop...';
+    if (menu) menu.style.display = 'none';
+    if (mac && mIn) {
+      mIn.value = mac;
+      if (typeof wolSetNameLock === 'function') wolSetNameLock(false);
+      if (nIn && name && name !== 'Unknown PC' && name.toUpperCase() !== mac.toUpperCase()) {
+        nIn.value = name;
+        nIn.dataset.autofilled = '1';
+      } else if (typeof wolLookupMacName === 'function') {
+        wolLookupMacName();
+      }
+    }
+  };
+
+  window.populateWolPcSelect = function() {
+    var sel = document.getElementById('wolPcSelect');
+    if (!sel) return;
+    if (!window.lastHistKnown && !window._wolHistFetching && typeof loadHistData === 'function') {
+      window._wolHistFetching = true;
+      loadHistData();
+      setTimeout(function(){ window._wolHistFetching = false; }, 3000);
+    }
+    var curVal = sel.value;
+    var hwEl = document.getElementById('wolHideWifi');
+    if (hwEl && !hwEl.dataset.init) {
+      hwEl.dataset.init = '1';
+      try { var svw = localStorage.getItem('cc_wol_hide_wifi'); if (svw === '0') hwEl.checked = false; } catch(e){}
+    }
+    var hideWifi = hwEl ? hwEl.checked : true;
+    var savedSet = {};
+    ((window.lastWolData && window.lastWolData.saved) || []).forEach(function(s){
+      if (s.mac) savedSet[s.mac.toUpperCase()] = true;
+    });
+
+    var cfg = (typeof WOL_PC_DETECT_CONFIG !== 'undefined') ? WOL_PC_DETECT_CONFIG : {includeKeywords:[], includeBrands:[], excludeKeywords:[]};
+    function classifyCand(d) {
+      var nm = (d.name || d.hostname || '').toLowerCase();
+      var ic = (d.dtype || d.icon || d.type || '').toLowerCase();
+      var cat = (d.cat || '').toLowerCase();
+      var bd = (d.band || '').toLowerCase();
+      if (cat === 'iot') return 0;
+      for (var i = 0; i < cfg.excludeKeywords.length; i++) {
+        if (nm.indexOf(cfg.excludeKeywords[i]) !== -1 || ic.indexOf(cfg.excludeKeywords[i]) !== -1) return 0;
+      }
+      if (/pc|laptop|desktop|mac|workstation|computer|server/.test(ic)) return 2;
+      for (var j = 0; j < cfg.includeKeywords.length; j++) {
+        if (nm.indexOf(cfg.includeKeywords[j]) !== -1) return 2;
+      }
+      for (var k = 0; k < cfg.includeBrands.length; k++) {
+        if (nm.indexOf(cfg.includeBrands[k]) !== -1) return 2;
+      }
+      if (bd === 'wired') return 2;
+      if (!d.wifi && nm && nm !== 'unknown' && nm !== '*' && !/^unnamed\b/.test(nm)) return 1;
+      return 0;
+    }
+
+    var kList = [];
+    if (typeof allClients !== 'undefined' && Array.isArray(allClients)) kList = kList.concat(allClients);
+    kList = kList.concat(window.lastHistKnown || []);
+    if (window.lastWolData) kList = kList.concat(window.lastWolData.known || [], window.lastWolData.known_pcs || []);
+
+    var seenM = {}, cands = [];
+    kList.forEach(function(d) {
+      var m = (d.mac || '').toUpperCase().trim();
+      if (!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(m) || savedSet[m] || seenM[m]) return;
+      var isWifi = !!(d.wifi || (d.band && d.band !== 'Wired') || /wi-?fi|wlan|wireless/i.test(d.name || d.hostname || ''));
+      if (hideWifi && isWifi) return;
+      var score = classifyCand(d);
+      if (score <= 0) return;
+      seenM[m] = true;
+      var isOn = (d.status === 'CONNECTED' || d.status === 'Online' || (!d.status && d.ip && d.ip !== 'N/A'));
+      cands.push({
+        mac: m,
+        name: (d.name || d.hostname || 'Unknown PC'),
+        ip: (d.ip && d.ip !== 'N/A' && d.ip !== 'No IP' && d.ip !== '-') ? d.ip : '',
+        wifi: isWifi,
+        online: isOn,
+        score: score
+      });
+    });
+
+    cands.sort(function(a, b) {
+      return (b.score - a.score) || (a.online === b.online ? 0 : (a.online ? -1 : 1)) || a.name.localeCompare(b.name);
+    });
+
+    var qEl = document.getElementById('wolPcSearchInp');
+    var q = (qEl && qEl.value || '').trim().toLowerCase();
+    var filtered = cands.filter(function(c) {
+      return !q || c.name.toLowerCase().indexOf(q) !== -1 || c.mac.toLowerCase().indexOf(q) !== -1 || c.ip.indexOf(q) !== -1;
+    });
+
+    var rowsHtml = filtered.map(function(c) {
+      var stTxt = c.online ? 'Online' : 'Offline';
+      var stCol = c.online ? '#56d364' : '#94a3b8';
+      var wfTag = c.wifi ? ' [Wi-Fi]' : '';
+      var escNm = c.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+      var subLine = c.mac + (c.ip ? (' &bull; ' + c.ip) : '');
+      return '<div onclick="wolPickPcItem(\'' + c.mac + '\',\'' + escNm + '\')" '
+        + 'onmouseover="this.style.background=\'#2d333b\'" onmouseout="this.style.background=\'transparent\'" '
+        + 'style="padding:7px 11px;cursor:pointer;border-bottom:1px solid rgba(255,255,255,0.06);">'
+        + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">'
+        + '<span style="font-size:12.5px;font-weight:700;color:#f0f6fc;">' + escHtml(c.name) + wfTag + '</span>'
+        + '<span style="font-size:11px;font-weight:600;color:' + stCol + ';">' + stTxt + '</span></div>'
+        + '<div style="font-family:monospace;font-size:11.5px;color:#94a3b8;margin-top:2px;">' + subLine + '</div></div>';
+    }).join('');
+
+    var menu = document.getElementById('wolPcDdMenu'),
+        lblEl = document.getElementById('wolPcDdLbl');
+    if (menu) {
+      if (!document.getElementById('wolPcSearchWrap')) {
+        menu.style.overflow = 'hidden';
+        menu.innerHTML = '<div id="wolPcSearchWrap" style="padding:7px;background:#161b22;border-bottom:1px solid #30363d;position:sticky;top:0;z-index:2;" onclick="event.stopPropagation();">'
+          + '<input type="text" id="wolPcSearchInp" class="wol-field" placeholder="Search name, IP, or MAC..." style="width:100%;box-sizing:border-box;padding:5px 9px;font-size:12px;" oninput="populateWolPcSelect()">'
+          + '</div><div id="wolPcDdItems" style="max-height:215px;overflow-y:auto;"></div>';
+      }
+      var listBox = document.getElementById('wolPcDdItems');
+      if (listBox) {
+        listBox.innerHTML = rowsHtml || '<div style="padding:10px 12px;font-size:12px;color:#94a3b8;">No matching unsaved devices (uncheck "Hide Known Wi-Fi Devices" or enter MAC manually).</div>';
+      }
+    }
+    if (!curVal || savedSet[curVal]) {
+      sel.value = '';
+      if (lblEl) lblEl.textContent = 'Pick PC / Laptop...';
+    }
+  };
+
+  var ddBtn = document.getElementById('wolPcDdBtn');
+  if (ddBtn) {
+    ddBtn.onclick = function() {
+      var m = document.getElementById('wolPcDdMenu');
+      if (!m) return;
+      var opening = (m.style.display !== 'block');
+      m.style.display = opening ? 'block' : 'none';
+      if (opening) {
+        window.populateWolPcSelect();
+        var s = document.getElementById('wolPcSearchInp');
+        if (s) setTimeout(function(){ s.focus(); }, 30);
+      }
+    };
+  }
+})();
+(function(){
+  var _oPopWol = window.populateWolPcSelect;
+  window.populateWolPcSelect = function() {
+    var wiredNow = {}, wifiNow = {};
+    if (typeof allClients !== 'undefined' && Array.isArray(allClients)) {
+      allClients.forEach(function(c) {
+        var m = (c.mac || '').toUpperCase().trim();
+        if (!m) return;
+        if (c.band === 'Wired') wiredNow[m] = true;
+        else if (c.band) wifiNow[m] = true;
+      });
+    }
+    var origHist = window.lastHistKnown;
+    if (Array.isArray(origHist)) {
+      origHist.forEach(function(d) {
+        var m = (d.mac || '').toUpperCase().trim();
+        if (!m) return;
+        if (wiredNow[m]) { d.wifi = false; return; }
+        if (wifiNow[m]) { d.wifi = true; return; }
+        var nm = (d.name || d.hostname || '').toLowerCase();
+        if (/\b(laptop|macbook|notebook|surface|thinkpad|ideapad|zenbook|vivobook|xps|inspiron|latitude|pavilion|envy|omen|strix|zephyrus)\b/.test(nm) && !/\b(wired|eth|lan|dock)\b/.test(nm)) {
+          d.wifi = true;
+        }
+      });
+    }
+    if (_oPopWol) _oPopWol();
+  };
+})();

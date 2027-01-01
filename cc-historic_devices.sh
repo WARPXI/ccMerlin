@@ -68,7 +68,8 @@ collect_historic() {
     [ -s "$PURGE_DB" ] && awk '{print "PG|"toupper($1)}' "$PURGE_DB"
     [ -s "$HIDE_DB" ] && awk '{print "HD|"toupper($1)}' "$HIDE_DB"
     [ -s "${ADDON_DIR}/wifi_known.db" ] && awk '''{print "WF|"toupper($1)}''' "${ADDON_DIR}/wifi_known.db"
-    [ -s /jffs/nmp_cl_json.js ] && sed 's/},"/}\n"/g' /jffs/nmp_cl_json.js | awk -F'"' '/"(wireless|isWL)":"?[1-9]/ {for(i=1;i<=NF;i++) if($i ~ /^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/){print "WF|"toupper($i); break}}'
+    for SL in /tmp/syslog.log-1 /tmp/syslog.log; do [ -s "$SL" ] && grep -iE "wlceventd|deauthenticated|disassociated|associated" "$SL" | grep -oiE "([0-9a-f]{2}:){5}[0-9a-f]{2}" | awk '{print "WF|"toupper($1)}'; done
+    [ -s /jffs/nmp_cl_json.js ] && sed 's/},"/}\n"/g' /jffs/nmp_cl_json.js | awk -F'"' '/"(wireless|isWL|is_wl)"[[:space:]]*:[[:space:]]*"?[1-9]/ {for(i=1;i<=NF;i++) if($i ~ /^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$/){print "WF|"toupper($i); break}}'
     [ -s /www/user/command_center_data.json ] && grep -oE '"mac":"[^"]+"[^}]*"name":"[^"]+"' /www/user/command_center_data.json | awk -F'"' '{print "CL|"toupper($4)"|"$8}'
     [ -s "$DEV_DB" ] && awk -F'|' '{print "SV|"toupper($1)"|"$3}' "$DEV_DB"
     [ -s /tmp/cc_hist_dhcp.$$ ] && awk -F'|' '{print "DH|"$0}' /tmp/cc_hist_dhcp.$$
