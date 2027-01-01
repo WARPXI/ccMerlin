@@ -828,3 +828,92 @@
     }, 300);
   };
 })();
+(function(){
+  if (window.ccBlkPinDone) return;
+  window.ccBlkPinDone = true;
+  var PIN_KEY = 'cc_blk_pin_v1';
+
+  function getBlkPins() {
+    var out = {};
+    try {
+      var raw = JSON.parse(localStorage.getItem(PIN_KEY) || '{}');
+      var now = Date.now();
+      for (var m in raw) {
+        if (raw[m] && raw[m].exp > now) out[m] = raw[m];
+      }
+      localStorage.setItem(PIN_KEY, JSON.stringify(out));
+    } catch (e) {}
+    return out;
+  }
+
+  function setBlkPin(mac, blocked, flags, meta) {
+    if (!mac) return;
+    var um = String(mac).toUpperCase();
+    var pins = getBlkPins();
+    pins[um] = { blocked: !!blocked, flags: flags || '', meta: meta || null, exp: Date.now() + 12000 };
+    try { localStorage.setItem(PIN_KEY, JSON.stringify(pins)); } catch (e) {}
+  }
+
+  function applyBlkPins() {
+    if (typeof allClients === 'undefined' || !Array.isArray(allClients)) return;
+    var pins = getBlkPins();
+    var keys = Object.keys(pins);
+    if (!keys.length) return;
+    var seen = {};
+    for (var i = 0; i < allClients.length; i++) {
+      var c = allClients[i];
+      var um = String(c.mac || '').toUpperCase();
+      seen[um] = true;
+      if (pins[um]) {
+        c.blocked = !!pins[um].blocked;
+        if (pins[um].flags) c.flags = pins[um].flags;
+      }
+    }
+    for (var j = 0; j < keys.length; j++) {
+      var pm = keys[j];
+      if (!seen[pm] && pins[pm].blocked && pins[pm].meta) {
+        var copy = Object.assign({}, pins[pm].meta, { blocked: true, flags: pins[pm].flags || 'BLOCKED: All Access' });
+        allClients.push(copy);
+      }
+    }
+  }
+
+  var _oToggleBlk = window.toggleBlock;
+  window.toggleBlock = function(mode) {
+    var tgt = (typeof selectedClient !== 'undefined' && selectedClient) ? Object.assign({}, selectedClient) : null;
+    var wasBlk = !!(tgt && tgt.blocked);
+    var act = wasBlk ? 'unblock' : (mode || 'block');
+    var nextBlk = (act !== 'unblock');
+    var nextFlg = !nextBlk ? '0x0'
+      : ((act === 'blockwan') ? 'BLOCKED: WAN Only'
+      : ((act === 'blocklan') ? 'BLOCKED: LAN Only'
+      : ((act === 'blockwifi') ? 'BLOCKED: Wi-Fi Only' : 'BLOCKED: All Access')));
+    if (tgt && window._ccSkipBlkConf) {
+      setBlkPin(tgt.mac, nextBlk, nextFlg, tgt);
+    }
+    if (_oToggleBlk) _oToggleBlk(mode);
+  };
+
+  var _oRenderPin = window.renderTable;
+  window.renderTable = function() {
+    applyBlkPins();
+    if (_oRenderPin) _oRenderPin();
+  };
+})();
+(function(){
+  if (window.ccRandBlkWarnDone) return;
+  window.ccRandBlkWarnDone = true;
+  var _oMdlRand = window.ccShowStyledConfirm;
+  window.ccShowStyledConfirm = function(opts) {
+    if (opts && opts.title === 'Block Device Access?' && opts.html && typeof selectedClient !== 'undefined' && selectedClient) {
+      var mac = String(selectedClient.mac || '').toUpperCase().trim();
+      var c2 = mac.charAt(1);
+      if (c2 === '2' || c2 === '6' || c2 === 'A' || c2 === 'E') {
+        opts.html += '<div style="margin-top:10px;padding:8px 10px;border-radius:7px;background:rgba(210,153,34,0.14);border:1px solid rgba(210,153,34,0.45);color:#e3b341;font-size:12.5px;line-height:1.45;">'
+          + '<strong>&#9888; Randomized / Private MAC Detected (<code>' + mac + '</code>):</strong> '
+          + 'This device uses a software-generated MAC address and may bypass MAC-based blocks by switching Wi-Fi networks or generating a new MAC.</div>';
+      }
+    }
+    if (_oMdlRand) _oMdlRand(opts);
+  };
+})();
