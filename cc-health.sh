@@ -117,7 +117,7 @@ build_scripts_cache() {
     {
         printf '{"updated":"%s","files":{' "$(date '+%b %d, %Y %I:%M:%S %p')"
         CFIRST=1; SEEN_C="|"
-        for f in /jffs/scripts/user_custom_scripts/* /jffs/scripts/* /jffs/configs/*.add /jffs/configs/*.conf* /opt/var/lib/unbound/unbound.conf /opt/share/diversion/file/*.conf /jffs/addons/*/*.conf /jffs/addons/*/*.cfg /jffs/addons/*.log /jffs/addons/*/*.log /jffs/scripts/*.log /jffs/scripts/*/*.log; do
+        for f in /jffs/scripts/user_custom_scripts/* /jffs/scripts/* /jffs/scripts/*/*.sh /jffs/configs/*.add /jffs/configs/*.conf* /opt/var/lib/unbound/unbound.conf /opt/share/diversion/file/*.conf /jffs/addons/*/*.conf /jffs/addons/*/*.cfg /jffs/addons/*.log /jffs/addons/*/*.log /jffs/scripts/*.log /jffs/scripts/*/*.log; do
             [ -f "$f" ] || continue
             case "$f" in *.bak*|*.golden|*/command-center/*|*email.conf|*pushover*|*auth*|*secret*|*token*|*pass*|*cred*|*id_dropbear*|*.key|*.pem) continue ;; esac
             case "$SEEN_C" in *"|axe:${f}|"*) continue ;; esac; SEEN_C="${SEEN_C}axe:${f}|"
@@ -131,7 +131,7 @@ build_scripts_cache() {
             SIDX=0
             for sat_ip in $SAT_IPS; do
                 SIDX=$((SIDX + 1)); SKEY="sat${SIDX}"
-                SLIST=$(HOME=/tmp/home/root DROPBEAR_PASSWORD="" timeout ${DEV_NODE_SSH_TIMEOUT:-5} dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${sat_ip}" 'ls -1 /jffs/scripts/user_custom_scripts/* /jffs/scripts/* /jffs/configs/*.add /jffs/configs/*.conf* /jffs/addons/*.log /jffs/addons/*/*.log /jffs/scripts/*.log /jffs/scripts/*/*.log 2>/dev/null' 2>/dev/null)
+                SLIST=$(HOME=/tmp/home/root DROPBEAR_PASSWORD="" timeout ${DEV_NODE_SSH_TIMEOUT:-5} dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${sat_ip}" 'ls -1 /jffs/scripts/user_custom_scripts/* /jffs/scripts/* /jffs/scripts/*/*.sh /jffs/configs/*.add /jffs/configs/*.conf* /jffs/addons/*.log /jffs/addons/*/*.log /jffs/scripts/*.log /jffs/scripts/*/*.log 2>/dev/null' 2>/dev/null)
                 for sp in $SLIST; do
                     case "$sp" in *.bak*|*.golden|'"') continue ;; esac
                     case "$SEEN_C" in *"|${SKEY}:${sp}|"*) continue ;; esac; SEEN_C="${SEEN_C}${SKEY}:${sp}|"
@@ -209,7 +209,7 @@ collect_health() {
                     echo "RAD|$O|$ifc|$K"
                     [ -n "$RAW_T" ] && [ "$RAW_T" -gt 0 ] 2>/dev/null && echo "TMP|$O|$K|$((RAW_T / 2 + 20))"
                 done
-                for f in /jffs/scripts/user_custom_scripts/* /jffs/scripts/* /jffs/configs/*.add /jffs/configs/*.conf* /opt/var/lib/unbound/unbound.conf /opt/share/diversion/file/*.conf /jffs/addons/*/*.conf /jffs/addons/*/*.cfg; do
+                for f in /jffs/scripts/user_custom_scripts/* /jffs/scripts/* /jffs/scripts/*/*.sh /jffs/configs/*.add /jffs/configs/*.conf* /opt/var/lib/unbound/unbound.conf /opt/share/diversion/file/*.conf /jffs/addons/*/*.conf /jffs/addons/*/*.cfg; do
                     [ -f "$f" ] || continue
                     case "$f" in *.bak*|*.golden) continue ;; esac
                     SYN="OK"
@@ -419,7 +419,7 @@ collect_health() {
         printf '],"scripts":['
         SFIRST=1
         SEEN_S="|"
-        for f in /jffs/scripts/user_custom_scripts/* /jffs/scripts/* /jffs/configs/*.add /jffs/configs/*.conf* /opt/var/lib/unbound/unbound.conf /opt/share/diversion/file/*.conf /jffs/addons/*/*.conf /jffs/addons/*/*.cfg; do
+        for f in /jffs/scripts/user_custom_scripts/* /jffs/scripts/* /jffs/scripts/*/*.sh /jffs/configs/*.add /jffs/configs/*.conf* /opt/var/lib/unbound/unbound.conf /opt/share/diversion/file/*.conf /jffs/addons/*/*.conf /jffs/addons/*/*.cfg; do
             [ -f "$f" ] || continue
             case "$f" in *.bak*|*.golden|*.conf|*.conf.*|*.cfg|*.add|*.log|*/command-center*/*) continue ;; esac
             RF=$(readlink -f "$f" 2>/dev/null || echo "$f"); INO=$(stat -L -c "%d:%i" "$f" 2>/dev/null || echo "$RF")
