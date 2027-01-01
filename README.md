@@ -1,4 +1,4 @@
-# ccMerlin — Single/Multi-Node Command Center — Telemetry, Health, Security & Scripts (`v1.3.0`)
+# ccMerlin — Single/Multi-Node Command Center — Telemetry, Health, Security & Scripts (`v1.3.1`)
 
 > **Disclaimer & Backup Notice:** ccMerlin is an independent community addon provided **"AS IS"** without warranty of any kind. It is not affiliated with or endorsed by ASUS or Eric Sauvageau (RMerl). Use at your own risk, and always save a current **JFFS & NVRAM backup** (*Administration -> Restore/Save/Upload Setting* or **BACKUPMON**) before installing or updating third-party router scripts.
 >
@@ -51,6 +51,14 @@ rcc
 
 * **Update from GitHub:** Run `ccmerlin` -> **u** (or click **Settings -> Check for Update** in the WebUI).
 * **Uninstall (Zero-Trace):** Run `ccmerlin` -> **z**, or click **Settings -> Uninstall ccMerlin** in the WebUI.
+
+---
+
+## What's New in `v1.3.1`
+
+* **Fixed Scripts/Configs Viewer & Editor Cache on BusyBox Builds (`cc-health.sh`):** Replaced standalone `base64` calls in `build_scripts_cache()` with `cc_b64_encode` (using native `/usr/sbin/openssl` Base64 encoding when standalone `base64` is absent) so file contents always populate, and updated `/www/user/cc_scripts_cache.json` permissions to `0644` so `httpd` does not return `HTTP 403 Forbidden` to the authenticated WebUI.
+* **Fixed Legacy `v1.2.x` `service-event` Migration & Added `sh -n` Hook Validation (`command-center.sh`, `install.sh`):** Automatically strips orphaned unclosed `case "$2" in` pattern headers left behind when upgrading from legacy `command-center` `v1.2.x` installations while preserving third-party hooks, and validates `/jffs/scripts/service-event` with `sh -n` before writing.
+* **Prevented Script Editor Drawer Flashing During Rescans (`cc-ui_plugins.js`):** Deferred table re-renders while the inline script/config/log drawer is open during a rescan and refreshed row metadata cleanly upon closing.
 
 ---
 

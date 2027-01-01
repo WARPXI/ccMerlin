@@ -459,3 +459,34 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setTimeout(wireOfflineEnhance, 50); });
   else setTimeout(wireOfflineEnhance, 50);
 })();
+(function(){
+  var _oLhFlash = window.loadHealth;
+  window.loadHealth = function() {
+    if (window._ccRescanning && typeof currentEditPath !== 'undefined' && currentEditPath && document.getElementById('inlineScriptTr')) {
+      window._ccDeferredHealth = true;
+      return;
+    }
+    if (_oLhFlash) _oLhFlash();
+  };
+  var _oRescan = window.rescanScriptsNow;
+  window.rescanScriptsNow = function(btn) {
+    window._ccRescanning = true;
+    window._ccDeferredHealth = false;
+    if (_oRescan) _oRescan(btn);
+    setTimeout(function() {
+      window._ccRescanning = false;
+      if (window._ccDeferredHealth && (!currentEditPath || !document.getElementById('inlineScriptTr'))) {
+        window._ccDeferredHealth = false;
+        if (typeof loadHealth === 'function') loadHealth();
+      }
+    }, 10500);
+  };
+  var _oClsEd = window.closeScriptEditor;
+  window.closeScriptEditor = function() {
+    if (_oClsEd) _oClsEd();
+    if (window._ccDeferredHealth) {
+      window._ccDeferredHealth = false;
+      setTimeout(function(){ if (typeof loadHealth === 'function') loadHealth(); }, 60);
+    }
+  };
+})();

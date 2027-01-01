@@ -124,7 +124,7 @@ build_scripts_cache() {
             [ "$CFIRST" -eq 0 ] && printf ','
             CFIRST=0
             printf '"axe:%s":"' "$(json_esc "$f")"
-            base64 "$f" 2>/dev/null | tr -d '\r\n '
+            cc_b64_encode "$f"
             printf '"'
         done
         if [ -n "$SAT_IPS" ] && [ -f "$SAT_KEY" ]; then
@@ -138,14 +138,15 @@ build_scripts_cache() {
                     [ "$CFIRST" -eq 0 ] && printf ','
                     CFIRST=0
                     printf '"%s:%s":"' "$SKEY" "$(json_esc "$sp")"
-                    HOME=/tmp/home/root DROPBEAR_PASSWORD="" timeout ${DEV_NODE_SSH_TIMEOUT:-5} dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${sat_ip}" "cat '$sp' 2>/dev/null" 2>/dev/null | base64 | tr -d '\r\n '
+                    HOME=/tmp/home/root DROPBEAR_PASSWORD="" timeout ${DEV_NODE_SSH_TIMEOUT:-5} dbclient -i "$SAT_KEY" -y -p "$SAT_PORT" "${SAT_USER:+$SAT_USER@}${sat_ip}" "cat '$sp' 2>/dev/null" 2>/dev/null | cc_b64_encode
                     printf '"'
                 done
             done
         fi
         printf '}}'
-    } > "${CACHE_OUT}.tmp" && mv -f "${CACHE_OUT}.tmp" "$CACHE_OUT" && chmod 600 "$CACHE_OUT"
+    } > "${CACHE_OUT}.tmp.$$" && mv -f "${CACHE_OUT}.tmp.$$" "$CACHE_OUT" && chmod 644 "$CACHE_OUT"
 }
+
 collect_health() {
     exec 9>/tmp/cc_health.fd; flock -n 9 || return 0
     NOW=$(date '+%b %d, %Y %I:%M:%S %p')
@@ -512,6 +513,11 @@ collect_health() {
     } > "${HEALTH_OUT}.tmp" && mv -f "${HEALTH_OUT}.tmp" "$HEALTH_OUT"
     build_scripts_cache
 }
+
+
+
+
+
 
 resolve_idx_entry() {
     IDX="$1"

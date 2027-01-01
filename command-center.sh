@@ -1,6 +1,6 @@
 #!/bin/sh
 # ========================================================================================
-# ccMerlin - Router Command Center for Asuswrt-Merlin (v1.3.0)
+# ccMerlin - Router Command Center for Asuswrt-Merlin (v1.3.1)
 # DISCLAIMER: Provided "AS IS" without warranty of any kind. Use at your own
 # risk. Always maintain a current JFFS & NVRAM backup (e.g., via BACKUPMON or
 # Router WebUI -> Administration -> Restore/Save/Upload Setting) before use.
@@ -386,7 +386,7 @@ NODE_EOF
   } > "${OUT}.tmp.$$" && mv -f "${OUT}.tmp.$$" "$OUT" && chmod 644 "$OUT"
 }
 
-VERSION="1.3.0"
+VERSION="1.3.1"
 GITHUB_RAW="https://raw.githubusercontent.com/WARPXI/ccMerlin/main"
 ADDON_DIR="/jffs/addons/command-center"
 . "$ADDON_DIR/cc-lib.sh"
@@ -482,7 +482,67 @@ mount_pctrl_link() {
   awk -v pg="$WEBUI_PAGE" 'index($0,"id=\"content_title\"")>0{print $0; print "<div style=\"margin:8px 0 6px 10px;padding:9px 14px;background:#1e293b;border:1px solid #38bdf8;border-radius:6px;display:flex;justify-content:space-between;align-items:center;gap:10px;width:calc(100% - 10px);max-width:725px;box-sizing:border-box;\"><span style=\"color:#e2e8f0;font-size:13.5px;\"><strong>ccMerlin Dynamic Time Scheduling:</strong> Monitor live conntrack session kicks &amp; active block status.</span><a href=\"/" pg "?tab=SCHED\" style=\"background:#0284c7;color:#fff;padding:6px 13px;border-radius:999px;text-decoration:none;font-weight:bold;font-size:13px;white-space:nowrap;\">Open Live Kick Log &rarr;</a></div>"; next} {print}' /www/ParentalControl.asp > /tmp/cc_ParentalControl.asp
   [ -s /tmp/cc_ParentalControl.asp ] && mount -o bind /tmp/cc_ParentalControl.asp /www/ParentalControl.asp 2>/dev/null
 }
+
+
+sync_service_event_hook() {
+  _SE="/jffs/scripts/service-event"
+  [ -f "$_SE" ] || printf '#!/bin/sh\n' > "$_SE"
+  chmod 755 "$_SE"
+  _TMP_SE="/tmp/cc_se_sync.$$"
+  awk '
+    /^# \[ccMerlin\] / || /^case "\$2" in # ccMerlin/ { skip=1; next }
+    skip && (/\[\/ccMerlin\]/ || /# ccMerlin - End/) { skip=0; next }
+    skip { next }
+    /^case "\$2" in # command-center/ { leg=1; next }
+    leg && /^esac # command-center/ { leg=0; next }
+    leg { next }
+    /^case "\$2" in[[:space:]]*$/ {
+      buf = $0 "\n"; orph = 0; closed = 0
+      while ((getline ln) > 0) {
+        buf = buf ln "\n"
+        if (ln ~ /^[[:space:]]*(command_center_\*|cc_h_\*|cc_hist_\*|cc_w_\*|cc_d_\*).*\)[[:space:]]*$/) orph = 1
+        if (ln ~ /^[[:space:]]*esac([[:space:]]|$)/) { closed = 1; break }
+        if (orph && ln !~ /^[[:space:]]*$/ && ln !~ /\)[[:space:]]*$/) {
+          printf "%s", buf; orph = -1; break
+        }
+      }
+      if (orph == 1 && !closed) next
+      if (orph != -1 && closed) printf "%s", buf
+      next
+    }
+    /\/jffs\/addons\/command-center\// { next }
+    { print }
+  ' "$_SE" > "$_TMP_SE"
+  [ -s "$_TMP_SE" ] || printf '#!/bin/sh\n' > "$_TMP_SE"
+  [ -n "$(tail -c 1 "$_TMP_SE")" ] && printf '\n' >> "$_TMP_SE"
+  cat << 'CC_SE_EOF' >> "$_TMP_SE"
+# [ccMerlin] WebUI & module service-event dispatcher
+case "$2" in
+  command_center_*|start_command_center_*)
+    /jffs/addons/command-center/command-center.sh service_event "$1" "$2" & ;;
+  cc_h_*|start_cc_h_*)
+    /jffs/addons/command-center/cc-health.sh service_event "$1" "$2" & ;;
+  cc_hist_*|start_cc_hist_*)
+    /jffs/addons/command-center/cc-historic_devices.sh service_event "$1" "$2" & ;;
+  cc_w_*|start_cc_w_*)
+    /jffs/addons/command-center/cc-vpn_wol.sh service_event "$1" "$2" & ;;
+  cc_d_*|start_cc_d_*|cc_t*|start_cc_t*|cc_ntp_*|start_cc_ntp_*|cc_n*|start_cc_n*)
+    /jffs/addons/command-center/command-center.sh service_event "$1" "$2" & ;;
+  *ipv6*|*wan*|*dnsmasq*|*unbound*)
+    [ -x /jffs/addons/command-center/cc-ipv6_dns.sh ] && /jffs/addons/command-center/cc-ipv6_dns.sh & ;;
+esac # [/ccMerlin]
+CC_SE_EOF
+  if sh -n "$_TMP_SE" >/dev/null 2>&1; then
+    cat "$_TMP_SE" > "$_SE"
+    chmod 755 "$_SE"
+  else
+    logger -p user.err -t ccMerlin "ERROR: Generated service-event failed sh -n syntax check; keeping existing hook untouched."
+  fi
+  rm -f "$_TMP_SE"
+}
+
 mount_webui() {
+  sync_service_event_hook
   sync_dev_rules_json
     mkdir -p /www/user
     resolve_webui_page

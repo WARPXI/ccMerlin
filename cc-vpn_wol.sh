@@ -61,7 +61,11 @@ save_discovered_ip() {
 
 check_online() {
   [ "$CC_WOL_FAST" = "1" ] && return 1
-  TIP="$1"; [ -z "$TIP" ] && return 1
+  TIP="$1"; CMAC=$(echo "$2" | tr 'a-f' 'A-F')
+  if [ -n "$CMAC" ]; then
+    ip neigh show 2>/dev/null | awk -v m="$CMAC" 'toupper($5)==m && $NF ~ /^(REACHABLE|DELAY|PROBE)$/{f=1} END{exit !f}' && return 0
+  fi
+  [ -z "$TIP" ] && return 1
   ping -c 1 -W 1 "$TIP" >/dev/null 2>&1 && return 0
   ip neigh show "$TIP" 2>/dev/null | grep -qw REACHABLE && return 0
   return 1
@@ -288,6 +292,7 @@ handle_packet() {
       TIP=$(echo "$INFO" | cut -d'|' -f2)
       TNAME=$(echo "$INFO" | cut -d'|' -f3)
       if [ "$PKT_MODE" = "Direct LAN Broadcast" ]; then
+        is_whitelisted "$MAC" && ether-wake -i br0 "$MAC" >/dev/null 2>&1
         logger -p kern.crit -t VPN_WOL "VPN_WOL: LOCAL - Direct 255.255.255.255 broadcast observed from $PEER_IP for $TNAME ($MAC) (bypassed router relay)."
         mark_wol_attempt "$MAC"
         SENT_TS=$(date '+%b %d, %Y %I:%M:%S %p')
@@ -300,7 +305,7 @@ handle_packet() {
           while [ "$ELAPSED" -lt "${DEV_WOL_WAIT_SEC:-45}" ]; do
             sleep 3; ELAPSED=$((ELAPSED + 3))
             [ "$TNAME" != "Unknown Device" ] && TIP=$(sync_dhcp_ip "$MAC" "$TIP")
-            if [ -n "$TIP" ] && check_online "$TIP"; then ONLINE=1; break; fi
+            if [ -n "$TIP" ] && check_online "$TIP" "${MAC:-$TMAC}"; then ONLINE=1; break; fi
           done
           [ -z "$TIP" ] && ONLINE=2
           if [ "$ONLINE" -eq 1 ]; then
@@ -335,7 +340,7 @@ handle_packet() {
           while [ "$ELAPSED" -lt "${DEV_WOL_BLOCK_VERIFY_SEC:-15}" ]; do
             sleep 3; ELAPSED=$((ELAPSED + 3))
             [ "$TNAME" != "Unknown Device" ] && TIP=$(sync_dhcp_ip "$MAC" "$TIP")
-            if [ -n "$TIP" ] && check_online "$TIP"; then ONLINE=1; break; fi
+            if [ -n "$TIP" ] && check_online "$TIP" "${MAC:-$TMAC}"; then ONLINE=1; break; fi
           done
           if [ "$ONLINE" -eq 1 ]; then
             logger -p kern.crit -t VPN_WOL "VPN_WOL: BYPASSED - $TNAME ($TIP / $MAC) still came online in ~${ELAPSED}s despite whitelist block."
@@ -365,7 +370,7 @@ handle_packet() {
         while [ "$ELAPSED" -lt "${DEV_WOL_WAIT_SEC:-45}" ]; do
           sleep 3; ELAPSED=$((ELAPSED + 3))
           [ "$TNAME" != "Unknown Device" ] && TIP=$(sync_dhcp_ip "$MAC" "$TIP")
-          if [ -n "$TIP" ] && check_online "$TIP"; then ONLINE=1; break; fi
+          if [ -n "$TIP" ] && check_online "$TIP" "${MAC:-$TMAC}"; then ONLINE=1; break; fi
         done
         [ -z "$TIP" ] && ONLINE=2
         if [ "$ONLINE" -eq 1 ]; then
@@ -432,7 +437,7 @@ wake_local() {
         while [ "$ELAPSED" -lt "${DEV_WOL_WAIT_SEC:-45}" ]; do
           sleep 3; ELAPSED=$((ELAPSED + 3))
           TIP=$(sync_dhcp_ip "$TMAC" "$TIP")
-          if [ -n "$TIP" ] && check_online "$TIP"; then ONLINE=1; break; fi
+          if [ -n "$TIP" ] && check_online "$TIP" "${MAC:-$TMAC}"; then ONLINE=1; break; fi
         done
         [ -z "$TIP" ] && ONLINE=2
     if [ "$ONLINE" -eq 1 ]; then

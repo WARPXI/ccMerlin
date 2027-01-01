@@ -1,6 +1,6 @@
 #!/bin/sh
-# ccMerlin v1.3.0 Installer for Asuswrt-Merlin
-VERSION="1.3.0"
+# ccMerlin v1.3.1 Installer for Asuswrt-Merlin
+VERSION="1.3.1"
 ADDON_DIR="/jffs/addons/command-center"
 H="raw.""githubusercontent.com"
 GITHUB_RAW="https://${H}/WARPXI/ccMerlin/${CC_BRANCH:-main}"; CB="?t=$(date +%s)"
@@ -117,11 +117,9 @@ for HK in /jffs/scripts/services-start /jffs/scripts/post-mount /jffs/scripts/fi
     chmod 755 "$HK"
 done
 
-sed -i '/\/jffs\/addons\/command-center/d; /ccMerlin/d' /jffs/scripts/services-start /jffs/scripts/post-mount /jffs/scripts/firewall-start /jffs/scripts/service-event /jffs/scripts/service-event-end
 printf '\n# [ccMerlin] Boot & WebUI startup\n/jffs/addons/command-center/command-center.sh mount &\n' >> /jffs/scripts/services-start
 printf '\n# [ccMerlin] Re-bind WebUI tab after USB addons mount\n/jffs/addons/command-center/command-center.sh mount &\n' >> /jffs/scripts/post-mount
 printf '\n# [ccMerlin] Firewall rules enforcement\n/jffs/addons/command-center/command-center.sh reapply_blocks &\n/jffs/addons/command-center/cc-admin_lock.sh apply &\n/jffs/addons/command-center/cc-portal.sh watchdog &\n' >> /jffs/scripts/firewall-start
-cat << 'SEEOF' >> /jffs/scripts/service-event
 
 # [ccMerlin] WebUI & module service-event dispatcher
 case "$2" in
@@ -139,6 +137,12 @@ case "$2" in
     [ -x /jffs/addons/command-center/cc-ipv6_dns.sh ] && /jffs/addons/command-center/cc-ipv6_dns.sh & ;;
 esac # [/ccMerlin]
 SEEOF
+if sh -n "$_TMP_SE" >/dev/null 2>&1; then
+  cat "$_TMP_SE" > /jffs/scripts/service-event && chmod 755 /jffs/scripts/service-event
+else
+  printf "\n  ${C_YEL}[WARN] Generated service-event failed sh -n check; keeping existing hook.${C_RST}\n"
+fi
+rm -f "$_TMP_SE"
 
 printf "  [ 55%%] Mounting WebUI tab & services...   \r"
 "${ADDON_DIR}/command-center.sh" mount >/dev/null 2>&1
