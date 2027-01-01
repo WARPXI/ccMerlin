@@ -34,7 +34,7 @@ discover_vpn_clients() {
   for S in 1 2; do
     ST=$(nvram get vpn_server${S}_state 2>/dev/null)
     if [ "$ST" = "1" ] || [ "$ST" = "2" ] || ps w | grep -q "[o]penvpn.*server${S}"; then
-      CCD=$(nvram get vpn_server${S}_ccd_val 2>/dev/null)
+      CCD=$(nvram get vpn_server${S}_ccd_val 2>/dev/null); [ -z "$CCD" ] && [ -s "/jffs/nvram/vpn_server${S}_ccd_val" ] && CCD=$(cat "/jffs/nvram/vpn_server${S}_ccd_val" 2>/dev/null)
       [ -n "$CCD" ] && printf "%s" "$CCD" | tr "<" "\n" | awk -F">" -v s="$S" 'NF>=3 && $2!="" && $3 ~ /^[0-9]+\./ {printf "OpenVPN (tun2%s)|%s|%s|static\n", s, $2, $3}'
       SF="/etc/openvpn/server${S}/status"; [ -f "$SF" ] || SF="/tmp/etc/openvpn/server${S}/status"
       [ -f "$SF" ] && awk -F"," -v s="$S" '/^ROUTING_TABLE/ && $2 ~ /^[0-9]+\./ {printf "OpenVPN (tun2%s)|%s (Connected)|%s|dynamic\n", s, $3, $2}' "$SF" 2>/dev/null
