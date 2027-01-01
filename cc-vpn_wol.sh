@@ -88,6 +88,14 @@ mark_wol_online() {
   printf '%s|CONNECTED|%s\n' "$WM" "$(date +%s)" >> "${MON_DB}.tmp.$$"
   mv -f "${MON_DB}.tmp.$$" "$MON_DB"
 }
+clear_wol_cooldown() {
+  WM=$(echo "$1" | tr 'a-f' 'A-F'); [ -z "$WM" ] && return 0
+  [ -f "$MON_DB" ] || return 0
+  OST=$(awk -F'|' -v m="$WM" 'toupper($1)==m{print $2;exit}' "$MON_DB")
+  awk -F'|' -v m="$WM" 'toupper($1)!=m && NF>0' "$MON_DB" > "${MON_DB}.tmp.$$" 2>/dev/null
+  printf '%s|%s|0\n' "$WM" "${OST:-OFFLINE}" >> "${MON_DB}.tmp.$$"
+  mv -f "${MON_DB}.tmp.$$" "$MON_DB"
+}
 mark_wol_attempt() {
   WM=$(echo "$1" | tr 'a-f' 'A-F'); [ -z "$WM" ] && return 0
   [ -f "$MON_DB" ] || touch "$MON_DB"
@@ -113,7 +121,7 @@ notify_wol_event() {
   HAS_PMAC=0
   [ -f "$ADDON_DIR/cc_pushover_profiles.db" ] && grep -qi "$PMAC" "$ADDON_DIR/cc_pushover_profiles.db" && HAS_PMAC=1
   if [ "$KIND" = "wol" ]; then
-    { [ -z "$PTGTS" ] || [ "$PTGTS" = "0" ] || [ "$PTGTS" = "off" ]; } && PTGTS="admin"
+    [ -z "$PTGTS" ] && PTGTS="admin"; { [ "$PTGTS" = "0" ] || [ "$PTGTS" = "off" ]; } && PTGTS=""
   elif [ "$HAS_PMAC" = 0 ]; then
     { [ -z "$PTGTS" ] || [ "$PTGTS" = "0" ] || [ "$PTGTS" = "off" ]; } && PTGTS=""
   fi
@@ -319,11 +327,13 @@ handle_packet() {
             logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Direct broadcast via $VPN_SRC ($PEER_IP) for $TNAME ($MAC), no IP after ${DEV_WOL_WAIT_SEC:-45}s."
             append_hist "$TNAME" "$MAC" "Unassigned" "$VPN_SRC" "$PEER_IP" "FAILED" "No IP / No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
             set_last_wake "$MAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
+            clear_wol_cooldown "$MAC"
             notify_wol_event "wol" "$MAC" "$TNAME" "Unassigned" "$VPN_SRC" "$PEER_IP" "Direct LAN (Broadcast)" "FAILED" "No IP (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was sent, but no IPv4 DHCP lease or static reservation exists for this MAC to verify boot."
           else
             logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Direct broadcast via $VPN_SRC ($PEER_IP) for $TNAME ($MAC), $TIP did not respond after ${DEV_WOL_WAIT_SEC:-45}s."
             append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
             set_last_wake "$MAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
+            clear_wol_cooldown "$MAC"
             notify_wol_event "wol" "$MAC" "$TNAME" "$TIP" "$VPN_SRC" "$PEER_IP" "Direct LAN (Broadcast)" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was broadcast on br0, but host never answered ping or Layer-2 ARP (check PC power/PSU, BIOS Wake-on-PCIe/ErP, or Windows NIC Wake-on-Magic-Packet)."
           fi
           ${ADDON_DIR}/cc-vpn_wol.sh refresh >/dev/null 2>&1
@@ -387,12 +397,14 @@ handle_packet() {
           M_S="socat Relay (${PKT_MODE})"; [ "$PKT_MODE" = "Direct LAN Broadcast" ] && M_S="Direct LAN (Broadcast)"
           notify_wol_event "wol" "$MAC" "$TNAME" "Unassigned" "$VPN_SRC" "$PEER_IP" "$M_S" "FAILED" "No IP (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was sent, but no IPv4 DHCP lease or static reservation exists for this MAC to verify boot."
           set_last_wake "$MAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
+            clear_wol_cooldown "$MAC"
         else
           logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - Magic packet sent via $VPN_SRC ($PEER_IP) for $TNAME ($MAC), but $TIP did not respond after ${DEV_WOL_WAIT_SEC:-45}s."
           append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
           M_S="socat Relay (${PKT_MODE})"; [ "$PKT_MODE" = "Direct LAN Broadcast" ] && M_S="Direct LAN (Broadcast)"
           notify_wol_event "wol" "$MAC" "$TNAME" "$TIP" "$VPN_SRC" "$PEER_IP" "$M_S" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was broadcast on br0, but host never answered ping or Layer-2 ARP (check PC power/PSU, BIOS Wake-on-PCIe/ErP, or Windows NIC Wake-on-Magic-Packet)."
           set_last_wake "$MAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
+            clear_wol_cooldown "$MAC"
         fi
         ${ADDON_DIR}/cc-vpn_wol.sh refresh >/dev/null 2>&1
       ) &
@@ -452,11 +464,13 @@ wake_local() {
       append_hist "$TNAME" "$TMAC" "Unassigned" "$WSRC_LBL" "$WWHO_LBL" "FAILED" "No IP / No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
       notify_wol_event "wol" "$TMAC" "$TNAME" "Unassigned" "$WSRC_LBL" "$WWHO_LBL" "$WMETH_LBL" "FAILED" "No IP (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was sent, but no IPv4 DHCP lease or static reservation exists for this MAC to verify boot."
       set_last_wake "$TMAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
+      clear_wol_cooldown "$TMAC"
     else
       logger -p kern.crit -t VPN_WOL "VPN_WOL: FAILED - WebUI wake sent for $TNAME ($TIP / $TMAC), did not respond after ${DEV_WOL_WAIT_SEC:-45}s."
       append_hist "$TNAME" "$TMAC" "$TIP" "$WSRC_LBL" "$WWHO_LBL" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)"
       notify_wol_event "wol" "$TMAC" "$TNAME" "$TIP" "$WSRC_LBL" "$WWHO_LBL" "$WMETH_LBL" "FAILED" "No Response (${DEV_WOL_WAIT_SEC:-45}s+)" "$SENT_TS" "Magic packet was broadcast on br0, but host never answered ping or Layer-2 ARP (check PC power/PSU, BIOS Wake-on-PCIe/ErP, or Windows NIC Wake-on-Magic-Packet)."
       set_last_wake "$TMAC" "Wake Timed Out $(date '+%b %d, %Y %I:%M:%S %p') (${DEV_WOL_WAIT_SEC:-45}s+) (FAILED)"
+      clear_wol_cooldown "$TMAC"
     fi
     ${ADDON_DIR}/cc-vpn_wol.sh refresh >/dev/null 2>&1
   ) </dev/null >/dev/null 2>&1 &
@@ -531,7 +545,7 @@ check_saved_fast() {
     (
       ST="OFFLINE"
       if [ -n "$SIP" ]; then
-        if ping -c 2 -W 1 "$SIP" >/dev/null 2>&1 || ip neigh show "$SIP" 2>/dev/null | grep -qE 'REACHABLE|PROBE'; then
+        if ping -c 1 -W 1 "$SIP" >/dev/null 2>&1; then
           _am=$(awk -v ip="$SIP" '$1==ip && $4!="00:00:00:00:00:00"{print toupper($4); exit}' /proc/net/arp 2>/dev/null)
           if [ "$_am" = "$SMAC" ]; then ST="CONNECTED"; else awk -F'|' -v OFS='|' -v m="$SMAC" '{if(toupper($1)==m) $2=""; print}' "$DEV_DB" > "${DEV_DB}.tmp" && mv -f "${DEV_DB}.tmp" "$DEV_DB"; fi
         else
@@ -566,6 +580,7 @@ check_saved_fast() {
   WD_INT=$(cat ${ADDON_DIR}/cc_wol_interval 2>/dev/null | tr -cd '0-9')
   printf '{"ts":%s,"paused":%s,"statuses":[%s],"listeners":[%s]}\n' "$(date +%s)" "$P_FLAG" "$SJ" "$LISTENERS_JSON" > /www/user/cc_vpn_wol_status.json.tmp
   mv -f /www/user/cc_vpn_wol_status.json.tmp /www/user/cc_vpn_wol_status.json
+  check_pc_monitor_passive >/dev/null 2>&1 &
   unset CC_WOL_QUICK
 }
 

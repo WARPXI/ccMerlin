@@ -3196,7 +3196,7 @@ function wolPollSaved() {
           var umac = (item.mac || "").toUpperCase();
           var effSt = item.status;
           if (effSt === "CONNECTED") { window._wolMissCount[umac] = 0; }
-          else if (window._wolLiveStatusMap[umac] === "CONNECTED" && (window._wolMissCount[umac] || 0) < 1) {
+          else if (false) {
             window._wolMissCount[umac] = (window._wolMissCount[umac] || 0) + 1;
             effSt = "CONNECTED";
           }
