@@ -5543,7 +5543,7 @@ window.renderWolHistRow = function(h) {
       card.appendChild(inf);
       if (vc.type === 'nostatic') {
         var nt = document.createElement('span'); nt.style.cssText = 'font-size:11px;color:#e3b341;text-align:right;';
-        nt.textContent = 'Assign static IP'; card.appendChild(nt);
+        nt.textContent = (vc.srv === "Instant Guard") ? "Can't be blacklisted" : "Assign static IP"; card.appendChild(nt);
       } else {
         card.appendChild(mkAlGridSlide(denied, function(on) {
           if (on) window._alVpnDenyMap[vc.ip] = true; else delete window._alVpnDenyMap[vc.ip];
@@ -5774,7 +5774,7 @@ window.renderWolHistRow = function(h) {
     var ov = document.getElementById('alVpnOverviewBox');
     if (ov && !ov.dataset.vpnNoteUpd) {
       ov.dataset.vpnNoteUpd = '1';
-      ov.innerHTML = 'VPN tunnels remain <strong style="color:#3fb950;">open by default</strong> so your Admin VPN acts as a cellular fallback if you ever get locked out locally. Toggle <strong style="color:#ff7b72;">Restrict Access</strong> on any non-admin VPN peer below to block its Admin WebUI &amp; SSH access.<br><span style="font-size:12.5px;color:#94a3b8;"><strong>Static Peer IPs:</strong> <strong>WireGuard</strong> peers use static IPs automatically; for <strong>OpenVPN</strong>, assign a static IP under <em>VPN Server &rarr; Advanced Settings &rarr; Client-Specific Options</em>. <strong>IPsec, Instant Guard &amp; PPTP</strong> assign dynamic pool IPs in stock Merlin (unless pinned via custom <code>ipsec.postconf</code> / <code>ppp</code> scripts), so they appear when connected or can be restricted by IP/subnet below.</span>';
+      ov.innerHTML = 'VPN tunnels remain <strong style="color:#3fb950;">open by default</strong> so your Admin VPN acts as a cellular fallback if you ever get locked out locally. Toggle <strong style="color:#ff7b72;">Restrict Access</strong> on any non-admin VPN peer below to block its Admin WebUI &amp; SSH access.<br><span style="font-size:12.5px;color:#94a3b8;"><strong>Static Peer IPs:</strong> <strong>WireGuard</strong> peers use static IPs automatically; for <strong>OpenVPN</strong>, assign a static IP under <em>VPN Server &rarr; Advanced Settings &rarr; Client-Specific Options</em>. <strong>IPsec, Instant Guard &amp; PPTP</strong> assign dynamic pool IPs in stock Merlin (unless pinned via custom <code>ipsec.postconf</code> / <code>ppp</code> scripts), so they appear when connected or can be restricted by IP/subnet below. <strong>Instant Guard</strong> has no static IP setting in ASUS firmware, so it is listed here for visibility and retains uninterrupted Admin access unless its pool IP/subnet is restricted below.</span>';
     }
   };
 })();
@@ -9229,5 +9229,74 @@ window.renderWolHistRow = function(h) {
           }).catch(function(){});
       }, 450);
     }
+  };
+})();
+(function(){
+  var _oVpnPol = window.alRenderVpnList;
+  window.alRenderVpnList = function() {
+    if (_oVpnPol) _oVpnPol();
+    var vb = document.getElementById('alVpnClientsBox');
+    if (!vb) return;
+    Array.prototype.slice.call(vb.children).forEach(function(card) {
+      var sp = card.lastElementChild;
+      if (sp && sp.tagName === 'SPAN' && sp.textContent) {
+        var isOvpn = (card.textContent || '').indexOf('OpenVPN') !== -1;
+        sp.textContent = isOvpn ? 'Assign static IP' : 'Dynamic IP only';
+      }
+    });
+  };
+  var _oLdPol = window.loadAdminLockStatus;
+  window.loadAdminLockStatus = function() {
+    if (_oLdPol) _oLdPol();
+    setTimeout(function() {
+      var vi = document.getElementById('alVpnExtraIn');
+      if (vi) {
+        vi.placeholder = 'Optional extra VPN IPs or subnets to restrict, comma-separated (e.g. 10.6.0.4, 10.10.10.0/24)';
+      }
+      var ov = document.getElementById('alVpnOverviewBox');
+      if (ov) {
+        ov.style.fontSize = '13.5px';
+        ov.style.lineHeight = '1.55';
+        ov.innerHTML = 'VPN tunnels remain <strong style="color:#3fb950;">open by default</strong> so your Admin VPN acts as a cellular fallback if you ever get locked out locally. Toggle <strong style="color:#ff7b72;">Restrict Access</strong> on any non-admin VPN peer below to block its Admin WebUI &amp; SSH access.'
+          + '<div style="margin-top:9px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.1);font-size:13.5px;color:#cbd5e1;line-height:1.55;">'
+          + '<strong>Static vs. Dynamic VPN IPs:</strong>'
+          + '<ul style="margin:5px 0 0 18px;padding:0;">'
+          + '<li style="margin-bottom:5px;"><strong>WireGuard &amp; OpenVPN:</strong> WireGuard peers use static IPs automatically; for OpenVPN, assign a static IP under <em>VPN Server &rarr; Advanced Settings &rarr; Client-Specific Options</em>.</li>'
+          + '<li><strong>Instant Guard, IPsec &amp; PPTP (Dynamic IP only):</strong> ASUS firmware assigns dynamic pool IPs that change when a client reconnects, so individual peers cannot be permanently blacklisted per-device. They remain listed below for visibility so you know they retain uninterrupted Admin access unless you block their entire VPN subnet (e.g. <code>10.10.10.0/24</code>) in the comma-separated box below.</li>'
+          + '</ul></div>';
+      }
+    }, 160);
+  };
+})();
+(function(){
+  var _oLdPost = window.loadAdminLockStatus;
+  window.loadAdminLockStatus = function() {
+    if (_oLdPost) _oLdPost();
+    setTimeout(function() {
+      var ov = document.getElementById('alVpnOverviewBox');
+      if (ov) {
+        ov.innerHTML = 'VPN tunnels remain <strong style="color:#3fb950;">open by default</strong> so your Admin VPN acts as a cellular fallback if you ever get locked out locally. Toggle <strong style="color:#ff7b72;">Restrict Access</strong> on any non-admin VPN peer below to block its Admin WebUI &amp; SSH access.'
+          + '<div style="margin-top:9px;padding-top:9px;border-top:1px solid rgba(255,255,255,0.1);font-size:13.5px;color:#cbd5e1;line-height:1.55;">'
+          + '<strong>Static vs. Dynamic VPN IPs:</strong>'
+          + '<ul style="margin:5px 0 0 18px;padding:0;">'
+          + '<li style="margin-bottom:5px;"><strong>WireGuard &amp; OpenVPN:</strong> WireGuard peers use static IPs automatically; for OpenVPN, assign a static IP under <em>VPN Server &rarr; Advanced Settings &rarr; Client-Specific Options</em>.</li>'
+          + '<li><strong>Instant Guard, IPsec &amp; PPTP (Dynamic IP only):</strong> Stock ASUS firmware assigns dynamic pool IPs that change on reconnect (unless pinned via custom <code>ipsec.postconf</code> / <code>ppp</code> scripts), so individual peers cannot be permanently blacklisted per-device. They remain listed below for visibility so you know they retain uninterrupted Admin access unless you block their entire VPN subnet (e.g. <code>10.10.10.0/24</code>) in the comma-separated box below.</li>'
+          + '</ul></div>';
+      }
+    }, 190);
+  };
+})();
+(function(){
+  var _oVpnNoDup = window.alRenderVpnList;
+  window.alRenderVpnList = function() {
+    if (_oVpnNoDup) _oVpnNoDup();
+    var vb = document.getElementById('alVpnClientsBox');
+    if (!vb) return;
+    Array.prototype.slice.call(vb.children).forEach(function(card) {
+      var inf = card.firstElementChild;
+      if (inf && inf.children.length >= 2) {
+        inf.children[1].textContent = (inf.children[1].textContent || '').replace(/\s*•\s*Dynamic IP$/i, '');
+      }
+    });
   };
 })();
