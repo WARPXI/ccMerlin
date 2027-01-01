@@ -490,3 +490,92 @@
     }
   };
 })();
+(function(){
+  var st = document.createElement('style');
+  st.textContent = '#tabScripts .cc-sort-dir{width:24px !important;min-width:24px !important;max-width:24px !important;height:23px !important;padding:0 !important;line-height:1 !important;flex-shrink:0 !important;}'
+    + '#tabScripts .cc-act-pill[data-locked="1"]{opacity:0.42 !important;filter:grayscale(0.5) !important;pointer-events:none !important;cursor:not-allowed !important;}';
+  document.head.appendChild(st);
+
+  function setScriptsLocked(busy) {
+    var root = document.getElementById('tabScripts');
+    if (!root) return;
+    if (typeof window.ccLockScope === 'function') window.ccLockScope(root, !!busy);
+    root.querySelectorAll('.cc-act-pill').forEach(function(p) {
+      if (busy) p.setAttribute('data-locked', '1');
+      else p.removeAttribute('data-locked');
+    });
+    root.querySelectorAll('tr[id^="scrRow_"], tr[id^="cfgRow_"], tr[id^="logRow_"]').forEach(function(tr) {
+      tr.style.pointerEvents = busy ? 'none' : '';
+    });
+  }
+
+  var _oLhLock = window.loadHealth;
+  window.loadHealth = function() {
+    if (_oLhLock) _oLhLock();
+    if (window._ccRescanning) {
+      setTimeout(function() { if (window._ccRescanning) setScriptsLocked(true); }, 30);
+    }
+  };
+
+  window.rescanScriptsNow = function(btn) {
+    if (window._ccRescanning) return;
+    var b = btn || document.getElementById('btnRescanScripts');
+    var orig = b ? b.innerText : 'Rescan Scripts';
+    window._ccRescanning = true;
+    window._ccDeferredHealth = false;
+    if (b && typeof lockBtnW === 'function') lockBtnW(b);
+    if (b) { b.disabled = true; b.innerText = 'Rescanning...'; }
+    setScriptsLocked(true);
+    var prevHltTs = window._hltUpdatedTs || '';
+    pokeRouter('start_cc_h_refresh').finally(function() {
+      var tries = 0;
+      var tmr = setInterval(function() {
+        tries++;
+        loadHealth();
+        if ((window._hltUpdatedTs && window._hltUpdatedTs !== prevHltTs) || tries >= 16) {
+          clearInterval(tmr);
+          window._ccRescanning = false;
+          setScriptsLocked(false);
+          if (b) {
+            b.innerText = 'Updated!';
+            setTimeout(function() {
+              if (b) { b.disabled = false; b.innerText = orig; }
+            }, 1400);
+          }
+          if (window._ccDeferredHealth && (!currentEditPath || !document.getElementById('inlineScriptTr'))) {
+            window._ccDeferredHealth = false;
+            if (typeof loadHealth === 'function') loadHealth();
+          }
+        }
+      }, 600);
+    });
+  };
+})();
+(function(){
+  var st = document.createElement('style');
+  st.textContent = '#tabScripts.cc-rescan-busy button:not(.cc-sec-hint),'
+    + '#tabScripts.cc-rescan-busy select,'
+    + '#tabScripts.cc-rescan-busy .cc-act-pill {'
+    + 'opacity:0.42 !important;filter:grayscale(0.5) !important;pointer-events:none !important;cursor:not-allowed !important;transition:none !important;}'
+    + '#tabScripts.cc-rescan-busy tr[id^="scrRow_"],'
+    + '#tabScripts.cc-rescan-busy tr[id^="cfgRow_"],'
+    + '#tabScripts.cc-rescan-busy tr[id^="logRow_"] {pointer-events:none !important;}';
+  document.head.appendChild(st);
+
+  function toggleBusyClass(busy) {
+    var root = document.getElementById('tabScripts');
+    if (root) root.classList.toggle('cc-rescan-busy', !!busy);
+  }
+
+  var _oRescanNf = window.rescanScriptsNow;
+  window.rescanScriptsNow = function(btn) {
+    toggleBusyClass(true);
+    if (_oRescanNf) _oRescanNf(btn);
+    var chk = setInterval(function() {
+      if (!window._ccRescanning) {
+        clearInterval(chk);
+        toggleBusyClass(false);
+      }
+    }, 150);
+  };
+})();
