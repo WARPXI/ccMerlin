@@ -96,6 +96,14 @@ clear_wol_cooldown() {
   printf '%s|%s|0\n' "$WM" "${OST:-OFFLINE}" >> "${MON_DB}.tmp.$$"
   mv -f "${MON_DB}.tmp.$$" "$MON_DB"
 }
+set_wol_watch_tok() {
+  _wm=$(echo "$1" | tr -cd '0-9A-Fa-f' | tr 'a-f' 'A-F')
+  [ -n "$_wm" ] && printf '%s' "$2" > "/tmp/cc_wol_w_${_wm}"
+}
+chk_wol_watch_tok() {
+  _wm=$(echo "$1" | tr -cd '0-9A-Fa-f' | tr 'a-f' 'A-F')
+  [ -n "$_wm" ] && [ "$(cat "/tmp/cc_wol_w_${_wm}" 2>/dev/null)" = "$2" ]
+}
 mark_wol_attempt() {
   WM=$(echo "$1" | tr 'a-f' 'A-F'); [ -z "$WM" ] && return 0
   [ -f "$MON_DB" ] || touch "$MON_DB"
@@ -303,6 +311,7 @@ handle_packet() {
         is_whitelisted "$MAC" && ether-wake -i br0 "$MAC" >/dev/null 2>&1
         logger -p kern.crit -t VPN_WOL "VPN_WOL: LOCAL - Direct 255.255.255.255 broadcast observed from $PEER_IP for $TNAME ($MAC) (bypassed router relay)."
         mark_wol_attempt "$MAC"
+        WTOK="$$_$(date +%s)"; set_wol_watch_tok "$MAC" "$WTOK"
         SENT_TS=$(date '+%b %d, %Y %I:%M:%S %p')
         append_hist "$TNAME" "$MAC" "${TIP:--}" "$VPN_SRC" "$PEER_IP" "LOCAL" "Bypassed Relay"
         set_last_wake "$MAC" "LAN Broadcast via $VPN_SRC ($(date '+%b %d, %Y %I:%M:%S %p')) (LOCAL)"
@@ -311,11 +320,13 @@ handle_packet() {
           ELAPSED=0; ONLINE=0
           [ -n "$TIP" ] && ip neigh flush to "$TIP" >/dev/null 2>&1
           while [ "$ELAPSED" -lt "${DEV_WOL_WAIT_SEC:-45}" ]; do
+            chk_wol_watch_tok "${MAC:-$TMAC}" "$WTOK" || exit 0
             sleep 3; ELAPSED=$((ELAPSED + 3))
             [ "$TNAME" != "Unknown Device" ] && TIP=$(sync_dhcp_ip "$MAC" "$TIP")
             if [ -n "$TIP" ] && check_online "$TIP" "${MAC:-$TMAC}"; then ONLINE=1; break; fi
           done
           [ -z "$TIP" ] && ONLINE=2
+          chk_wol_watch_tok "${MAC:-$TMAC}" "$WTOK" || exit 0
           if [ "$ONLINE" -eq 1 ]; then
             logger -p kern.crit -t VPN_WOL "VPN_WOL: SUCCESS - $TNAME ($TIP / $MAC) woke up via $VPN_SRC ($PEER_IP) in ~${ELAPSED}s."
           DISP_EL="${ELAPSED}s"; [ "${DEV_WOL_ALREADY_ON_SEC:-5}" -gt 0 ] && [ "$ELAPSED" -le "${DEV_WOL_ALREADY_ON_SEC:-5}" ] && DISP_EL="${ELAPSED}s (Likely Already On)"
@@ -352,6 +363,7 @@ handle_packet() {
             [ "$TNAME" != "Unknown Device" ] && TIP=$(sync_dhcp_ip "$MAC" "$TIP")
             if [ -n "$TIP" ] && check_online "$TIP" "${MAC:-$TMAC}"; then ONLINE=1; break; fi
           done
+          chk_wol_watch_tok "${MAC:-$TMAC}" "$WTOK" || exit 0
           if [ "$ONLINE" -eq 1 ]; then
             logger -p kern.crit -t VPN_WOL "VPN_WOL: BYPASSED - $TNAME ($TIP / $MAC) still came online in ~${ELAPSED}s despite whitelist block."
             append_hist "$TNAME" "$MAC" "$TIP" "$VPN_SRC" "$PEER_IP" "BYPASSED" "${ELAPSED}s (Woke Anyway)"
@@ -371,6 +383,7 @@ handle_packet() {
         collect_wol >/dev/null 2>&1; exit 1
       fi
       mark_wol_attempt "$MAC"
+        WTOK="$$_$(date +%s)"; set_wol_watch_tok "$MAC" "$WTOK"
       append_hist "$TNAME" "$MAC" "${TIP:--}" "$VPN_SRC" "$PEER_IP" "SENT" "Packet Sent ($PKT_MODE)"
       set_last_wake "$MAC" "Packet Sent via $VPN_SRC ($(date '+%b %d, %Y %I:%M:%S %p')) (SENT)"
       CC_WOL_FAST=1 collect_wol >/dev/null 2>&1; unset CC_WOL_FAST
@@ -378,11 +391,13 @@ handle_packet() {
         ELAPSED=0; ONLINE=0
           [ -n "$TIP" ] && ip neigh flush to "$TIP" >/dev/null 2>&1
         while [ "$ELAPSED" -lt "${DEV_WOL_WAIT_SEC:-45}" ]; do
+            chk_wol_watch_tok "${MAC:-$TMAC}" "$WTOK" || exit 0
           sleep 3; ELAPSED=$((ELAPSED + 3))
           [ "$TNAME" != "Unknown Device" ] && TIP=$(sync_dhcp_ip "$MAC" "$TIP")
           if [ -n "$TIP" ] && check_online "$TIP" "${MAC:-$TMAC}"; then ONLINE=1; break; fi
         done
         [ -z "$TIP" ] && ONLINE=2
+          chk_wol_watch_tok "${MAC:-$TMAC}" "$WTOK" || exit 0
         if [ "$ONLINE" -eq 1 ]; then
           logger -p kern.crit -t VPN_WOL "VPN_WOL: SUCCESS - $TNAME ($TIP / $MAC) woke up and is ONLINE via $VPN_SRC ($PEER_IP) in ~${ELAPSED}s."
           DISP_EL="${ELAPSED}s"; [ "${DEV_WOL_ALREADY_ON_SEC:-5}" -gt 0 ] && [ "$ELAPSED" -le "${DEV_WOL_ALREADY_ON_SEC:-5}" ] && DISP_EL="${ELAPSED}s (Likely Already On)"
@@ -440,6 +455,7 @@ wake_local() {
   fi
   logger -p kern.crit -t VPN_WOL "VPN_WOL: WebUI Wake-on-LAN triggered for $TNAME ($TMAC)..."
   mark_wol_attempt "$TMAC"
+  WTOK="$$_$(date +%s)"; set_wol_watch_tok "$TMAC" "$WTOK"
   append_hist "$TNAME" "$TMAC" "${TIP:--}" "$WSRC_LBL" "$WWHO_LBL" "SENT" "Packet Sent (${WSRC_LBL})"
   set_last_wake "$TMAC" "Packet Sent via ${WSRC_LBL} ($(date '+%b %d, %Y %I:%M:%S %p')) (SENT)"
   CC_WOL_FAST=1 collect_wol >/dev/null 2>&1; unset CC_WOL_FAST
@@ -447,11 +463,13 @@ wake_local() {
     ELAPSED=0; ONLINE=0
           [ -n "$TIP" ] && ip neigh flush to "$TIP" >/dev/null 2>&1
         while [ "$ELAPSED" -lt "${DEV_WOL_WAIT_SEC:-45}" ]; do
+            chk_wol_watch_tok "${MAC:-$TMAC}" "$WTOK" || exit 0
           sleep 3; ELAPSED=$((ELAPSED + 3))
           TIP=$(sync_dhcp_ip "$TMAC" "$TIP")
           if [ -n "$TIP" ] && check_online "$TIP" "${MAC:-$TMAC}"; then ONLINE=1; break; fi
         done
         [ -z "$TIP" ] && ONLINE=2
+          chk_wol_watch_tok "${MAC:-$TMAC}" "$WTOK" || exit 0
     if [ "$ONLINE" -eq 1 ]; then
       logger -p kern.crit -t VPN_WOL "VPN_WOL: SUCCESS - $TNAME ($TIP / $TMAC) woke up via WebUI in ~${ELAPSED}s."
           DISP_EL="${ELAPSED}s"; [ "${DEV_WOL_ALREADY_ON_SEC:-5}" -gt 0 ] && [ "$ELAPSED" -le "${DEV_WOL_ALREADY_ON_SEC:-5}" ] && DISP_EL="${ELAPSED}s (Likely Already On)"
